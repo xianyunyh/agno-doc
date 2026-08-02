@@ -1,0 +1,106 @@
+---
+title: "vLLM Structured Output"
+description: "Return a typed MovieScript object from a vLLM agent with a Pydantic output schema."
+source: cookbook/90_models/vllm/structured_output.py
+---
+
+```python structured_output.py
+"""
+Vllm Structured Output
+======================
+
+Cookbook example for `vllm/structured_output.py`.
+"""
+
+from typing import List
+
+from agno.agent import Agent
+from agno.models.vllm import VLLM
+from pydantic import BaseModel, Field
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+class MovieScript(BaseModel):
+    name: str = Field(..., description="Give a name to this movie")
+    setting: str = Field(
+        ..., description="Provide a nice setting for a blockbuster movie."
+    )
+    ending: str = Field(
+        ...,
+        description="Ending of the movie. If not available, provide a happy ending.",
+    )
+    genre: str = Field(
+        ...,
+        description="Genre of the movie. If not available, select action, thriller or romantic comedy.",
+    )
+    characters: List[str] = Field(..., description="Name of characters for this movie.")
+    storyline: str = Field(
+        ..., description="3 sentence storyline for the movie. Make it exciting!"
+    )
+
+
+agent = Agent(
+    model=VLLM(id="Qwen/Qwen2.5-7B-Instruct", top_k=20, enable_thinking=False),
+    description="You write movie scripts.",
+    output_schema=MovieScript,
+)
+
+agent.print_response("Llamas ruling the world")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your vLLM API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export VLLM_API_KEY="your_vllm_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:VLLM_API_KEY="your_vllm_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Install vLLM">
+    Install vLLM in the environment that will serve the model:
+    ```bash
+    uv pip install -U vllm
+    ```
+  </Step>
+
+  <Step title="Start vLLM">
+    Serve the model used by this example:
+    ```bash
+    vllm serve Qwen/Qwen2.5-7B-Instruct
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `structured_output.py`, then run:
+    ```bash
+    python structured_output.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/vllm/structured_output.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/vllm/structured_output.py)

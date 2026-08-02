@@ -1,0 +1,76 @@
+---
+title: "xAI Live Search Agent Stream"
+description: "Stream a world news digest from Grok using xAI Live Search with citations."
+source: cookbook/90_models/xai/live_search_agent_stream.py
+---
+
+```python live_search_agent_stream.py
+"""
+Xai Live Search Agent Stream
+============================
+
+Cookbook example for `xai/live_search_agent_stream.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.xai.xai import xAI
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=xAI(
+        id="grok-3",
+        search_parameters={
+            "mode": "on",
+            "max_search_results": 20,
+            "return_citations": True,
+        },
+    ),
+    markdown=True,
+)
+agent.print_response(
+    "Provide me a digest of world news in the last 24 hours.", stream=True
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your xAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export XAI_API_KEY="your_xai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:XAI_API_KEY="your_xai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `live_search_agent_stream.py`, then run:
+    ```bash
+    python live_search_agent_stream.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/xai/live_search_agent_stream.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/xai/live_search_agent_stream.py)

@@ -1,0 +1,62 @@
+---
+title: Brandfetch
+description: BrandfetchTools 通过 Brandfetch API 提供品牌数据和徽标信息的访问。
+---
+
+## 前提条件
+
+以下示例需要 `openai` 库和 Brandfetch API 密钥。
+
+```shell
+uv pip install openai
+```
+
+```shell
+export BRANDFETCH_API_KEY="your_api_key"
+```
+
+## 示例
+
+以下 Agent 可以搜索品牌信息并检索品牌数据：
+
+```python
+from agno.agent import Agent
+from agno.tools.brandfetch import BrandfetchTools
+
+agent = Agent(
+    instructions=[
+        "You are a brand research assistant that helps find brand information",
+        "Use Brandfetch to retrieve logos, colors, and other brand assets",
+        "Provide comprehensive brand information when requested",
+    ],
+    tools=[BrandfetchTools()],
+)
+
+agent.print_response("Find brand information for Apple Inc.", stream=True)
+```
+
+## 工具包参数
+
+| 参数                     | 类型                | 默认值                      | 描述                                                    |
+| ----------------------------- | ------------------- | ---------------------------- | -------------------------------------------------------------- |
+| `api_key`                     | `Optional[str]`     | `None`                       | Brandfetch API 密钥。如果未设置则使用 BRANDFETCH_API_KEY。      |
+| `client_id`                   | `Optional[str]`     | `None`                       | 用于搜索的 Brandfetch Client ID。使用 BRANDFETCH_CLIENT_ID。  |
+| `base_url`                    | `str`               | `"https://api.brandfetch.io/v2"` | Brandfetch API 基础 URL。                                  |
+| `timeout`                     | `Optional[float]`   | `20.0`                       | 请求超时时间（秒）。                                  |
+| `enable_search_by_identifier` | `bool`              | `True`                       | 启用按域名/标识符搜索品牌。                |
+| `enable_search_by_brand`      | `bool`              | `False`                      | 启用按名称搜索品牌。                             |
+| `all`                         | `bool`              | `False`                      | 启用所有工具。                                            |
+
+## 工具包函数
+
+| 函数                  | 描述                                                      |
+| ------------------------- | ---------------------------------------------------------------- |
+| `search_by_identifier`    | 按域名、品牌 ID、ISIN 或股票代码搜索品牌数据。 |
+| `search_by_brand`         | 按名称搜索品牌（需要 client_id）。                 |
+
+当你调用 `agent.arun()` 或 `agent.aprint_response()` 时，两个函数的异步版本会自动运行。
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/brandfetch.py)
+- [Brandfetch API 文档](https://docs.brandfetch.com/)

@@ -1,0 +1,53 @@
+---
+title: Zendesk
+description: "使用 ZendeskTools 为 Agent 搜索 Zendesk Help Center 文章。"
+---
+
+**ZendeskTools** 让 Agent 能够访问 Zendesk API 搜索文章。
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库以及认证凭据。
+
+```shell
+uv pip install -U requests openai
+```
+
+```shell
+export ZENDESK_USERNAME=***
+export ZENDESK_PASSWORD=***
+export ZENDESK_COMPANY_NAME=***
+```
+
+## 示例
+
+以下 Agent 将在 Zendesk 中搜索 "How do I login?" 并打印响应。
+
+```python cookbook/91_tools/zendesk_tools.py
+from agno.agent import Agent
+from agno.tools.zendesk import ZendeskTools
+
+agent = Agent(tools=[ZendeskTools()])
+agent.print_response("How do I login?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数      | 类型  | 默认值 | 描述                                                             |
+| -------------- | ----- | ------- | ----------------------------------------------------------------------- |
+| `username`     | `str` | -       | 用于认证或标识目的的用户名。        |
+| `password`     | `str` | -       | 用于认证的用户名关联密码。  |
+| `company_name` | `str` | -       | 与用户或访问的数据相关的公司名称。 |
+| `timeout`      | `int` | `30`    | HTTP 请求的超时时间（秒）。 |
+| `enable_search_zendesk` | `bool` | `True` | 启用搜索 Zendesk 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数         | 描述                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| `search_zendesk` | 在 Zendesk Help Center 中搜索文章。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/zendesk.py)

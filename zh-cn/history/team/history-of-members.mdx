@@ -1,0 +1,120 @@
+---
+title: 成员历史
+sidebarTitle: 成员历史
+description: "通过在单个 Agent 上设置 add_history_to_context，让每个团队成员拥有自己独立的对话历史。"
+---
+
+通过在单个 Agent 上设置 `add_history_to_context=True`，让每个团队成员访问自己的历史。
+
+与团队级历史不同，每个成员只能访问自己的对话历史，不能访问其他成员或团队的历史。
+
+在以下情况使用成员级历史：
+- 每个成员处理不同的独立任务
+- 不需要跨成员上下文共享
+- 成员应保持隔离的对话线程
+- 你想最小化每个成员的上下文大小
+
+
+```python history_of_members.py
+from uuid import uuid4
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team, TeamMode
+
+german_agent = Agent(
+    name="German Agent",
+    role="You answer German questions.",
+    model=OpenAIResponses(id="gpt-5.2"),
+    add_history_to_context=True,  # The member will have access to it's own history. No need to set a DB on the member.
+)
+
+spanish_agent = Agent(
+    name="Spanish Agent",
+    role="You answer Spanish questions.",
+    model=OpenAIResponses(id="gpt-5.2"),
+    add_history_to_context=True,  # The member will have access to it's own history. No need to set a DB on the member.
+)
+
+
+multi_lingual_q_and_a_team = Team(
+    name="Multi Lingual Q and A Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[german_agent, spanish_agent],
+    instructions=[
+        "You are a multi lingual Q and A team that can answer questions in English and Spanish. You MUST delegate the task to the appropriate member based on the language of the question.",
+        "If the question is in German, delegate to the German agent. If the question is in Spanish, delegate to the Spanish agent.",
+    ],
+    db=SqliteDb(
+        db_file="tmp/multi_lingual_q_and_a_team.db"
+    ),  # Add a database to store the conversation history. This is a requirement for history to work correctly.
+    determine_input_for_members=False,  # Send the input directly to the member agents without the team leader synthesizing its own input.
+    mode=TeamMode.route,  # Return member responses directly to the user.
+)
+
+
+session_id = f"conversation_{uuid4()}"
+
+## Ask question in German
+multi_lingual_q_and_a_team.print_response(
+    "Hallo, wie heißt du? Mein Name ist John.", stream=True, session_id=session_id
+)
+
+## Follow up in German
+multi_lingual_q_and_a_team.print_response(
+    "Erzähl mir eine Geschichte mit zwei Sätzen und verwende dabei meinen richtigen Namen.",
+    stream=True,
+    session_id=session_id,
+)
+
+## Ask question in Spanish
+multi_lingual_q_and_a_team.print_response(
+    "Hola, ¿cómo se llama? Mi nombre es Juan.", stream=True, session_id=session_id
+)
+
+## Follow up in Spanish
+multi_lingual_q_and_a_team.print_response(
+    "Cuenta una historia de dos oraciones y utiliza mi nombre real.",
+    stream=True,
+    session_id=session_id,
+)
+```
+
+## 用法
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    使用上面的代码创建 `history_of_members.py`。
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python history_of_members.py
+    ```
+  </Step>
+
+</Steps>

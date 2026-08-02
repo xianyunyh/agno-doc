@@ -1,0 +1,91 @@
+---
+title: "AgentQL"
+description: "Scrape pages with AgentQLTools, using the default extractor or a custom AgentQL query over a live Playwright browser."
+---
+
+Enable Agno agents to scrape website content using AgentQL tools.
+
+## Prerequisites
+- Install dependencies: `uv pip install -U agno openai agentql`.
+- Export your AgentQL API key: `export AGENTQL_API_KEY=your_api_key`.
+- Export your OpenAI API key: `export OPENAI_API_KEY=your_openai_key`.
+- Run `playwright install` to download the browser binaries Playwright drives.
+
+```python
+"""
+AgentQL will open up a browser instance (don't close it) and do scraping on the site.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.agentql import AgentQLTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+# Example 1: Enable specific AgentQL functions
+agent = Agent(
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    tools=[
+        AgentQLTools(
+            enable_scrape_website=True,
+            enable_custom_scrape_website=False,
+            agentql_query="your_query_here",
+        )
+    ],
+)
+
+# Example 2: Enable all AgentQL functions
+agent_all = Agent(
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    tools=[AgentQLTools(all=True, agentql_query="your_query_here")],
+)
+
+# Example 3: Custom query with specific function enabled
+custom_query = """
+{
+    title
+    text_content[]
+}
+"""
+
+custom_agent = Agent(
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    tools=[
+        AgentQLTools(
+            enable_scrape_website=True,
+            enable_custom_scrape_website=True,
+            agentql_query=custom_query,
+        )
+    ],
+)
+
+# Test the agents
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Scrape the main content from https://docs.agno.com/introduction", markdown=True
+    )
+    custom_agent.print_response(
+        "Extract title and content from https://docs.agno.com/introduction",
+        markdown=True,
+    )
+```
+
+## Run the Example
+```bash
+# Clone and setup repo
+git clone https://github.com/agno-agi/agno.git
+cd agno
+
+# Create and activate virtual environment
+./scripts/demo_setup.sh
+source .venvs/demo/bin/activate
+
+python cookbook/91_tools/agentql_tools.py
+```
+For details, see [AgentQL cookbook](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/agentql_tools.py).

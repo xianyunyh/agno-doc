@@ -1,0 +1,352 @@
+---
+title: 运行 Agent
+sidebarTitle: 运行 Agent
+description: "运行 Agent 并处理其输出。"
+---
+
+通过调用 `Agent.run()` 或 `Agent.arun()` 运行你的 Agent。执行流程：
+
+1. Agent 构建发送给模型的上下文（系统消息、用户消息、聊天历史、用户记忆、会话状态和其他相关输入）。
+2. Agent 将该上下文发送给模型。
+3. 模型返回消息或工具调用。
+4. 如果模型发起工具调用，Agent 执行它并将结果返回给模型。
+5. 模型处理更新后的上下文，重复此循环，直到生成没有工具调用的最终消息。
+6. Agent 将该最终响应返回给调用方。
+
+## 基本执行
+
+`Agent.run()` 返回一个 `RunOutput` 对象；当 `stream=True` 时，返回 `RunOutputEvent` 对象的流：
+```python
+from agno.agent import Agent, RunOutput
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+from agno.utils.pprint import pprint_run_response
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+)
+
+# Run agent and return the response as a variable
+response: RunOutput = agent.run("Trending startups and products.")
+
+# Print the response in markdown format
+pprint_run_response(response, markdown=True)
+```
+
+<Tip>
+使用 `Agent.arun()` 异步运行 Agent。参见此[示例](/examples/agents/advanced/concurrent-execution)。
+</Tip>
+
+## 运行输入
+
+`input` 参数可以是字符串、列表、字典、消息、Pydantic 模型或消息列表：
+```python
+from agno.agent import Agent, RunOutput
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+from agno.utils.pprint import pprint_run_response
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+)
+
+# Run agent with input="Trending startups and products."
+response: RunOutput = agent.run(input="Trending startups and products.")
+# Print the response in markdown format
+pprint_run_response(response, markdown=True)
+```
+
+<Tip>
+结构化输入和输出参见 [输入与输出](/input-output/overview)。
+</Tip>
+
+## 运行输出
+
+不进行流式传输时，`Agent.run()` 返回一个 `RunOutput` 对象。核心属性：
+
+- `run_id`：运行 ID。
+- `agent_id`：Agent ID。
+- `agent_name`：Agent 名称。
+- `session_id`：会话 ID。
+- `user_id`：用户 ID。
+- `content`：响应内容。
+- `content_type`：内容类型。对于结构化输出，这是 Pydantic 模型的类名。
+- `reasoning_content`：推理内容。
+- `messages`：发送给模型的消息列表。
+- `metrics`：运行指标。参见 [Metrics](/sessions/metrics/overview)。
+- `model`：本次运行使用的模型。
+
+完整文档参见 [RunOutput reference](/reference/agents/run-response)。
+
+## 流式传输
+
+设置 `stream=True` 以返回 `RunOutputEvent` 对象的迭代器：
+```python
+from typing import Iterator
+from agno.agent import Agent, RunOutputEvent, RunEvent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+)
+
+# Run agent and return the response as a stream
+stream: Iterator[RunOutputEvent] = agent.run("Trending products", stream=True)
+for chunk in stream:
+    if chunk.event == RunEvent.run_content:
+        print(chunk.content)
+```
+
+<Tip>
+异步流式传输参见此[示例](/examples/agents/advanced/basic-agent-events)。
+</Tip>
+
+## 流式事件
+
+默认情况下，只流式传输 `RunContent` 事件（模型响应）。
+
+要流式传输所有事件（工具调用、推理、记忆更新等），设置 `stream_events=True`：
+```python
+response_stream: Iterator[RunOutputEvent] = agent.run(
+    "Trending products",
+    stream=True,
+    stream_events=True
+)
+```
+
+## 处理事件
+
+事件到达时进行处理：
+```python
+from agno.agent import Agent, RunEvent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+)
+
+stream = agent.run("Trending products", stream=True, stream_events=True)
+
+for chunk in stream:
+    if chunk.event == RunEvent.run_content:
+        print(f"Content: {chunk.content}")
+    elif chunk.event == RunEvent.tool_call_started:
+        print(f"Tool call started: {chunk.tool.tool_name}")
+    elif chunk.event == RunEvent.reasoning_step:
+        print(f"Reasoning step: {chunk.reasoning_content}")
+```
+
+<Check>
+运行事件会实时暴露运行的每个步骤。可用于实时 UI 更新和调试。
+</Check>
+
+## 事件类型
+
+`Agent.run()` 和 `Agent.arun()` 根据 Agent 配置产生的事件：
+
+### 核心事件
+
+| 事件类型               | 描述                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `RunStarted`             | 表示运行开始                                                                                   |
+| `RunContent`             | 包含模型响应文本的各个片段                                                        |
+| `RunContentCompleted`    | 表示内容流式传输完成                                                                        |
+| `RunIntermediateContent` | 包含模型中间响应文本的各个片段。在设置 `output_model` 时使用。 |
+| `RunCompleted`           | 表示运行成功完成                                                                       |
+| `RunError`               | 表示运行期间发生错误                                                                     |
+| `RunCancelled`           | 表示运行已被取消                                                                             |
+
+### 控制流事件
+
+| 事件类型     | 描述                                  |
+| -------------- | -------------------------------------------- |
+| `RunPaused`    | 表示运行已暂停            |
+| `RunContinued` | 表示已暂停的运行已继续 |
+
+### 工具事件
+
+| 事件类型          | 描述                                                    |
+| ------------------- | -------------------------------------------------------------- |
+| `ToolCallStarted`   | 表示工具调用开始                             |
+| `ToolCallCompleted` | 表示工具调用完成，包括工具调用结果 |
+| `ToolCallError`     | 表示工具调用失败，包括错误              |
+
+### 推理事件
+
+| 事件类型           | 描述                                          |
+| -------------------- | ---------------------------------------------------- |
+| `ReasoningStarted`        | 表示 Agent 推理过程开始 |
+| `ReasoningStep`           | 包含推理过程中的单个步骤      |
+| `ReasoningContentDelta`   | 包含一段流式推理内容       |
+| `ReasoningCompleted`      | 表示推理过程完成          |
+
+### 记忆事件
+
+| 事件类型              | 描述                                     |
+| ----------------------- | ----------------------------------------------- |
+| `MemoryUpdateStarted`   | 表示 Agent 正在更新其记忆 |
+| `MemoryUpdateCompleted` | 表示记忆更新完成           |
+
+### 会话摘要事件
+
+| 事件类型                 | 描述                                         |
+| -------------------------- | --------------------------------------------------- |
+| `SessionSummaryStarted`    | 表示会话摘要生成开始   |
+| `SessionSummaryCompleted`  | 表示会话摘要生成完成    |
+
+### 前置钩子事件
+
+| 事件类型         | 描述                                    |
+| ------------------ | ---------------------------------------------- |
+| `PreHookStarted`   | 表示运行前钩子开始          |
+| `PreHookCompleted` | 表示运行前钩子执行完成 |
+
+### 后置钩子事件
+
+| 事件类型          | 描述                                     |
+| ------------------- | ----------------------------------------------- |
+| `PostHookStarted`   | 表示运行后钩子开始          |
+| `PostHookCompleted` | 表示运行后钩子执行完成 |
+
+### 解析器模型事件
+
+| 事件类型                     | 描述                                      |
+| ------------------------------ | ------------------------------------------------ |
+| `ParserModelResponseStarted`   | 表示解析器模型响应开始 |
+| `ParserModelResponseCompleted` | 表示解析器模型响应完成  |
+
+### 输出模型事件
+
+| 事件类型                     | 描述                                      |
+| ------------------------------ | ------------------------------------------------ |
+| `OutputModelResponseStarted`   | 表示输出模型响应开始 |
+| `OutputModelResponseCompleted` | 表示输出模型响应完成  |
+
+### 模型请求事件
+
+| 事件类型              | 描述                                                     |
+| ----------------------- | --------------------------------------------------------------- |
+| `ModelRequestStarted`   | 表示模型请求开始                          |
+| `ModelRequestCompleted` | 表示模型请求完成，包括 token 指标  |
+
+### 压缩事件
+
+| 事件类型             | 描述                                        |
+| ---------------------- | -------------------------------------------------- |
+| `CompressionStarted`   | 表示工具结果压缩开始     |
+| `CompressionCompleted` | 表示工具结果压缩完成      |
+
+### 后续建议事件
+
+| 事件类型            | 描述                                                            |
+| --------------------- | ---------------------------------------------------------------------- |
+| `FollowupsStarted`    | 表示后续建议生成开始                  |
+| `FollowupsCompleted`  | 表示后续建议生成完成，包括建议   |
+
+### 自定义事件
+
+通过扩展 `CustomEvent` 创建自定义事件：
+```python
+from dataclasses import dataclass
+from agno.run.agent import CustomEvent
+from typing import Optional
+
+@dataclass
+class CustomerProfileEvent(CustomEvent):
+    """CustomEvent for customer profile."""
+
+    customer_name: Optional[str] = None
+    customer_email: Optional[str] = None
+    customer_phone: Optional[str] = None
+```
+
+从工具中产出自定义事件：
+```python
+from agno.tools import tool
+
+@tool()
+async def get_customer_profile():
+    """Example custom tool that simply yields a custom event."""
+
+    yield CustomerProfileEvent(
+        customer_name="John Doe",
+        customer_email="john.doe@example.com",
+        customer_phone="1234567890",
+    )
+```
+
+
+## 指定运行用户和会话
+
+传入 `user_id` 和 `session_id` 以将运行关联到特定用户和会话：
+```python
+agent.run("Tell me a 5 second short story about a robot", user_id="john@example.com", session_id="session_123")
+```
+
+更多详情参见 [Agent 会话](/sessions/overview)。
+
+## 传入图像 / 音频 / 视频 / 文件
+
+通过 `images`、`audio`、`videos` 或 `files` 参数传入媒体：
+```python
+from agno.media import Image
+
+agent.run("Tell me a 5 second short story about this image", images=[Image(url="https://example.com/image.jpg")])
+```
+
+更多详情参见 [多模态 Agent](/multimodal/overview)。
+
+## 传入输出模式
+
+为结构化输出传入输出模式：
+```python
+from pydantic import BaseModel
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+
+class TVShow(BaseModel):
+    title: str
+    episodes: int
+
+agent = Agent(model=OpenAIResponses(id="gpt-5.2"))
+agent.run("Create a TV show", output_schema=TVShow)
+```
+
+更多详情参见 [输入与输出](/input-output/overview)。
+
+## 暂停和继续运行
+
+Agent 运行可以暂停以用于 human-in-the-loop 流程。使用 `Agent.continue_run()` 继续执行。
+
+更多详情参见 [Human-in-the-Loop](/hitl/overview)。
+
+## 取消运行
+
+使用 `Agent.cancel_run()` 取消运行。
+
+更多详情参见 [取消运行](/run-cancellation/overview)。
+
+## 后台执行
+
+使用 `Agent.arun(background=True)` 在后台运行 Agent。即使客户端断开连接，Agent 也会继续运行。可与 `stream=True` 结合，实现可恢复的 SSE 流式传输，并具有自动事件缓冲和重连功能。
+
+关于轮询、可恢复流式传输和 `/resume` 端点，参见 [后台执行](/background-execution/overview)。
+
+## 开发资源
+
+- [Agent reference](/reference/agents/agent)
+- [RunOutput schema](/reference/agents/run-response)

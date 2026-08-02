@@ -1,0 +1,84 @@
+---
+title: SingleStore for Team
+sidebarTitle: Team
+description: Store team sessions and run history in SingleStore with SingleStoreDb.
+---
+
+`SingleStoreDb` stores a Team's sessions and run history in SingleStore.
+
+## Usage
+
+Install dependencies:
+
+```shell
+uv pip install agno openai ddgs sqlalchemy pymysql
+```
+
+Get your SingleStore credentials from the [SingleStore portal](https://portal.singlestore.com/).
+
+```python singlestore_for_team.py
+from os import getenv
+from typing import List
+
+from agno.agent import Agent
+from agno.db.singlestore import SingleStoreDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from pydantic import BaseModel
+
+USERNAME = getenv("SINGLESTORE_USERNAME")
+PASSWORD = getenv("SINGLESTORE_PASSWORD")
+HOST = getenv("SINGLESTORE_HOST")
+PORT = getenv("SINGLESTORE_PORT")
+DATABASE = getenv("SINGLESTORE_DATABASE")
+
+db_url = (
+    f"mysql+pymysql://{USERNAME}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}?charset=utf8mb4"
+)
+db = SingleStoreDb(db_url=db_url)
+
+
+class Article(BaseModel):
+    title: str
+    summary: str
+    reference_links: List[str]
+
+
+hn_researcher = Agent(
+    name="HackerNews Researcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Gets top stories from HackerNews.",
+    tools=[HackerNewsTools()],
+)
+
+web_searcher = Agent(
+    name="Web Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Searches the web for information on a topic",
+    tools=[WebSearchTools()],
+    add_datetime_to_context=True,
+)
+
+hn_team = Team(
+    name="HackerNews Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[hn_researcher, web_searcher],
+    db=db,
+    instructions=[
+        "First, search HackerNews for what the user is asking about.",
+        "Then, ask the web searcher to search for each story to get more information.",
+        "Finally, summarize each story and include its reference links.",
+    ],
+    output_schema=Article,
+    markdown=True,
+    show_members_responses=True,
+)
+
+hn_team.print_response("Write an article about the top 2 stories on HackerNews")
+```
+
+## Parameters
+
+<Snippet file="db-singlestore-params.mdx" />

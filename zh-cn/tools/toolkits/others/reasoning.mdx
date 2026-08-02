@@ -1,0 +1,49 @@
+---
+title: Reasoning
+description: ReasoningTools 为 Agent 提供逐步推理能力，系统地思考复杂问题。
+---
+
+**ReasoningTools** 让 Agent 能够在响应前逐步思考和推理。
+
+## 示例
+
+以下 Agent 可以使用结构化推理解决复杂问题：
+
+```python
+from agno.agent import Agent
+from agno.tools.reasoning import ReasoningTools
+
+agent = Agent(
+    instructions=[
+        "You are a logical reasoning assistant that breaks down complex problems",
+        "Use step-by-step thinking to analyze situations thoroughly",
+        "Apply structured reasoning to reach well-founded conclusions",
+        "Show your reasoning process clearly to help users understand your logic",
+    ],
+    tools=[ReasoningTools()],
+)
+
+agent.print_response("Analyze the pros and cons of remote work for software developers", stream=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型                | 默认值 | 描述                                                    |
+| ------------------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `enable_think`      | `bool`              | `True`  | 启用 think 推理函数。                          |
+| `enable_analyze`    | `bool`              | `True`  | 启用 analyze 推理函数。                        |
+| `all`               | `bool`              | `False` | 启用所有推理函数。                               |
+| `instructions`      | `Optional[str]`     | `None`  | 推理行为的自定义指令。                   |
+| `add_instructions`  | `bool`              | `False` | 是否向 Agent 添加指令。                    |
+| `add_few_shot`      | `bool`              | `False` | 是否添加 few-shot 示例。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `think` | 思考问题并规划步骤。 |
+| `analyze` | 分析结果并确定下一步。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/reasoning.py)

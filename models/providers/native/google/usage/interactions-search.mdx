@@ -1,0 +1,53 @@
+---
+title: Google Search (Interactions)
+description: "Ground GeminiInteractions responses in live web results with the built-in search tool."
+---
+
+## Code
+
+```python interactions_search.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.google import GeminiInteractions
+
+agent = Agent(
+    model=GeminiInteractions(
+        id="gemini-3.5-flash",
+        search=True,
+    ),
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    agent.print_response("What are the latest developments in quantum computing?")
+
+    asyncio.run(
+        agent.aprint_response("What are the top news stories today?", stream=True)
+    )
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export GOOGLE_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U "google-genai>=2.0" agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `interactions_search.py`, then run:
+    ```bash
+    python interactions_search.py
+    ```
+  </Step>
+</Steps>

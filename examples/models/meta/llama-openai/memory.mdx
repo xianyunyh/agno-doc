@@ -1,0 +1,103 @@
+---
+title: "Llama OpenAI Memory"
+description: "Use personalized memories and summaries in an agent."
+source: cookbook/90_models/meta/llama_openai/memory.py
+---
+
+```python memory.py
+"""
+This recipe shows how to use personalized memories and summaries in an agent.
+Steps:
+1. Run: `./cookbook/scripts/run_pgvector.sh` to start a postgres container with pgvector
+2. Run: `uv pip install openai sqlalchemy 'psycopg[binary]' pgvector` to install the dependencies
+3. Run: `python cookbook/agents/personalized_memories_and_summaries.py` to run the agent
+"""
+
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.meta import LlamaOpenAI
+from rich.pretty import pprint
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+agent = Agent(
+    model=LlamaOpenAI(id="Llama-4-Maverick-17B-128E-Instruct-FP8"),
+    # Store sessions, memories and summaries in the
+    db=PostgresDb(db_url=db_url, memory_table="agent_memory"),
+    update_memory_on_run=True,
+    enable_session_summaries=True,
+    # Show debug logs so, you can see the memory being created
+    debug_mode=True,
+)
+
+# -*- Share personal information
+agent.print_response("My name is john billings?", stream=True)
+# -*- Print memories
+pprint(agent.memory.memories)
+# -*- Print summary
+pprint(agent.memory.summaries)
+
+# -*- Share personal information
+agent.print_response("I live in nyc?", stream=True)
+# -*- Print memories
+pprint(agent.memory.memories)
+# -*- Print summary
+pprint(agent.memory.summaries)
+
+# -*- Share personal information
+agent.print_response("I'm going to a concert tomorrow?", stream=True)
+# -*- Print memories
+pprint(agent.memory.memories)
+# -*- Print summary
+pprint(agent.memory.summaries)
+
+# Ask about the conversation
+agent.print_response(
+    "What have we been talking about, do you know my name?", stream=True
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "psycopg[binary]" llama-api-client openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your Meta Llama API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export LLAMA_API_KEY="your_llama_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:LLAMA_API_KEY="your_llama_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the example">
+    Save the code above as `memory.py`, then run:
+    ```bash
+    python memory.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/meta/llama_openai/memory.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/meta/llama_openai/memory.py)

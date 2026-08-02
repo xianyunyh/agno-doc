@@ -1,0 +1,75 @@
+---
+title: Financial Datasets API
+description: FinancialDatasetsTools 为 Agent 提供来自 Financial Datasets API 的股价、财务报表、SEC 文件和加密货币数据。
+---
+
+**FinancialDatasetsTools** 提供用于检索和分析多种金融数据集的综合 API，包括来自多个提供商的股价、财务报表、公司信息、SEC 文件和加密货币数据。
+
+## 前提条件
+
+该工具包需要一个 Financial Datasets API 密钥，可以通过在 [financialdatasets.ai](https://financialdatasets.ai) 创建账户获取。
+
+```bash
+uv pip install agno requests openai
+```
+
+将你的 API 密钥设置为环境变量：
+
+```bash
+export FINANCIAL_DATASETS_API_KEY=your_api_key_here
+```
+
+## 示例
+
+Financial Datasets 工具包的基本用法：
+
+```python
+from agno.agent import Agent
+from agno.tools.financial_datasets import FinancialDatasetsTools
+
+agent = Agent(
+    name="Financial Data Agent",
+    tools=[FinancialDatasetsTools()],
+    description="You are a financial data specialist that helps analyze financial information for stocks and cryptocurrencies.",
+    instructions=[
+        "When given a financial query:",
+        "1. Use appropriate Financial Datasets methods based on the query type",
+        "2. Format financial data clearly and highlight key metrics",
+        "3. For financial statements, compare important metrics with previous periods when relevant",
+        "4. Calculate growth rates and trends when appropriate",
+        "5. Handle errors gracefully and provide meaningful feedback",
+    ],
+    markdown=True,
+)
+
+# Get the most recent income statement for Apple
+agent.print_response("Get the most recent income statement for AAPL and highlight key metrics")
+```
+
+在 cookbook 中查看完整的 [Financial Datasets 示例](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/financial_datasets_tools.py)。
+
+## 工具包参数
+
+| 参数 | 类型            | 默认值 | 描述                                                                             |
+| --------- | --------------- | ------- | --------------------------------------------------------------------------------------- |
+| `api_key` | `Optional[str]` | `None`  | 可选的 API 密钥。如果未提供，则使用 FINANCIAL_DATASETS_API_KEY 环境变量 |
+| `timeout` | `int`           | `30`    | 每个请求的 HTTP 超时时间（秒） |
+| `enable_get_stock_prices` | `bool` | `True` | 启用获取股价功能。 |
+| `enable_get_financial_statements` | `bool` | `True` | 启用获取财务报表功能。 |
+| `enable_get_sec_filings` | `bool` | `True` | 启用获取 SEC 文件功能。 |
+| `enable_get_crypto_prices` | `bool` | `True` | 启用获取加密货币价格功能。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `get_stock_prices` | 获取股价。 |
+| `get_financial_statements` | 获取财务报表。 |
+| `get_sec_filings` | 获取 SEC 文件。 |
+| `get_crypto_prices` | 获取加密货币价格。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/financial_datasets.py)
+- [Financial Datasets API 文档](https://financialdatasets.ai)

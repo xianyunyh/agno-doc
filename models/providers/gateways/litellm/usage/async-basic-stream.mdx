@@ -1,0 +1,52 @@
+---
+title: Async Basic Streaming Agent
+description: Stream a LiteLLM-backed agent's response asynchronously with aprint_response().
+---
+
+## Code
+
+```python basic.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.litellm import LiteLLM
+
+openai_agent = Agent(
+    model=LiteLLM(
+        id="huggingface/mistralai/Mistral-7B-Instruct-v0.2",
+        top_p=0.95,
+    ),
+    markdown=True,
+)
+
+# Print the response in the terminal
+asyncio.run(
+    openai_agent.aprint_response("Share a 2 sentence horror story", stream=True)
+)
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export LITELLM_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U litellm agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

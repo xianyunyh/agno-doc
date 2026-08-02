@@ -1,0 +1,74 @@
+---
+title: "DB"
+description: "Persist LiteLLM agent sessions in SQLite and answer follow-ups with chat history in context."
+source: cookbook/90_models/litellm/db.py
+---
+
+```python db.py
+"""Run `uv pip install ddgs openai` to install dependencies."""
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.litellm import LiteLLM
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+# Setup the database
+db = SqliteDb(
+    db_file="tmp/data.db",
+)
+
+# Add storage to the Agent
+agent = Agent(
+    model=LiteLLM(id="gpt-4o"),
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+)
+
+agent.print_response("How many people live in Canada?")
+agent.print_response("What is their national anthem called?")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs litellm sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your LiteLLM API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export LITELLM_API_KEY="your_litellm_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:LITELLM_API_KEY="your_litellm_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `db.py`, then run:
+    ```bash
+    python db.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/litellm/db.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/litellm/db.py)

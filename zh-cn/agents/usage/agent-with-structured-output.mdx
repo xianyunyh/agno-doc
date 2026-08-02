@@ -1,0 +1,83 @@
+---
+title: 带结构化输出的 Agent
+sidebarTitle: 结构化输出
+description: "获取类型化的 Pydantic 响应，而不是自由格式文本。"
+mode: wide
+---
+
+使用 `output_schema` 获取结构化、类型化的响应。Agent 返回 Pydantic 模型，而不是自由格式文本。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python structured_output.py
+    from typing import List, Optional
+
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIResponses
+    from agno.tools.yfinance import YFinanceTools
+    from pydantic import BaseModel, Field
+
+
+    class StockAnalysis(BaseModel):
+        ticker: str = Field(..., description="Stock ticker symbol")
+        company_name: str = Field(..., description="Full company name")
+        current_price: float = Field(..., description="Current price in USD")
+        pe_ratio: Optional[float] = Field(None, description="P/E ratio")
+        summary: str = Field(..., description="One-line summary")
+        key_drivers: List[str] = Field(..., description="2-3 key growth drivers")
+        key_risks: List[str] = Field(..., description="2-3 key risks")
+
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        tools=[YFinanceTools(all=True)],
+        output_schema=StockAnalysis,
+    )
+
+    response = agent.run("Analyze NVIDIA stock")
+
+    # Access typed data directly
+    analysis: StockAnalysis = response.content
+    print(f"{analysis.company_name} ({analysis.ticker})")
+    print(f"Price: ${analysis.current_price}")
+    print(f"P/E Ratio: {analysis.pe_ratio or 'N/A'}")
+    print(f"Summary: {analysis.summary}")
+    print("Key Drivers:")
+    for driver in analysis.key_drivers:
+        print(f"  - {driver}")
+    print("Key Risks:")
+    for risk in analysis.key_risks:
+        print(f"  - {risk}")
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai yfinance
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```powershell Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python structured_output.py
+    ```
+  </Step>
+
+</Steps>

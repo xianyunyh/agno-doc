@@ -1,0 +1,40 @@
+---
+title: 用于 Agent 的 SQLite
+sidebarTitle: Agent
+description: 使用 SqliteDb 在本地 SQLite 数据库中存储 Agent 会话和运行历史。
+---
+
+`SqliteDb` 在 SQLite 中存储 Agent 的会话和运行历史。
+
+## 用法
+
+提供 `db_url`、`db_file` 或 `db_engine`。如果未提供，则会在当前目录创建名为 `agno.db` 的数据库文件。以下示例使用 `db_file`。
+
+安装依赖：
+
+```shell
+uv pip install agno openai ddgs sqlalchemy
+```
+
+```python sqlite_for_agent.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.tools.websearch import WebSearchTools
+
+db = SqliteDb(db_file="tmp/data.db")
+
+agent = Agent(
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+    add_datetime_to_context=True,
+)
+
+agent.print_response("How many people live in Canada?")
+agent.print_response("What is their national anthem?")
+agent.print_response("List my messages one by one")
+```
+
+## 参数
+
+<Snippet file="db-sqlite-params.mdx" />

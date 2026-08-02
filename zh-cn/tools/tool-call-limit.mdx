@@ -1,0 +1,35 @@
+---
+title: 工具调用限制
+description: 限制 Agent 可以进行的工具调用次数。
+---
+
+限制 Agent 可以进行的工具调用次数有助于防止循环，并更好地控制成本和性能。
+
+使用 Agno 实现这一点非常简单。你只需在初始化 Agent 或团队时传递 `tool_call_limit` 参数。
+
+例如：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[YFinanceTools(enable_company_news=True, cache_results=True)],
+    tool_call_limit=1, # The Agent will not perform more than one tool call.
+)
+
+# The first tool call will be performed. The second one will fail gracefully.
+agent.print_response(
+    "Find me the current price of TSLA, then after that find me the latest news about Tesla.",
+    stream=True,
+)
+
+```
+
+<Tip>
+需要记住的重要事项：
+- 如果 Agent 尝试运行的**一次性**工具调用次数超过限制，限制仍然有效。只会执行允许数量的工具调用。
+- 该限制在**整个运行**中强制执行，而不是针对 Agent 触发的单个请求。
+</Tip>

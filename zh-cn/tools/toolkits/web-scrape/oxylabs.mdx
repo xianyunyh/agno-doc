@@ -1,0 +1,71 @@
+---
+title: Oxylabs
+description: "OxylabsTools 为 Agent 提供 Oxylabs 的 SERP、Amazon 产品和通用网页抓取 API 的访问权限。"
+---
+
+**OxylabsTools** 为 Agent 提供 Oxylabs 网页抓取服务的访问权限，包括 SERP、Amazon 产品数据和通用网页抓取端点。
+
+## 前提条件
+
+以下示例需要 `oxylabs` 库：
+
+```shell
+uv pip install -U oxylabs openai
+```
+
+将你的凭据设置为环境变量（推荐）：
+
+```shell
+export OXYLABS_USERNAME=your_oxylabs_username
+export OXYLABS_PASSWORD=your_oxylabs_password
+```
+## 示例
+
+```python cookbook/91_tools/oxylabs_tools.py
+from agno.agent import Agent
+from agno.tools.oxylabs import OxylabsTools
+
+agent = Agent(
+    tools=[OxylabsTools()],
+    markdown=True,
+)
+
+agent.print_response(
+    "Let's search for 'latest iPhone reviews' and provide a summary of the top 3 results."
+)
+```
+## Amazon 产品搜索
+
+```python
+from agno.agent import Agent
+from agno.tools.oxylabs import OxylabsTools
+
+agent = Agent(
+    tools=[OxylabsTools()],
+    markdown=True,
+)
+
+agent.print_response(
+    "Let's search for an Amazon product with ASIN 'B07FZ8S74R'",
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `username` | `Optional[str]` | `None` | Oxylabs 仪表板用户名。如果未提供，默认为 `OXYLABS_USERNAME` 环境变量。 |
+| `password` | `Optional[str]` | `None` | Oxylabs 仪表板密码。如果未提供，默认为 `OXYLABS_PASSWORD` 环境变量。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+|----------|-------------|
+| `search_google` | 执行 Google SERP 搜索。参数：`query`（str）、`domain_code`（str，默认 `"com"`）。 |
+| `get_amazon_product` | 检索 Amazon 产品的详情。参数：`asin`（str，10 个字母数字字符）、`domain_code`（str，默认 `"com"`）。 |
+| `search_amazon_products` | 使用搜索词搜索 Amazon 产品。参数：`query`（str）、`domain_code`（str，默认 `"com"`）。 |
+| `scrape_website` | 抓取网页 URL。参数：`url`（str）、`render_javascript`（bool，默认 `False`）。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/oxylabs.py)

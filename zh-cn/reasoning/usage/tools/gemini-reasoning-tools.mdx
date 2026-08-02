@@ -1,0 +1,64 @@
+---
+title: 带推理工具的 Gemini
+description: "使用 Gemini 2.5 Pro 与 ReasoningTools 和 YFinanceTools 比较 NVDA 和 TSLA。"
+---
+
+
+
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python gemini_reasoning_tools.py
+    from agno.agent import Agent
+    from agno.models.google import Gemini
+    from agno.tools.reasoning import ReasoningTools
+    from agno.tools.yfinance import YFinanceTools
+
+    reasoning_agent = Agent(
+        model=Gemini(id="gemini-2.5-pro"),
+        tools=[
+            ReasoningTools(
+                enable_think=True,
+                enable_analyze=True,
+            ),
+            YFinanceTools(),
+        ],
+        instructions="Use tables where possible",
+        stream_events=True,
+        markdown=True,
+    )
+    reasoning_agent.print_response(
+        "Write a report comparing NVDA to TSLA.", show_full_reasoning=True
+    )
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno google-genai yfinance
+    ```
+  </Step>
+
+  <Step title="导出你的 Google API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+      $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python gemini_reasoning_tools.py
+    ```
+  </Step>
+
+</Steps>

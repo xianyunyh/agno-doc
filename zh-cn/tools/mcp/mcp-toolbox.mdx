@@ -1,0 +1,251 @@
+---
+title: MCP Toolbox
+sidebarTitle: MCP Toolbox
+description: 连接 MCP Toolbox for Databases，并具备工具过滤能力。
+---
+
+
+<Badge icon="code-branch" color="orange">
+    <Tooltip tip="Introduced in v2.0.9" cta="View release notes" href="https://github.com/agno-agi/agno/releases/tag/v2.0.9">v2.0.9</Tooltip>
+</Badge>
+
+
+**MCPToolbox** 让 Agent 能够连接 Google 的 [MCP Toolbox for Databases](https://googleapis.github.io/genai-toolbox/getting-started/introduction/)，并具备高级过滤能力。它扩展了 Agno 的 `MCPTools` 功能，可以按 toolset 或工具名称过滤工具，让 Agent 只加载它们需要的特定数据库工具。
+
+## 前提条件
+
+使用 MCPToolbox 需要以下条件：
+
+```bash
+uv pip install "agno[mcp]" toolbox-core
+```
+
+我们的默认设置还需要你安装 Docker 或 Podman，以便为示例运行 MCP Toolbox 服务器和数据库。
+
+## 快速开始
+
+使用我们功能完整的演示立即开始使用 MCPToolbox。
+
+```bash
+# Clone the repo and navigate to the demo folder
+git clone https://github.com/agno-agi/agno.git
+cd agno/cookbook/91_tools/mcp/mcp_toolbox_demo
+
+# Start the database and MCP Toolbox servers
+
+# With Docker and Docker Compose
+docker-compose up -d
+
+# With Podman
+podman compose up -d
+
+# Install dependencies
+uv sync
+
+# Set your API key and run the basic agent
+export OPENAI_API_KEY="your_openai_api_key"
+uv run agent.py
+```
+
+这会启动一个带有示例酒店数据的 PostgreSQL 数据库和一个 MCP Toolbox 服务器，该服务器将数据库操作公开为过滤后的工具。
+
+## 验证
+
+要验证你的 docker/podman 设置是否正常工作，你可以检查数据库连接：
+
+```bash
+# Using Docker Compose
+docker-compose exec db psql -U toolbox_user -d toolbox_db -c "SELECT COUNT(*) FROM hotels;"
+
+# Using Podman
+podman compose exec db psql -U toolbox_user -d toolbox_db -c "SELECT COUNT(*) FROM hotels;"
+```
+
+## 基本示例
+
+以下是使用 MCPToolbox 的最简单方式（在运行快速开始设置之后）：
+
+```python
+import asyncio
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.mcp_toolbox import MCPToolbox
+
+async def main():
+    # Connect to the running MCP Toolbox server and filter to hotel tools only
+    async with MCPToolbox(
+        url="http://127.0.0.1:5001",
+        toolsets=["hotel-management"]  # Only load hotel search tools
+    ) as toolbox:
+        agent = Agent(
+            model=OpenAIResponses(id="gpt-5.2"),
+            tools=[toolbox],
+            instructions="You help users find hotels. Always mention hotel ID, name, location, and price tier."
+        )
+
+        # Ask the agent to find hotels
+        await agent.aprint_response("Find luxury hotels in Zurich")
+
+# Run the example
+asyncio.run(main())
+```
+
+## MCPToolbox 如何工作
+
+MCPToolbox 解决了**工具过载问题**。不过滤时，你的 Agent 会被太多的数据库工具淹没：
+
+**没有 MCPToolbox（50+ 个工具）：**
+```python
+# Agent gets ALL database tools - overwhelming!
+tools = MCPTools(url="http://127.0.0.1:5001")  # 50+ tools
+```
+
+**使用 MCPToolbox（3 个相关工具）：**
+```python
+# Agent gets only hotel management tools - focused!
+tools = MCPToolbox(url="http://127.0.0.1:5001", toolsets=["hotel-management"])  # 3 tools
+```
+
+**流程：**
+1. MCP Toolbox 服务器公开 50+ 个数据库工具
+2. MCPToolbox 连接并在内部加载所有工具
+3. 只过滤到 `hotel-management` toolset（3 个工具）
+4. Agent 只看到 3 个相关工具并保持专注
+
+## 高级用法
+
+### 多个 Toolsets
+
+从多个相关的 toolsets 加载工具：
+
+```python
+import asyncio
+from textwrap import dedent
+from agno.agent import Agent
+from agno.tools.mcp_toolbox import MCPToolbox
+
+url = "http://127.0.0.1:5001"
+
+async def run_agent(message: str = None) -> None:
+    """Run an interactive CLI for the Hotel agent with the given message."""
+
+    async with MCPToolbox(
+        url=url, toolsets=["hotel-management", "booking-system"]
+    ) as db_tools:
+        print(db_tools.functions)  # Print available tools for debugging
+        agent = Agent(
+            tools=[db_tools],
+            instructions=dedent(
+                """ \
+                You're a helpful hotel assistant. You handle hotel searching, booking and
+                cancellations. When the user searches for a hotel, mention it's name, id,
+                location and price tier. Always mention hotel ids while performing any
+                searches. This is very important for any operations. For any bookings or
+                cancellations, please provide the appropriate confirmation. Be sure to
+                update checkin or checkout dates if mentioned by the user.
+                Don't ask for confirmations from the user.
+            """
+            ),
+            markdown=True,
+            add_history_to_context=True,
+            debug_mode=True,
+        )
+
+        await agent.acli_app(input=message, stream=True)
+
+if __name__ == "__main__":
+    asyncio.run(run_agent(message=None))
+```
+
+### 自定义认证和参数
+
+对于需要认证的生产场景：
+
+```python
+async def production_example():
+    async with MCPToolbox(url=url) as toolbox:
+        # Load with authentication and bound parameters
+        hotel_tools = await toolbox.load_toolset(
+            "hotel-management",
+            auth_token_getters={"hotel_api": lambda: "your-hotel-api-key"},
+            bound_params={"region": "us-east-1"},
+        )
+
+        booking_tools = await toolbox.load_toolset(
+            "booking-system",
+            auth_token_getters={"booking_api": lambda: "your-booking-api-key"},
+            bound_params={"environment": "production"},
+        )
+
+        # Use individual tools instead of the toolbox
+        all_tools = hotel_tools + booking_tools[:2]  # First 2 booking tools only
+
+        agent = Agent(tools=all_tools, instructions="Hotel management with auth.")
+        await agent.aprint_response("Book a hotel for tonight")
+```
+
+### 手动连接管理
+
+对于显式的连接控制：
+
+```python
+async def manual_connection_example():
+    # Initialize without auto-connection
+    toolbox = MCPToolbox(url=url, toolsets=["hotel-management"])
+
+    try:
+        await toolbox.connect()
+        agent = Agent(
+            tools=[toolbox],
+            instructions="Hotel search assistant.",
+            markdown=True
+        )
+        await agent.aprint_response("Show me hotels in Basel")
+    finally:
+        await toolbox.close()  # Always clean up
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `url` | `str` | - | toolbox 服务的基础 URL（如果缺少会自动追加 "/mcp"） |
+| `toolsets` | `Optional[List[str]]` | `None` | 用于按工具集过滤工具的工具集名称列表。不能与 `tool_name` 一起使用。 |
+| `tool_name` | `Optional[str]` | `None` | 要加载的单个工具名称。不能与 `toolsets` 一起使用。 |
+| `headers` | `Optional[Dict[str, Any]]` | `None` | 用于 toolbox 客户端请求的 HTTP 头 |
+| `transport` | `str` | `"streamable-http"` | MCP 传输协议。选项：`"stdio"`、`"sse"`、`"streamable-http"` |
+| `append_mcp_to_url` | `bool` | `True` | 如果 URL 不以 "/mcp" 结尾，则追加它 |
+
+<Note>
+只能指定 `toolsets` 或 `tool_name` 中的一个。实现会验证这一点，如果两者都提供则抛出 `ValueError`。
+</Note>
+
+## 工具包函数
+
+| 函数 | 描述 |
+| -------- | ----------- |
+| `async connect()` | 初始化并连接 MCP 服务器和 toolbox 客户端 |
+| `async load_tool(tool_name, auth_token_getters={}, bound_params={})` | 按名称加载单个工具，支持可选认证 |
+| `async load_toolset(toolset_name, auth_token_getters={}, bound_params={}, strict=False)` | 从特定 toolset 加载所有工具 |
+| `async load_multiple_toolsets(toolset_names, auth_token_getters={}, bound_params={}, strict=False)` | 从多个 toolsets 加载工具 |
+| `async load_toolset_safe(toolset_name)` | 安全加载 toolset 并返回工具名称以进行错误处理 |
+| `get_client()` | 获取底层的 ToolboxClient 实例 |
+| `async close()` | 关闭 toolbox 客户端和 MCP 客户端连接 |
+
+## 演示示例
+
+完整演示包含多个可工作的模式：
+
+- **[基本 Agent](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/mcp/mcp_toolbox_demo/agent.py)**：带 toolset 过滤的简单酒店助手
+- **[AgentOS 集成](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/mcp/mcp_toolbox_demo/agent_os.py)**：与 AgentOS 控制平面集成
+- **[Workflow 集成](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/mcp/mcp_toolbox_demo/hotel_management_workflows.py)**：在 Agno Workflow 中使用 MCPToolbox
+- **[类型安全 Agent](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/mcp/mcp_toolbox_demo/hotel_management_typesafe.py)**：使用 Pydantic 模型的实现
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 开发资源
+
+- [Tools](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/mcp_toolbox.py)
+- [Cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/91_tools/mcp/mcp_toolbox_demo)
+
+参见 [MCP Toolbox for Databases 文档](https://googleapis.github.io/genai-toolbox/getting-started/introduction/)。

@@ -1,0 +1,133 @@
+---
+title: 暂停剖析
+sidebarTitle: 暂停剖析
+description: "暂停的 Workflow 暴露的对象：WorkflowRunOutput、StepRequirement，以及你需要解决才能继续的执行器需求。"
+keywords: [workflow, HITL, pause, step_requirements, StepRequirement, executor_requirements, RunRequirement, pause_kind]
+mode: wide
+---
+
+Workflow 因 HITL 暂停时，通过三个嵌套对象暴露暂停。你读取它们以了解正在请求什么，然后解决最内层的对象并调用 `continue_run`。
+
+```python
+run_output = workflow.run("...")
+
+if run_output.is_paused:
+    for step_req in run_output.step_requirements or []:
+        ...  # inspect and resolve
+    run_output = workflow.continue_run(run_output)
+```
+
+## 1. WorkflowRunOutput
+
+顶层的运行对象告诉你暂停发生了以及发生在哪里。
+
+| 字段 | 类型 | 描述 |
+|-------|------|-------------|
+| `is_paused` | `bool` | 等待用户操作时为 `True` |
+| `pause_kind` | `"step"` \| `"executor"` \| `None` | 暂停发生的层级。未暂停时为 `None`。 |
+| `paused_step_name` | `Optional[str]` | 暂停的步骤名称 |
+| `paused_step_index` | `Optional[int]` | 暂停步骤的索引 |
+| `step_requirements` | `Optional[List[StepRequirement]]` | 跨暂停累积的所有需求。最后一条是活动的。 |
+
+便捷过滤器返回 `step_requirements` 的子集：
+
+| 属性 | 返回需要...的需求 |
+|----------|-----------------------------------|
+| `active_step_requirements` | 任何解决（尚未解决） |
+| `steps_requiring_confirmation` | 确认 / 拒绝 |
+| `steps_requiring_user_input` | 用户输入值 |
+| `steps_requiring_output_review` | 输出审查 |
+| `steps_requiring_route` | 路由选择 |
+| `steps_requiring_executor_resolution` | 执行器（Agent/Team）工具解决 |
+
+<Warning>
+`step_requirements` 会把已解决的需求累积为运行历史。要确定**当前**的暂停，只读取最后一条：`(run_output.step_requirements or [])[-1:]`。这在[嵌套 HITL](/workflows/hitl/nested)中很重要，单次运行会暂停多次。上面的过滤器属性已经排除了已解决的需求，所以尽可能优先使用它们。
+</Warning>
+
+## 2. StepRequirement
+
+`step_requirements` 中的每个条目描述一个暂停的步骤。设置的字段取决于暂停类型。
+
+| 字段 | 设置时机 | 描述 |
+|-------|----------|-------------|
+| `step_name` / `step_index` / `step_id` | 始终 | 标识步骤 |
+| `step_type` | 始终 | 创建它的原语（`Step`、`Loop`、`Router` 等） |
+| `requires_confirmation` | 步骤确认 | 待定的确认/拒绝 |
+| `confirmation_message` | 步骤确认 | 向用户显示的消息 |
+| `requires_user_input` | 步骤用户输入 | 待定的输入值 |
+| `user_input_schema` | 步骤用户输入 | 需要填写的 `List[UserInputField]` |
+| `requires_route_selection` | 路由器选择 | 待定的路由选择 |
+| `available_choices` | 路由器选择 | 可从中选择的路由名称 |
+| `requires_output_review` | 输出审查 | 输出已准备好审查 |
+| `step_output` | 输出审查 | 审查中的已执行 `StepOutput` |
+| `requires_executor_input` | 执行器暂停 | Agent/Team 工具调用暂停 |
+| `executor_requirements` | 执行器暂停 | 待定工具调用的 `List`（见下文） |
+| `executor_id` / `executor_name` / `executor_type` | 执行器暂停 | 暂停的 Agent 或 Team |
+
+**解决方法**（步骤级）：
+
+| 方法 | 用于 |
+|--------|-----|
+| `confirm()` | 确认 |
+| `reject(feedback=...)` | 确认 / 输出审查 |
+| `edit(new_output)` | 输出审查（带编辑接受） |
+| `set_user_input(**values)` | 用户输入 |
+| `select(choice)` / `select_multiple([...])` | 路由选择 |
+
+**状态属性：** `needs_confirmation`、`needs_user_input`、`needs_output_review`、`needs_route_selection`、`needs_executor_resolution`、`is_resolved`、`is_timed_out`。
+
+## 3. 执行器需求
+
+当 `requires_executor_input` 为 `True` 时，步骤是因为 Agent 或 Team 调用了 HITL 工具而暂停。`executor_requirements` 中的每个条目都是一个待定的工具调用：Agent 的 `RunRequirement` 序列化成的字典。你通过原地修改字典来解决它。
+
+| 键 | 描述 |
+|-----|-------------|
+| `["tool_execution"]["tool_name"]` | 暂停的工具名称 |
+| `["tool_execution"]["tool_args"]` | Agent 选择的参数 |
+| `["tool_execution"]["requires_confirmation"]` | `requires_confirmation` 工具为 `True` |
+| `["tool_execution"]["requires_user_input"]` | `requires_user_input` 工具为 `True` |
+| `["tool_execution"]["external_execution_required"]` | `external_execution` 工具为 `True` |
+| `["tool_execution"]["user_input_schema"]` | 用户必须提供的字段（针对 `requires_user_input` 工具） |
+
+**解决修改**（执行器级）：
+
+| 修改 | 用于 |
+|----------|-----|
+| `["confirmation"] = True` 和 `["tool_execution"]["confirmed"] = True` | 批准 `@tool(requires_confirmation=True)` |
+| `["confirmation"] = False`、`["tool_execution"]["confirmed"] = False`、可选的 `["tool_execution"]["confirmation_note"]` | 拒绝确认 |
+| 在 `["user_input_schema"]` 和 `["tool_execution"]["user_input_schema"]` 的每个字段上填充 `value` | `@tool(requires_user_input=True)` |
+| `["external_execution_result"] = result` 和 `["tool_execution"]["result"] = result` | `@tool(external_execution=True)` |
+
+完整的解决示例参见 [执行器 HITL](/workflows/hitl/executor)。
+
+## 解决流程
+
+```python
+run_output = workflow.run("...")
+
+while run_output.is_paused:
+    # Active requirement only (history-safe)
+    for step_req in (run_output.step_requirements or [])[-1:]:
+        if step_req.requires_executor_input:
+            for executor_req in step_req.executor_requirements or []:
+                executor_req["confirmation"] = True
+                executor_req["tool_execution"]["confirmed"] = True
+        elif step_req.needs_confirmation:
+            step_req.confirm()
+        elif step_req.needs_user_input:
+            step_req.set_user_input(**collect_values(step_req))
+        elif step_req.needs_route_selection:
+            step_req.select(choose(step_req.available_choices))
+
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+## 开发者资源
+
+- [HITL 概览](/workflows/hitl/overview)
+- [执行器 HITL](/workflows/hitl/executor)
+- [嵌套 HITL](/workflows/hitl/nested)
+- [WorkflowRunOutput 参考](/reference/workflows/run-output)
+

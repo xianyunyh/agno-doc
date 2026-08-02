@@ -1,0 +1,62 @@
+---
+title: Searxng
+description: "使用 SearxngTools 在自托管的 Searxng 实例中搜索网页、图片、新闻和其他类别结果。"
+---
+
+**SearxngTools** 让 Agent 能够使用自托管的 Searxng 实例搜索网页。
+
+## 前提条件
+
+以下示例需要 `openai` 库。
+
+```shell
+uv pip install -U openai
+```
+
+## 示例
+
+```python cookbook/91_tools/searxng_tools.py
+from agno.agent import Agent
+from agno.tools.searxng import SearxngTools
+
+# Initialize Searxng with your Searxng instance URL
+searxng = SearxngTools(
+    host="http://localhost:53153",
+    engines=[],
+    fixed_max_results=5,
+)
+
+# Create an agent with Searxng
+agent = Agent(tools=[searxng])
+
+# Example: Ask the agent to search using Searxng
+agent.print_response("""
+Please search for information about artificial intelligence
+and summarize the key points from the top results
+""")
+```
+
+## 工具包参数
+
+| 参数           | 类型        | 默认值 | 描述                                                        |
+| ------------------- | ----------- | ------- | ------------------------------------------------------------------ |
+| `host`              | `str`       | -       | 连接的主机。                                       |
+| `engines`           | `Optional[List[str]]` | `None`    | 要使用的搜索引擎列表。                                   |
+| `fixed_max_results` | `Optional[int]`       | `None`  | 可选参数，指定固定的最大结果数。 |
+| `timeout`           | `int`       | `30`    | HTTP 请求的超时时间（秒）。                              |
+
+## 工具包函数
+
+| 函数         | 描述                                                                                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_web`     | 使用指定查询执行常规网页搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回搜索结果。                             |
+| `image_search`   | 使用指定查询执行图片搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回图片搜索结果。                            |
+| `it_search`      | 使用指定查询执行 IT 相关信息搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回 IT 相关搜索结果。   |
+| `map_search`     | 使用指定查询执行地图搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回地图搜索结果。                           |
+| `news_search`    | 使用指定查询执行新闻搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回新闻搜索结果。                         |
+| `science_search` | 使用指定查询执行科学搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回科学搜索结果。                     |
+| `files_search`   | 使用指定查询执行文件搜索。参数包括 `query` 搜索词和 `max_results` 最大结果数（默认 5）。返回文件搜索结果。                         |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/searxng.py)

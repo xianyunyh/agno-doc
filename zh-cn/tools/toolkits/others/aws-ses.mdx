@@ -1,0 +1,90 @@
+---
+title: AWS SES
+description: "AWSSESTool 让 Agent 通过 Amazon Simple Email Service（SES）发送电子邮件。"
+---
+
+**AWSSESTool** 让 Agent 能够使用 Amazon Simple Email Service（SES）发送电子邮件。
+
+## 前提条件
+
+以下示例需要 `boto3` 和 `openai` 库以及有效的 AWS 凭据：
+
+```shell
+uv pip install boto3 openai
+```
+
+你还必须配置你的 AWS 凭据，以便 SDK 可以认证到 SES。最简单的方式是通过 AWS CLI：
+
+```shell
+aws configure
+# OR set environment variables manually
+export AWS_ACCESS_KEY_ID=****
+export AWS_SECRET_ACCESS_KEY=****
+export AWS_DEFAULT_REGION=us-east-1
+```
+
+<Note>
+  确保将你要发送的 FROM（以及如果仍在沙箱模式下，TO 地址）域名或电子邮件地址添加到 [SES
+  控制台](https://console.aws.amazon.com/ses/home) 的已验证电子邮件中。
+</Note>
+
+## 示例
+
+以下 Agent 研究最新的 AI 新闻，然后通过 AWS SES 发送摘要电子邮件：
+
+```python aws_ses_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.aws_ses import AWSSESTool
+from agno.tools.hackernews import HackerNewsTools
+
+# Configure email settings
+sender_email = "verified-sender@example.com"  # Your verified SES email
+sender_name = "Sender Name"
+region_name = "us-east-1"
+
+agent = Agent(
+    name="Research Newsletter Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[
+        AWSSESTool(
+            sender_email=sender_email,
+            sender_name=sender_name,
+            region_name=region_name
+        ),
+        HackerNewsTools(),
+    ],
+    markdown=True,
+    instructions=[
+        "When given a prompt:",
+        "1. Extract the recipient's complete email address (e.g. user@domain.com)",
+        "2. Research the latest AI developments using HackerNews",
+        "3. Compose a concise, engaging email summarising 3 – 4 key developments",
+        "4. Send the email using AWS SES via the send_email tool",
+    ],
+)
+
+agent.print_response(
+    "Research recent AI developments in healthcare and email the summary to johndoe@example.com"
+)
+```
+
+## 工具包参数
+
+| 参数      | 类型  | 默认值       | 描述                              |
+| -------------- | ----- | ------------- | ---------------------------------------- |
+| `sender_email` | `str` | `None`        | 已验证的 SES 发件人地址。             |
+| `sender_name`  | `str` | `None`        | 显示给收件人的名称。 |
+| `region_name`  | `str` | `"us-east-1"` | SES 配置所在的 AWS 区域。     |
+| `enable_send_email` | `bool` | `True` | 启用 send_email 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `send_email` | 向指定收件人发送电子邮件。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/aws_ses.py)

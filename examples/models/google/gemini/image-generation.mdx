@@ -1,0 +1,89 @@
+---
+title: "Google Image Generation"
+description: "Generate an image with Gemini response modalities and open it with PIL."
+source: cookbook/90_models/google/gemini/image_generation.py
+---
+
+```python image_generation.py
+"""
+Google Image Generation
+=======================
+
+Cookbook example for `google/gemini/image_generation.py`.
+"""
+
+from io import BytesIO
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.google import Gemini
+from PIL import Image
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+# No system message should be provided
+agent = Agent(
+    model=Gemini(
+        id="gemini-3.5-flash",
+        response_modalities=["Text", "Image"],
+    )
+)
+
+# Print the response in the terminal
+run_response = agent.run("Make me an image of a cat in a tree.")
+
+if run_response and isinstance(run_response, RunOutput) and run_response.images:
+    for image_response in run_response.images:
+        image_bytes = image_response.content
+        if image_bytes:
+            image = Image.open(BytesIO(image_bytes))
+            image.show()
+            # Save the image to a file
+            # image.save("generated_image.png")
+else:
+    print("No images found in run response")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai pillow
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Use an image-generation model">
+    Before running the source-fidelity code, change `gemini-3.5-flash` to `gemini-3.1-flash-image`. Gemini 3.5 Flash accepts image input but does not generate images.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `image_generation.py`, then run:
+    ```bash
+    python image_generation.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/image_generation.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/image_generation.py)

@@ -1,0 +1,57 @@
+---
+title: Agent with Knowledge
+description: Load a PDF into PgVector and query it with a Llama agent.
+---
+
+## Code
+
+```python knowledge.py
+from agno.agent import Agent
+from agno.knowledge.knowledge import Knowledge
+from agno.models.meta import Llama
+from agno.vectordb.pgvector import PgVector
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+knowledge = Knowledge(
+    vector_db=PgVector(table_name="recipes", db_url=db_url),
+)
+# Add content to the knowledge
+knowledge.insert(
+    url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf"
+)
+
+agent = Agent(
+    model=Llama(id="Llama-4-Maverick-17B-128E-Instruct-FP8"), knowledge=knowledge
+)
+agent.print_response("How to make Thai curry?", markdown=True)
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API keys">
+    ```bash
+    export LLAMA_API_KEY=YOUR_API_KEY
+    export OPENAI_API_KEY=YOUR_API_KEY
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install llama-api-client sqlalchemy psycopg pgvector pypdf openai agno
+    ```
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run Agent">
+    Save the code above as `knowledge.py`, then run:
+    ```bash
+    python knowledge.py
+    ```
+  </Step>
+</Steps>

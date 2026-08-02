@@ -1,0 +1,28 @@
+---
+title: 内存存储
+sidebarTitle: 概述
+description: 使用内存存储进行测试和开发。
+---
+
+`InMemoryDb` 将会话、记忆、指标、评估运行、知识和文化知识存储在当前 Python 进程中。
+
+<Warning>
+进程退出时数据会丢失。将 `InMemoryDb` 用于演示和测试。生产环境以及 `InMemoryDb` 未实现的功能（包括追踪、span 和学习存储）请使用持久化数据库。
+</Warning>
+
+## 用法
+
+安装 `openai` 包：
+
+```shell
+uv pip install openai
+```
+
+```python
+from agno.agent import Agent
+from agno.db.in_memory import InMemoryDb
+
+db = InMemoryDb()
+
+agent = Agent(db=db)
+```

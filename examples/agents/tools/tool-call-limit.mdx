@@ -1,0 +1,70 @@
+---
+title: "Tool Call Limit"
+description: "Use tool call limit to control the number of tool calls an agent can make."
+source: cookbook/02_agents/04_tools/tool_call_limit.py
+---
+
+```python tool_call_limit.py
+"""
+Tool Call Limit
+=============================
+
+This cookbook shows how to use tool call limit to control the number of tool calls an agent can make.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.yfinance import YFinanceTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5-mini"),
+    tools=[YFinanceTools()],
+    tool_call_limit=1,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # It should only call the first tool and fail to call the second tool.
+    agent.print_response(
+        "Find me the current price of TSLA, then after that find me the latest news about Tesla.",
+        stream=True,
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai yfinance
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_call_limit.py`, then run:
+    ```bash
+    python tool_call_limit.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/02_agents/04_tools/tool_call_limit.py](https://github.com/agno-agi/agno/blob/main/cookbook/02_agents/04_tools/tool_call_limit.py)

@@ -1,0 +1,82 @@
+---
+title: Adanos 市场情绪
+description: AdanosTools 为 Agent 提供多来源的股票情绪和 Reddit 加密货币情绪。
+---
+
+**AdanosTools** 为 Agent 提供来自 [Adanos](https://adanos.org/) 的多来源股票情绪和 Reddit 加密货币情绪。
+
+## 前提条件
+
+通过 [Adanos 注册页面](https://adanos.org/register) 创建 API 密钥。
+
+```shell
+uv pip install -U agno openai
+```
+
+将 API 密钥设置为环境变量：
+
+```shell
+export ADANOS_API_KEY="***"
+```
+
+## 示例
+
+```python cookbook/91_tools/adanos_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.adanos import AdanosTools
+
+agent = Agent(
+    name="Market Sentiment Research Agent",
+    model=OpenAIResponses(id="gpt-5.5"),
+    tools=[AdanosTools()],
+    instructions=[
+        "Compare sentiment across available sources before drawing conclusions.",
+        "Treat sentiment as research context, not as trading advice.",
+    ],
+    markdown=True,
+)
+
+agent.print_response(
+    "Compare AAPL sentiment on Reddit, X, financial news, and Polymarket over the last seven UTC days."
+)
+```
+
+## 支持的数据
+
+| 资产类型 | 来源 |
+| --- | --- |
+| 股票 | Reddit、X、金融新闻和 Polymarket |
+| 加密货币 | Reddit |
+
+所有函数都通过 `start_date` 和 `end_date`（`YYYY-MM-DD` 格式）接受可选的包含性 UTC 日期窗口。
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `api_key` | `Optional[str]` | `None` | Adanos API 密钥。省略时使用 `ADANOS_API_KEY`。 |
+| `base_url` | `str` | `"https://api.adanos.org"` | Adanos API 基础 URL。 |
+| `timeout` | `float` | `20.0` | 每个请求的超时时间（秒）。 |
+| `enable_stock_sentiment` | `bool` | `True` | 启用股票情绪函数。 |
+| `enable_crypto_sentiment` | `bool` | `True` | 启用加密货币情绪函数。 |
+| `enable_trending` | `bool` | `True` | 启用热门资产函数。 |
+| `enable_market_sentiment` | `bool` | `True` | 启用聚合市场情绪函数。 |
+| `all` | `bool` | `False` | 无论单个标志如何都启用所有函数。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `get_stock_sentiment` | 从 Reddit、X、金融新闻或 Polymarket 获取股票情绪。 |
+| `get_crypto_sentiment` | 获取加密货币的 Reddit 情绪。 |
+| `get_trending` | 获取按热度分数排名的热门股票或加密货币及其情绪数据。 |
+| `get_market_sentiment` | 获取股票或加密货币的聚合市场情绪。 |
+
+该工具包在被异步 Agent 使用时将这些函数映射到异步实现。
+
+## 开发资源
+
+- [Adanos API 文档](https://api.adanos.org/docs)
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/adanos.py)
+- [Cookbook 示例](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/adanos_tools.py)

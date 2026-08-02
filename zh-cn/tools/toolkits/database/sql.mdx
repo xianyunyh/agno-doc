@@ -1,0 +1,93 @@
+---
+title: SQL
+description: SQLTools 工具包让 Agent 能够运行 SQL 查询并与数据库交互。
+sidebarTitle: SQL
+keywords: [sql, database]
+---
+
+**SQLTools** 让 Agent 能够运行 SQL 查询并与数据库交互。
+
+## 前提条件
+
+以下示例需要 `sqlalchemy` 和 `openai` 库以及一个数据库 URL。
+
+```shell
+uv pip install -U sqlalchemy openai
+```
+
+你还需要为计划使用的特定数据库安装适当的 Python 适配器。
+
+### PostgreSQL
+
+对于 PostgreSQL，你可以安装 `psycopg` 适配器：
+
+```shell
+uv pip install -U psycopg
+```
+
+### MySQL
+
+对于 MySQL，你可以安装 `mysqlclient` 适配器：
+
+```shell
+uv pip install -U mysqlclient
+```
+`mysqlclient` 适配器可能有额外的系统级依赖。更多详情请参阅[官方安装指南](https://github.com/PyMySQL/mysqlclient/blob/main/README.md#install)。
+
+你还需要一个数据库。以下示例使用运行在 Docker 容器中的 Postgres 数据库。
+
+```shell
+ docker run -d \
+  -e POSTGRES_DB=ai \
+  -e POSTGRES_USER=ai \
+  -e POSTGRES_PASSWORD=ai \
+  -e PGDATA=/var/lib/postgresql \
+  -v pgvolume:/var/lib/postgresql \
+  -p 5532:5432 \
+  --name pgvector \
+  agnohq/pgvector:18
+```
+
+## 示例
+
+以下 Agent 将运行 SQL 查询列出数据库中的所有表，并描述其中一个表的内容。
+
+```python cookbook/91_tools/sql_tools.py
+from agno.agent import Agent
+from agno.tools.sql import SQLTools
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+agent = Agent(tools=[SQLTools(db_url=db_url)])
+agent.print_response("List the tables in the database. Tell me about contents of one of the tables", markdown=True)
+```
+
+## 工具包参数
+
+| 参数                | 类型             | 默认值 | 描述                                                                 |
+| ------------------------ | ---------------- | ------- | --------------------------------------------------------------------------- |
+| `db_url`                 | `Optional[str]`            | `None`  | 用于连接数据库的 URL。                                     |
+| `db_engine`              | `Optional[Engine]`         | `None`  | 用于连接和操作的数据库引擎。                    |
+| `user`                   | `Optional[str]`            | `None`  | 数据库认证的用户名。                                   |
+| `password`               | `Optional[str]`            | `None`  | 数据库认证的密码。                                   |
+| `host`                   | `Optional[str]`            | `None`  | 数据库服务器的主机名或 IP 地址。                          |
+| `port`                   | `Optional[int]`            | `None`  | 数据库服务器监听的端口号。                  |
+| `schema`                 | `Optional[str]`            | `None`  | 数据库中要使用的特定模式。                             |
+| `dialect`                | `Optional[str]`            | `None`  | 数据库使用的 SQL 方言。                                       |
+| `tables`                 | `Optional[Dict[str, Any]]` | `None`  | 将表名映射到各自元数据或结构的字典。 |
+| `enable_list_tables`     | `bool`           | `True`  | 启用列出数据库中所有表的功能。               |
+| `enable_describe_table`  | `bool`           | `True`  | 启用描述特定表模式的功能。       |
+| `enable_run_sql_query`   | `bool`           | `True`  | 启用直接执行 SQL 查询的功能。                  |
+| `all`                    | `bool`           | `False` | 为 True 时启用所有功能。                                 |
+
+## 工具包函数
+
+| 函数         | 描述                               |
+| ---------------- | ----------------------------------------- |
+| `list_tables`    | 列出数据库中的所有表。         |
+| `describe_table` | 描述特定表的模式。 |
+| `run_sql_query`  | 直接执行 SQL 查询。            |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/sql.py)

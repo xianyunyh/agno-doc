@@ -1,0 +1,56 @@
+---
+title: 带推理工具的 Ollama
+description: "为本地 Ollama llama3.2 Agent 提供 ReasoningTools 和 HackerNewsTools，让它在比较 NVDA 与 TSLA 之前进行推理。"
+---
+
+
+
+
+
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python ollama_reasoning_tools.py
+    from agno.agent import Agent
+    from agno.models.ollama.chat import Ollama
+    from agno.tools.hackernews import HackerNewsTools
+    from agno.tools.reasoning import ReasoningTools
+
+    reasoning_agent = Agent(
+        model=Ollama(id="llama3.2:latest"),
+        tools=[
+            ReasoningTools(
+                enable_think=True,
+                enable_analyze=True,
+                add_instructions=True,
+                add_few_shot=True,
+            ),
+            HackerNewsTools(),
+        ],
+        instructions="Use tables where possible",
+        markdown=True,
+    )
+    reasoning_agent.print_response(
+        "Write a report comparing NVDA to TSLA",
+        stream=True,
+        show_full_reasoning=True,
+    )
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno ollama
+    ```
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python ollama_reasoning_tools.py
+    ```
+  </Step>
+
+</Steps>

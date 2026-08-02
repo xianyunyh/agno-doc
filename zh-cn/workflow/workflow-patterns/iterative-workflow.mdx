@@ -1,0 +1,69 @@
+---
+title: 迭代 Workflow
+description: 使用 Loop 重复步骤，直到结束条件返回 True 或达到 max_iterations。
+---
+
+**示例使用场景**：质量改进循环、重试机制、迭代优化
+
+`Loop` 重复其步骤，直到 `end_condition` 返回 `True` 或达到 `max_iterations`（默认 3）。结束条件可以是 Python 函数、[CEL 表达式](/examples/workflows/cel-expressions/loop/cel-content-keyword) 字符串，或者省略，以始终运行最大迭代次数。
+
+<img 
+  className="block dark:hidden" 
+  src="/images/workflows-loop-steps-light.png" 
+  alt="Workflow 循环步骤示意图"
+/>
+<img 
+  className="hidden dark:block" 
+  src="/images/workflows-loop-steps.png" 
+  alt="Workflow 循环步骤示意图"
+/>
+
+## 示例
+
+```python iterative_workflow.py
+from agno.workflow import Loop, Step, StepInput, StepOutput, Workflow
+
+
+def expand_research(step_input: StepInput) -> StepOutput:
+    prior = step_input.previous_step_content or str(step_input.input)
+    return StepOutput(content=f"{prior}\nAdditional verified research notes.")
+
+
+def quality_check(outputs: list[StepOutput]) -> bool:
+    return any(len(str(output.content or "")) > 120 for output in outputs)
+
+
+def create_final_analysis(step_input: StepInput) -> StepOutput:
+    research = step_input.previous_step_content or "No research returned"
+    return StepOutput(content=f"Final analysis:\n{research}")
+
+workflow = Workflow(
+    name="Quality-Driven Research",
+    steps=[
+        Loop(
+            name="Research Loop",
+            steps=[Step(name="Deep Research", executor=expand_research)],
+            end_condition=quality_check,
+            max_iterations=3,
+            forward_iteration_output=True,
+        ),
+        Step(name="Final Analysis", executor=create_final_analysis),
+    ],
+)
+
+workflow.print_response("Research the impact of renewable energy on global markets", markdown=True)
+```
+
+## 迭代输出转发
+
+默认情况下，每次迭代从原始的循环 `StepInput` 开始（`forward_iteration_output=False`）。使用 `forward_iteration_output=True` 时，下一次迭代会收到更新的 `StepInput`：`input` 保持原始 Workflow 输入，而 `previous_step_content` 和 `previous_step_outputs` 包含前一次迭代的结果。
+
+## 开发者资源
+
+- [循环步骤 Workflow](/workflows/usage/loop-steps-workflow)
+- [循环迭代累积](/workflows/usage/loop-iterative-accumulation)
+
+## 参考
+
+完整的 API 文档参见 [循环步骤参考](/reference/workflows/loop-steps)。
+

@@ -1,0 +1,49 @@
+---
+title: Agent with Tools
+description: Give a Together agent web search tools with WebSearchTools.
+---
+
+## Code
+
+```python tool_use.py
+import os
+
+from agno.agent import Agent
+from agno.models.together import Together
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Together(id=os.environ["TOGETHER_MODEL_ID"]),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+agent.print_response("Whats happening in France?")
+```
+
+Set `TOGETHER_MODEL_ID` to a current model with [function-calling support](https://docs.together.ai/docs/inference/function-calling/overview).
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export TOGETHER_API_KEY=xxx
+    export TOGETHER_MODEL_ID=your-model-id
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

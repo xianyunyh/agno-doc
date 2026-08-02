@@ -1,0 +1,54 @@
+---
+title: Youtube
+description: "YouTubeTools 让 Agent 从 YouTube 视频的 URL 获取字幕、元数据和时间戳。"
+---
+
+**YouTubeTools** 让 Agent 在提供视频 URL 时访问 YouTube 视频的字幕和元数据。
+
+## 前提条件
+
+以下示例需要 `youtube_transcript_api` 和 `openai` 库。
+
+```shell
+uv pip install -U youtube_transcript_api openai
+```
+
+## 示例
+
+以下 Agent 将提供 YouTube 视频的摘要。
+
+```python cookbook/91_tools/youtube_tools.py
+from agno.agent import Agent
+from agno.tools.youtube import YouTubeTools
+
+agent = Agent(
+    tools=[YouTubeTools()],
+    description="You are a YouTube agent. Obtain the captions of a YouTube video and answer questions.",
+)
+
+agent.print_response("Summarize this video https://www.youtube.com/watch?v=Iv9dewmcFbs&t", markdown=True)
+```
+
+## 工具包参数
+
+| 参数                | 类型        | 默认值 | 描述                                                                        |
+| -------------------- | ----------- | ------- | ---------------------------------------------------------------------------------- |
+| `languages`          | `Optional[List[str]]` | `None`       | 指定要检索数据的语言列表（如果适用）。 |
+| `proxies`            | `Optional[Dict[str, Any]]` | `None`  | 用于转录 API 请求的代理。 |
+| `timeout`            | `int`       | `30`    | HTTP 请求的超时时间（秒）。 |
+| `enable_get_video_captions` | `bool` | `True` | 启用 get_youtube_video_captions 功能。 |
+| `enable_get_video_data` | `bool` | `True` | 启用 get_youtube_video_data 功能。 |
+| `enable_get_video_timestamps` | `bool` | `True` | 启用 get_video_timestamps 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数                     | 描述                                              |
+| ---------------------------- | -------------------------------------------------------- |
+| `get_youtube_video_captions` | 检索 YouTube 视频的字幕。 |
+| `get_youtube_video_data`     | 检索 YouTube 视频的元数据。 |
+| `get_video_timestamps`       | 检索 YouTube 视频的时间戳。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/youtube.py)

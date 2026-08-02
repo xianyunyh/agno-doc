@@ -1,0 +1,187 @@
+---
+title: 推理模型
+sidebarTitle: 概述
+description: 推理模型是一类预训练为在回答前思考的大语言模型。它们在响应前产生较长的内部思维链。
+keywords: [reasoning models, reasoning, chain of thought, chain of thought models, chain of thought reasoning]
+---
+
+推理模型的示例包括：
+- OpenAI o1-pro 和 gpt-5.2
+- 扩展思考模式下的 Claude 3.7 sonnet
+- Gemini 2.0 flash thinking
+- DeepSeek-R1
+
+推理模型在**开始生成响应之前**先思考计划。它们擅长单次用例：不需要多轮或顺序工具调用的难题（编码、数学、物理）。
+
+## 示例
+
+### gpt-5.2
+
+```python gpt_5_2.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+
+# Setup your Agent using a reasoning model
+agent = Agent(model=OpenAIResponses(id="gpt-5.2"))
+
+# Run the Agent
+agent.print_response(
+    "Solve the trolley problem. Evaluate multiple ethical frameworks. Include an ASCII diagram of your solution.",
+    stream=True,
+    show_full_reasoning=True,
+)
+```
+
+### 带工具的 gpt-5.2
+
+```python gpt_5_2_with_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.hackernews import HackerNewsTools
+
+# Setup your Agent using a reasoning model
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    markdown=True,
+)
+
+# Run the Agent
+agent.print_response("What is the best basketball team in the NBA this year?", stream=True)
+```
+
+### 带推理强度的 gpt-5.2
+
+```python gpt_5_2_with_reasoning_effort.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.hackernews import HackerNewsTools
+
+# Setup your Agent using a reasoning model with high reasoning effort
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2", reasoning_effort="high"),
+    tools=[HackerNewsTools()],
+    markdown=True,
+)
+
+# Run the Agent
+agent.print_response("What is the best basketball team in the NBA this year?", stream=True)
+```
+
+### DeepSeek-R1
+
+```python deepseek_r1.py
+from agno.agent import Agent
+from agno.models.deepseek import DeepSeek
+
+# Setup your Agent using a reasoning model
+agent = Agent(
+    model=DeepSeek(id="deepseek-reasoner"),
+    markdown=True,
+)
+
+# Run the Agent
+agent.print_response("9.11 and 9.9 -- which is bigger?", stream=True)
+```
+
+## 推理模型 + 响应模型
+
+当你运行上面的 DeepSeek-R1 Agent 时，你会注意到响应并不出色。这是因为 DeepSeek-R1 擅长解决问题，但不擅长自然地响应（像 Claude Sonnet 或 gpt-4.1 那样）。
+
+为了解决这个问题，Agno 支持为推理和响应生成使用不同的模型。这种方法利用推理模型解决问题，同时使用针对自然语言响应优化的不同模型，结合两者的优势。
+
+### DeepSeek-R1 + Claude Sonnet
+
+```python deepseek_plus_claude.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.models.deepseek import DeepSeek
+
+# Setup your Agent using an extra reasoning model
+deepseek_plus_claude = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    reasoning_model=DeepSeek(id="deepseek-reasoner"),
+)
+
+# Run the Agent
+deepseek_plus_claude.print_response("9.11 and 9.9 -- which is bigger?", stream=True)
+```
+
+## 流式推理内容
+
+使用 `reasoning_model` 时，你可以在生成推理内容时进行流式传输。这让你能够实时看到模型的思考过程。
+
+要启用流式推理，在运行 Agent 时设置 `stream=True` 和 `stream_events=True`：
+
+```python streaming_reasoning.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+
+# Create an agent with a reasoning model
+agent = Agent(
+    reasoning_model=Claude(
+        id="claude-sonnet-4-5",
+        thinking={"type": "enabled", "budget_tokens": 1024},
+    ),
+    reasoning=True,
+    instructions="Think step by step about the problem.",
+)
+
+# Stream the response with reasoning events
+agent.print_response(
+    "What is 25 * 37? Show your reasoning.",
+    stream=True,
+    stream_events=True,
+)
+```
+
+### 捕获推理事件
+
+你也可以捕获单个推理事件。这让你能够细粒度控制推理内容的显示方式：
+
+```python capture_reasoning_events.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.run.agent import RunEvent
+
+agent = Agent(
+    reasoning_model=Claude(
+        id="claude-sonnet-4-5",
+        thinking={"type": "enabled", "budget_tokens": 1024},
+    ),
+    reasoning=True,
+    instructions="Think step by step about the problem.",
+)
+
+for run_output_event in agent.run(
+    "What is 25 * 37? Show your reasoning.",
+    stream=True,
+    stream_events=True,
+):
+    if run_output_event.event == RunEvent.run_started:
+        print(f"EVENT: {run_output_event.event}")
+    elif run_output_event.event == RunEvent.reasoning_started:
+        print(f"EVENT: {run_output_event.event}")
+        print("Reasoning started...\n")
+    elif run_output_event.event == RunEvent.reasoning_content_delta:
+        # Stream reasoning content as it's being generated
+        print(run_output_event.reasoning_content, end="", flush=True)
+    elif run_output_event.event == RunEvent.run_content:
+        if run_output_event.content:
+            print(run_output_event.content, end="", flush=True)
+    elif run_output_event.event == RunEvent.run_completed:
+        print(f"EVENT: {run_output_event.event}")
+```
+
+流式推理的关键事件：
+
+| 事件 | 描述 |
+|-------|-------------|
+| `RunEvent.reasoning_started` | 推理开始时触发 |
+| `RunEvent.reasoning_content_delta` | 推理内容的每个流式块触发 |
+| `RunEvent.run_content` | 最终响应内容触发 |
+
+## 开发资源
+
+
+- [推理模型示例](/reasoning/usage/models/groq/groq)

@@ -1,0 +1,72 @@
+---
+title: "OpenAI O3 Mini with Tools"
+description: "Give o3-mini web search tools to research and write a stock comparison report."
+source: cookbook/10_reasoning/models/openai/o3_mini_with_tools.py
+---
+
+```python o3_mini_with_tools.py
+"""
+O3 Mini With Tools
+==================
+
+Demonstrates this reasoning cookbook example.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.websearch import WebSearchTools
+
+
+# ---------------------------------------------------------------------------
+# Create Example
+# ---------------------------------------------------------------------------
+def run_example() -> None:
+    agent = Agent(
+        model=OpenAIChat(id="o3-mini"),
+        tools=[WebSearchTools(enable_news=False)],
+        instructions="Use tables to display data.",
+        markdown=True,
+    )
+
+    agent.print_response("Write a report comparing NVDA to TSLA", stream=True)
+
+
+# ---------------------------------------------------------------------------
+# Run Example
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    run_example()
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `o3_mini_with_tools.py`, then run:
+    ```bash
+    python o3_mini_with_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/10_reasoning/models/openai/o3_mini_with_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/10_reasoning/models/openai/o3_mini_with_tools.py)

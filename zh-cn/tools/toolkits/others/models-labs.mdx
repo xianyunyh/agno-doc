@@ -1,0 +1,89 @@
+---
+title: ModelsLabs
+description: ModelsLabTools 使用 ModelsLab API 从文本提示生成图像、视频和音频。
+---
+
+## 前提条件
+
+你需要安装 `requests` 和 `openai` 库。
+
+```bash
+uv pip install requests openai
+```
+
+设置 `MODELS_LAB_API_KEY` 环境变量。
+
+```bash
+export MODELS_LAB_API_KEY=****
+```
+
+## 示例
+
+以下 Agent 使用 ModelsLabs 从文本提示生成图像、视频和音频。
+
+```python cookbook/91_tools/models_lab_tools.py
+from agno.agent import Agent
+from agno.models.response import FileType
+from agno.tools.models_labs import ModelsLabTools
+from agno.utils.media import download_audio
+from agno.utils.pprint import pprint_run_response
+
+# Create an image agent (PNG, using the Flux model)
+image_agent = Agent(
+    tools=[
+        ModelsLabTools(file_type=FileType.PNG, model_id="flux", width=1024, height=1024)
+    ],
+    send_media_to_model=False,
+)
+
+# Create a video agent (set to make MP4)
+video_agent = Agent(
+    tools=[ModelsLabTools(file_type=FileType.MP4)], send_media_to_model=False
+)
+
+# Create audio agent (set to make WAV)
+audio_agent = Agent(
+    tools=[ModelsLabTools(file_type=FileType.WAV)], send_media_to_model=False
+)
+
+# Generate an image
+image_response = image_agent.run(
+    "Generate an image of a beautiful sunset over the ocean"
+)
+pprint_run_response(image_response, markdown=True)
+
+# Generate a sound effect
+response = audio_agent.run("Generate a SFX of a ocean wave", markdown=True)
+pprint_run_response(response, markdown=True)
+
+if response.audio and response.audio[0].url:
+    download_audio(
+        url=response.audio[0].url,
+        output_path="./tmp/nature.wav",
+    )
+```
+
+## 工具包参数
+
+| 参数             | 类型   | 默认值                                           | 描述                                                                |
+| --------------------- | ------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `api_key`             | `Optional[str]` | `None`                                   | 用于认证的 ModelsLab API 密钥。如果未设置则使用 `MODELS_LAB_API_KEY` |
+| `wait_for_completion` | `bool` | `False`                                           | 是否等待视频就绪                                  |
+| `add_to_eta`          | `int`  | `15`                                              | 添加到 ETA 的时间，用于计算获取视频所需的时间 |
+| `max_wait_time`       | `int`  | `60`                                              | 等待生成完成的最大秒数 |
+| `enable_generate_image` | `bool` | `True` | 启用图像生成。 |
+| `enable_generate_video` | `bool` | `True` | 启用视频生成。 |
+| `enable_generate_audio` | `bool` | `True` | 启用音频生成。 |
+| `all`                 | `bool` | `False`                                           | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `generate_image` | 从文本提示生成图像。 |
+| `generate_video` | 从文本提示生成视频。 |
+| `generate_audio` | 从文本提示生成音频。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/models_labs.py)

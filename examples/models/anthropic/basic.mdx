@@ -1,0 +1,79 @@
+---
+title: "Anthropic Basic"
+description: "Run a minimal Claude agent in sync, async, and streaming modes."
+source: cookbook/90_models/anthropic/basic.py
+---
+
+```python basic.py
+"""
+Anthropic Basic
+===============
+
+Cookbook example for `anthropic/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.anthropic import Claude
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Claude(id="claude-sonnet-4-5-20250929"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno anthropic
+    ```
+  </Step>
+
+  <Step title="Export your Anthropic API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/anthropic/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/anthropic/basic.py)

@@ -1,0 +1,72 @@
+---
+title: 用于团队的 JSON
+sidebarTitle: 团队
+description: 使用 JsonDb 在本地 JSON 文件中存储团队会话和运行历史。
+---
+
+`JsonDb` 在本地 JSON 文件中存储团队的会话和运行历史。
+
+## 用法
+
+安装 `openai` 和 `ddgs` 包：
+
+```shell
+uv pip install openai ddgs
+```
+
+```python json_for_team.py
+from typing import List
+
+from agno.agent import Agent
+from agno.db.json import JsonDb
+from agno.models.openai import OpenAIChat
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from pydantic import BaseModel
+
+db = JsonDb(db_path="tmp/json_db")
+
+
+class Article(BaseModel):
+    title: str
+    summary: str
+    reference_links: List[str]
+
+
+hn_researcher = Agent(
+    name="HackerNews Researcher",
+    model=OpenAIChat("gpt-4o"),
+    role="Gets top stories from HackerNews.",
+    tools=[HackerNewsTools()],
+)
+
+web_searcher = Agent(
+    name="Web Searcher",
+    model=OpenAIChat("gpt-4o"),
+    role="Searches the web for information on a topic",
+    tools=[WebSearchTools()],
+    add_datetime_to_context=True,
+)
+
+hn_team = Team(
+    name="HackerNews Team",
+    model=OpenAIChat("gpt-4o"),
+    members=[hn_researcher, web_searcher],
+    db=db,
+    instructions=[
+        "First, search HackerNews for what the user is asking about.",
+        "Then, ask the web searcher to search for each story to get more information.",
+        "Finally, summarize each story and include its reference links.",
+    ],
+    output_schema=Article,
+    markdown=True,
+    show_members_responses=True,
+)
+
+hn_team.print_response("Write an article about the top 2 stories on HackerNews")
+```
+
+## 参数
+
+<Snippet file="db-json-params.mdx" />

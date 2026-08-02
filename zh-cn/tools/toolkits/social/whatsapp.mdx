@@ -1,0 +1,108 @@
+---
+title: WhatsApp
+description: "WhatsAppTools 让 Agent 能够通过 WhatsApp Business Cloud API 发送文本、模板、图像、文档、位置和交互式消息。"
+---
+
+**WhatsAppTools** 让 Agent 能够通过 WhatsApp Business API 发送消息：文本、模板、图像、文档、位置、反应和交互式消息（回复按钮、列表菜单）。
+
+## 前提条件
+
+1. 在 [Meta 开发者门户](https://developers.facebook.com/) 创建 Meta 开发者账户。
+2. 在[应用仪表板](https://developers.facebook.com/apps/)创建新应用并添加 **WhatsApp** 产品。
+3. 从 **WhatsApp > API Setup** 获取你的**访问令牌**和**电话号码 ID**。
+
+为下面的示例安装模型提供商：
+
+```shell
+uv pip install google-genai
+```
+
+```shell
+export WHATSAPP_ACCESS_TOKEN=your_access_token
+export WHATSAPP_PHONE_NUMBER_ID=your_phone_number_id
+```
+
+对于独立使用（在 WhatsApp 界面之外），还要设置默认收件人：
+
+```shell
+export WHATSAPP_RECIPIENT_WAID=recipient_phone_number    # e.g. 1234567890
+```
+
+<Note>
+对于首次接触用户，你必须使用[预批准的模板消息](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates)。测试消息只能发送到测试环境中注册的号码。
+</Note>
+
+## 示例
+
+以下 Agent 使用 WhatsApp 发送模板消息：
+
+```python cookbook/91_tools/whatsapp_tools.py
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.whatsapp import WhatsAppTools
+
+agent = Agent(
+    name="whatsapp",
+    model=Gemini(id="gemini-3.5-flash"),
+    tools=[WhatsAppTools()],
+)
+
+agent.print_response(
+    "Send a template message using the 'hello_world' template in English to +1 123456789"
+)
+```
+
+### 交互式礼宾示例
+
+使用回复按钮、列表消息和位置标记等交互功能：
+
+```python
+from agno.tools.whatsapp import WhatsAppTools
+
+tools = WhatsAppTools(
+    enable_send_reply_buttons=True,
+    enable_send_list_message=True,
+    enable_send_location=True,
+    enable_send_reaction=True,
+    enable_send_image=True,
+)
+```
+
+```python
+from agno.tools.whatsapp import ReplyButton, ListSection, ListRow
+```
+
+完整示例参见 `cookbook/05_agent_os/interfaces/whatsapp/interactive_concierge.py`。
+
+## 工具包参数
+
+| 参数                       | 类型             | 默认值   | 描述                                                                                         |
+| ------------------------------- | ---------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `access_token`                  | `Optional[str]`  | `None`    | WhatsApp Business 云 API 访问令牌。如果未提供则使用 WHATSAPP_ACCESS_TOKEN 环境变量。 |
+| `phone_number_id`               | `Optional[str]`  | `None`    | WhatsApp Business 电话号码 ID。如果未提供则使用 WHATSAPP_PHONE_NUMBER_ID 环境变量。 |
+| `default_recipient`             | `Optional[str]`  | `None`    | 未指定时的默认收件人号码。 |
+| `enable_send_text_message`      | `bool`  | `True`    | 启用发送文本消息。 |
+| `enable_send_template_message`  | `bool`  | `True`    | 启用发送模板消息。 |
+| `enable_send_image`             | `bool`  | `True`    | 启用发送图像。 |
+| `enable_send_document`          | `bool`  | `True`    | 启用发送文档。 |
+| `enable_send_location`          | `bool`  | `True`    | 启用发送位置。 |
+| `enable_send_reaction`          | `bool`  | `True`    | 启用发送反应。 |
+| `enable_send_interactive`       | `bool`  | `True`    | 启用发送交互式消息。 |
+| `all`                           | `bool`  | `False`   | 启用所有工具。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `send_text_message` | 发送文本消息。 |
+| `send_template_message` | 发送预批准模板消息。 |
+| `send_image` | 发送图像消息。 |
+| `send_document` | 发送文档消息。 |
+| `send_location` | 发送位置消息。 |
+| `send_reaction` | 发送反应消息。 |
+| `send_interactive_message` | 发送带按钮或列表菜单的交互式消息。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/whatsapp.py)
+- [WhatsApp Cloud API 文档](https://developers.facebook.com/docs/whatsapp/cloud-api)

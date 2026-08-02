@@ -1,0 +1,57 @@
+---
+title: EVM（以太坊虚拟机）
+description: EvmTools 让 Agent 能够在以太坊和 EVM 兼容区块链上发送 ETH 交易。
+---
+
+## 前提条件
+
+EVM 工具需要 `web3` Python 包和一个有资金的钱包。
+
+```shell
+uv pip install web3 openai
+```
+
+```shell
+export EVM_PRIVATE_KEY=0x***
+export EVM_RPC_URL=***
+```
+
+## 示例
+
+以下 Agent 可以与以太坊区块链交互：
+
+```python
+from agno.agent import Agent
+from agno.tools.evm import EvmTools
+
+agent = Agent(
+    instructions=[
+        "You are a blockchain assistant that helps with Ethereum transactions",
+        "Help users send ETH transactions to the address they provide",
+        "Always verify transaction details before executing",
+        "Report the transaction hash once the transaction completes",
+    ],
+    tools=[EvmTools()],
+)
+
+agent.print_response("Send 0.01 ETH to 0x742d35Cc6634C0532925a3b8D4034DfA8e5D5C4B", stream=True)
+```
+
+## 工具包参数
+
+| 参数               | 类型                | 默认值 | 描述                                                    |
+| ----------------------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `private_key`           | `Optional[str]`     | `None`  | 用于签署交易的私钥。使用 EVM_PRIVATE_KEY。  |
+| `rpc_url`               | `Optional[str]`     | `None`  | 区块链连接的 RPC URL。使用 EVM_RPC_URL。         |
+| `enable_send_transaction` | `bool`            | `True`  | 启用交易发送功能。                    |
+| `all`                   | `bool`              | `False` | 启用所有功能。                                     |
+
+## 工具包函数
+
+| 函数           | 描述                                                      |
+| ------------------ | ---------------------------------------------------------------- |
+| `send_transaction` | 使用配置的私钥签署，将 ETH 发送到地址。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/evm.py)

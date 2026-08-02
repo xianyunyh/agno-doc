@@ -1,0 +1,86 @@
+---
+title: "Groq Reasoning Agent"
+description: "Pair DeepSeek R1 Distill for reasoning with Llama 3.3 for the final answer."
+source: cookbook/90_models/groq/reasoning_agent.py
+---
+
+<Warning>
+  For free and developer tiers, Groq will shut down `llama-3.3-70b-versatile` on August 16, 2026. Replace it with `openai/gpt-oss-120b` before that date. Groq retired `deepseek-r1-distill-llama-70b` on October 2, 2025. Replace it with `openai/gpt-oss-120b`. See [Groq deprecations](https://console.groq.com/docs/deprecations).
+</Warning>
+
+```python reasoning_agent.py
+"""
+Groq Reasoning Agent
+====================
+
+Cookbook example for `groq/reasoning_agent.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.groq import Groq
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+# Create a reasoning agent that uses:
+# - `deepseek-r1-distill-llama-70b` as the reasoning model
+# - `llama-3.3-70b-versatile` to generate the final response
+reasoning_agent = Agent(
+    model=Groq(id="llama-3.3-70b-versatile"),
+    reasoning_model=Groq(
+        id="deepseek-r1-distill-llama-70b", temperature=0.6, max_tokens=1024, top_p=0.95
+    ),
+)
+
+# Prompt the agent to solve the problem
+reasoning_agent.print_response("Is 9.11 bigger or 9.9?", stream=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno groq
+    ```
+  </Step>
+
+  <Step title="Export your Groq API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GROQ_API_KEY="your_groq_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GROQ_API_KEY="your_groq_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Replace Llama 3.3">
+    Replace `llama-3.3-70b-versatile` with `openai/gpt-oss-120b` in the saved file.
+  </Step>
+
+  <Step title="Replace DeepSeek R1 Distill">
+    Replace `deepseek-r1-distill-llama-70b` with `openai/gpt-oss-120b` in the saved file.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `reasoning_agent.py`, then run:
+    ```bash
+    python reasoning_agent.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/groq/reasoning_agent.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/groq/reasoning_agent.py)

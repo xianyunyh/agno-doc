@@ -1,0 +1,120 @@
+---
+title: 带后续建议的 Agent
+sidebarTitle: 后续建议
+description: "在 Agent 响应后生成后续提示。"
+---
+
+设置 `followups=True`，在运行返回内容时生成提示建议。Agno 使用用户输入和响应进行第二次模型调用。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python followup_suggestions.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIResponses
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.4-mini"),
+        followups=True,
+        num_followups=3,
+    )
+
+    response = agent.run("What is quantum computing?")
+
+    print(response.content)
+    print("\nFollowup suggestions:")
+    for i, suggestion in enumerate(response.followups or [], 1):
+        print(f"  {i}. {suggestion}")
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    ```powershell Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python followup_suggestions.py
+    ```
+  </Step>
+
+</Steps>
+
+## 选项
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `followups` | `bool` | `False` | 启用后续建议生成 |
+| `num_followups` | `int` | `3` | 生成的建议数量（最少 1 个） |
+| `followup_model` | `Model \| str` | `None` | 用于后续建议的模型。`None` 表示复用 Agent 的模型。 |
+
+## 流式传输
+
+流式传输时，可以通过事件获取后续建议。主响应结束后，`FollowupsCompleted` 事件携带建议。
+
+```python followup_suggestions_streaming.py
+import asyncio
+
+from agno.agent import Agent, RunEvent
+from agno.models.openai import OpenAIResponses
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.4-mini"),
+    followups=True,
+    num_followups=3,
+)
+
+
+async def main():
+    async for event in agent.arun(
+        "What is quantum computing?",
+        stream=True,
+        stream_events=True,
+    ):
+        if event.event == RunEvent.run_content and event.content:
+            print(event.content, end="", flush=True)
+
+        if event.event == RunEvent.followups_completed:
+            print("\n\nFollowup suggestions:")
+            for i, suggestion in enumerate(event.followups or [], 1):
+                print(f"  {i}. {suggestion}")
+
+
+asyncio.run(main())
+```
+
+## 使用单独的模型
+
+使用 `followup_model` 让单独的模型生成后续建议。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.4-mini"),
+    followups=True,
+    num_followups=3,
+    followup_model=OpenAIResponses(id="gpt-4o-mini"),
+)
+```
+
+## 开发资源
+
+- [Agent reference](/reference/agents/agent)
+- [RunOutput reference](/reference/agents/run-response)

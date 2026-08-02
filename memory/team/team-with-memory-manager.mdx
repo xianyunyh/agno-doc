@@ -1,0 +1,86 @@
+---
+title: "Team with Memory Manager"
+description: "Run a custom MemoryManager on each team run to reconcile user memories with the latest input."
+---
+
+Set `update_memory_on_run=True` and pass a custom `MemoryManager` to run it on every team run. The manager can create and update user memories based on the latest input. Set `delete_memories=True` on the manager to let it delete them too.
+
+## Code
+
+```python team_with_memory_manager.py
+from uuid import uuid4
+
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.memory import MemoryManager
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from rich.pretty import pprint
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+db = PostgresDb(db_url=db_url)
+
+session_id = str(uuid4())
+john_doe_id = "john_doe@example.com"
+
+memory_manager = MemoryManager(model=OpenAIResponses(id="gpt-5.2"))
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    memory_manager=memory_manager,
+    members=[agent],
+    db=db,
+    update_memory_on_run=True,
+)
+
+team.print_response(
+    "My name is John Doe and I like to hike in the mountains on weekends.",
+    stream=True,
+    user_id=john_doe_id,
+    session_id=session_id,
+)
+
+team.print_response(
+    "What are my hobbies?", stream=True, user_id=john_doe_id, session_id=session_id
+)
+
+memories = team.get_user_memories(user_id=john_doe_id)
+print("John Doe's memories:")
+pprint(memories)
+```
+
+## Usage
+
+<Steps>
+
+    <Snippet file="create-venv-step.mdx" />
+
+    <Step title="Install dependencies">
+        ```bash
+        uv pip install -U agno openai sqlalchemy 'psycopg[binary]'
+        ```
+    </Step>
+
+    <Step title="Start PostgreSQL database">
+        ```bash
+        ./cookbook/scripts/run_pgvector.sh
+        ```
+    </Step>
+
+    <Step title="Set environment variables">
+        ```bash
+        export OPENAI_API_KEY=your_openai_api_key_here
+        ```
+    </Step>
+
+    <Step title="Run the example">
+        ```bash
+        python team_with_memory_manager.py
+        ```
+    </Step>
+
+</Steps>

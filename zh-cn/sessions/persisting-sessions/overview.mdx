@@ -1,0 +1,123 @@
+---
+title: 持久化会话
+sidebarTitle: 概述
+description: 将会话数据存储在数据库中以支持多轮对话
+keywords: [sessions, database, persistence, PostgreSQL, SQLite]
+---
+
+要在多次运行之间启用会话，你需要配置数据库。配置完成后，Agno 会自动存储对话历史、会话状态和运行元数据。暂停的运行会持久化其状态和需求，以便之后继续。
+
+<Note>
+数据库选择、连接字符串、凭据管理和运维指南位于 [Database 概述](/database/overview) 中。在此复用该设置。本页只添加会话特定的注意事项。
+</Note>
+
+## 快速开始
+
+一旦按照存储文档配置了 `db` 对象（Postgres、SQLite、DynamoDB 等），只需将其传给 Agent、团队或 Workflow 即可启用持久化：
+
+```python
+db = PostgresDb(db_url="postgresql+psycopg://...")
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,                 # Enables persistence
+    session_id="user_123", # Same ID = same conversation
+)
+```
+
+## 支持的数据库
+
+会话复用 [Database 概述](/database/overview) 中的数据库驱动和指南：
+
+- **PostgreSQL**（推荐）– 生产级，支持自定义 `session_table` 名称以隔离工作负载。
+- **SQLite** – 非常适合本地开发；像其他地方一样替换文件路径即可。
+- **InMemoryDb** – 仅适用于测试或演示。进程退出时数据消失。
+
+如果需要调整索引、保留策略或连接池，请在共享存储层进行，这样每个功能（会话、记忆、知识等）都受益于相同的配置。
+
+## 会话 ID
+
+会话由 `session_id` 标识。使用相同的 ID 继续对话：
+
+```python
+# First run
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    session_id="conversation_123",
+)
+agent.run("My name is Alice")
+
+# Later run with same session_id
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    session_id="conversation_123",  # Same ID
+    add_history_to_context=True,     # Enable history
+)
+agent.run("What's my name?")  # Agent remembers "Alice"
+```
+
+需要自定义命名约定、缓存或 UI 友好的标签？继续阅读 [会话管理](/sessions/session-management) 指南。
+
+## 存储的内容
+
+配置数据库后，Agno 会自动存储：
+
+- ✅ **消息** - 用户输入和 Agent 响应
+- ✅ **运行元数据** - 时间戳、token 使用量、模型信息
+- ✅ **会话状态** - 自定义键值数据
+- ✅ **工具调用** - 工具使用情况和结果（可选）
+- ✅ **媒体** - 图像、音频、文件（可选）
+
+自定义保存内容参见 [存储控制](/sessions/persisting-sessions/storage-control)。
+
+## 多用户会话
+
+使用 `user_id` 跟踪不同用户：
+
+```python
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+)
+
+# Specify the user_id and session_id on run to start or continue the conversation
+agent.print_response("Hello!", session_id="session_456", user_id="alice@example.com")
+```
+
+## 会话存储模式
+
+配置数据库后，Agno 以结构化格式存储会话。每个会话保存的内容：
+
+| 字段           | 类型   | 描述                                      |
+| --------------- | ------ | ------------------------------------------------ |
+| `session_id`    | `str`  | 该对话线程的唯一标识符   |
+| `session_type`  | `str`  | 会话类型（agent、team 或 workflow）       |
+| `agent_id`      | `str`  | Agent ID（如果这是 Agent 会话）       |
+| `team_id`       | `str`  | 团队 ID（如果这是团队会话）          |
+| `workflow_id`   | `str`  | Workflow ID（如果这是 Workflow 会话）  |
+| `user_id`       | `str`  | 该会话所属的用户                 |
+| `session_data`  | `dict` | 会话特定的数据和状态                  |
+| `agent_data`    | `dict` | Agent 配置和元数据                 |
+| `team_data`     | `dict` | 团队配置和元数据                  |
+| `workflow_data` | `dict` | Workflow 配置和元数据              |
+| `metadata`      | `dict` | 额外的自定义元数据                       |
+| `runs`          | `list` | 该会话中的所有运行（交互）      |
+| `summary`       | `dict` | 会话摘要（如果启用）                 |
+| `created_at`    | `int`  | 会话创建时的 Unix 时间戳          |
+| `updated_at`    | `int`  | 最后更新的 Unix 时间戳                    |
+
+<Tip>
+[AgentOS UI 会话页面](https://os.agno.com/sessions) 可以查看和管理你的所有对话线程。
+</Tip>
+
+
+## 指南
+
+现在你已经配置了持久化，探索会话的更多用途：
+
+- [存储控制](/sessions/persisting-sessions/storage-control) - 优化保存内容
+- [历史管理](/sessions/history-management) - 控制对话历史
+- [会话摘要](/sessions/session-summaries) - 压缩长对话
+- [会话管理](/sessions/session-management) - 命名、缓存等

@@ -1,0 +1,127 @@
+---
+title: Docker
+description: "DockerTools 为 Agent 提供对 Docker 容器、镜像、卷和网络的完全控制。"
+---
+
+**DockerTools** 让 Agent 能够与 Docker 容器、镜像、卷和网络交互。
+
+## 前提条件
+
+以下示例需要 `docker` 和 `openai` Python 包。你还需要在系统上安装并运行 Docker。
+
+```shell
+uv pip install docker openai
+```
+
+## 示例
+
+以下示例创建了一个可以管理 Docker 资源的 Agent：
+
+```python cookbook/91_tools/docker_tools.py
+import sys
+
+from agno.agent import Agent
+
+try:
+    from agno.tools.docker import DockerTools
+
+    docker_tools = DockerTools()
+
+    docker_agent = Agent(
+        name="Docker Agent",
+        instructions=[
+            "You are a comprehensive Docker management assistant.",
+            "You can manage containers, images, volumes, and networks.",
+        ],
+        tools=[docker_tools],
+        markdown=True,
+    )
+
+    docker_agent.print_response("List all running Docker containers", stream=True)
+    docker_agent.print_response("Pull the latest nginx image", stream=True)
+    docker_agent.print_response(
+        "Run an nginx container named 'web-server' on port 8080", stream=True
+    )
+
+except ValueError as e:
+    print(f"\n[ERROR] Docker Tool Error: {e}")
+    print("\nTroubleshooting steps:")
+
+    if sys.platform == "darwin":  # macOS
+        print("1. Ensure Docker Desktop is running")
+        print("2. Check Docker Desktop settings")
+        print("3. Try running 'docker ps' in terminal to verify access")
+
+    elif sys.platform == "linux":
+        print("1. Check if Docker service is running:")
+        print("   systemctl status docker")
+        print("2. Make sure your user has permissions to access Docker:")
+        print("   sudo usermod -aG docker $USER")
+
+    elif sys.platform == "win32":
+        print("1. Ensure Docker Desktop is running")
+        print("2. Check Docker Desktop settings")
+```
+
+<Warning>
+`DockerTools` 默认注册所有函数，包括 `remove_container`、`remove_image`、`remove_volume`、`remove_network` 和 `exec_in_container`（在容器内运行任意命令）。没有白名单或确认门。使用 `include_tools`/`exclude_tools` 限定访问范围，并对不可信的提示词保持人工监督。
+</Warning>
+
+## 工具包参数
+
+DockerTools 默认注册下面的所有函数。使用基础工具包参数限制它们：
+
+| 参数                    | 类型   | 默认值 | 描述                                        |
+| ---------------------------- | ------ | ------- | -------------------------------------------------- |
+| `include_tools` | `Optional[list[str]]` | `None`  | 只注册这些函数名 |
+| `exclude_tools` | `Optional[list[str]]` | `None`  | 跳过这些函数名 |
+
+## 工具包函数
+
+### 容器管理
+
+| 函数           | 描述                                                  |
+| ------------------ | ------------------------------------------------------------ |
+| `list_containers`  | 列出所有容器或仅运行中的容器              |
+| `start_container`  | 启动已停止的容器                                   |
+| `stop_container`   | 停止运行中的容器                                    |
+| `remove_container` | 移除容器                                          |
+| `get_container_logs` | 从容器检索日志                            |
+| `inspect_container` | 获取关于容器的详细信息                 |
+| `run_container`    | 创建并启动新容器                           |
+| `exec_in_container` | 在运行中的容器内执行命令               |
+
+### 镜像管理
+
+| 函数           | 描述                                                  |
+| ------------------ | ------------------------------------------------------------ |
+| `list_images`      | 列出系统上的所有镜像                               |
+| `pull_image`       | 从注册表拉取镜像                               |
+| `remove_image`     | 移除镜像                                             |
+| `build_image`      | 从 Dockerfile 构建镜像                            |
+| `tag_image`        | 给镜像打标签                                                |
+| `inspect_image`    | 获取关于镜像的详细信息                     |
+
+### 卷管理
+
+| 函数           | 描述                                                  |
+| ------------------ | ------------------------------------------------------------ |
+| `list_volumes`     | 列出所有卷                                            |
+| `create_volume`    | 创建新卷                                         |
+| `remove_volume`    | 移除卷                                             |
+| `inspect_volume`   | 获取关于卷的详细信息                     |
+
+### 网络管理
+
+| 函数                          | 描述                                      |
+| --------------------------------- | ------------------------------------------------ |
+| `list_networks`                   | 列出所有网络                               |
+| `create_network`                  | 创建新网络                            |
+| `remove_network`                  | 移除网络                                |
+| `inspect_network`                 | 获取关于网络的详细信息        |
+| `connect_container_to_network`    | 将容器连接到网络                |
+| `disconnect_container_from_network` | 将容器从网络断开         |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/docker.py)

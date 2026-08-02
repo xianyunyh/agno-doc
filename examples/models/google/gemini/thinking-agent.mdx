@@ -1,0 +1,80 @@
+---
+title: "Google Thinking Agent"
+description: "Solve a logic puzzle with a Gemini thinking budget and thought summaries enabled."
+source: cookbook/90_models/google/gemini/thinking_agent.py
+---
+
+```python thinking_agent.py
+"""
+Google Thinking Agent
+=====================
+
+Cookbook example for `google/gemini/thinking_agent.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.google import Gemini
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+task = (
+    "Three missionaries and three cannibals need to cross a river. "
+    "They have a boat that can carry up to two people at a time. "
+    "If, at any time, the cannibals outnumber the missionaries on either side of the river, the cannibals will eat the missionaries. "
+    "How can all six people get across the river safely? Provide a step-by-step solution and show the solutions as an ascii diagram"
+)
+
+agent = Agent(
+    model=Gemini(
+        id="gemini-2.5-pro",
+        thinking_budget=1280,  # Enable thinking with token budget
+        include_thoughts=True,  # Include thought summaries in response
+    ),
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response(task)
+
+    # --- Sync + Streaming ---
+    agent.print_response(task, stream=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `thinking_agent.py`, then run:
+    ```bash
+    python thinking_agent.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/thinking_agent.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/thinking_agent.py)

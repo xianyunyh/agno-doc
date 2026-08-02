@@ -1,0 +1,50 @@
+---
+title: Spider
+description: "SpiderTools 包装 Spider API，公开 search_web、scrape 和 crawl 函数，返回网页搜索、抓取和爬取结果。"
+---
+
+**SpiderTools** 是一个开源网页抓取器和爬虫，返回 LLM 就绪的数据。要开始使用 Spider，你需要从 [Spider 仪表板](https://spider.cloud) 获取 API 密钥。
+
+## 前提条件
+
+以下示例需要 `spider-client` 库。
+
+```shell
+uv pip install -U spider-client openai
+```
+
+## 示例
+
+以下 Agent 将运行搜索查询获取美国最新新闻，并抓取第一个搜索结果。Agent 将以 markdown 格式返回抓取的数据。
+
+```python cookbook/91_tools/spider_tools.py
+from agno.agent import Agent
+from agno.tools.spider import SpiderTools
+
+agent = Agent(tools=[SpiderTools()])
+agent.print_response('Can you scrape the first search result from a search on "news in USA"?', markdown=True)
+```
+
+## 工具包参数
+
+| 参数         | 类型                  | 默认值 | 描述                                                               |
+| ----------------- | --------------------- | ------- | ------------------------------------------------------------------------- |
+| `max_results`     | `Optional[int]`       | `None`  | 默认最大结果数。                                        |
+| `url`             | `Optional[str]`       | `None`  | 操作的默认 URL。                                               |
+| `optional_params` | `Optional[dict]`      | `None`  | 操作的额外参数。                                     |
+| `enable_search`   | `bool`                | `True`  | 启用网页搜索功能。                                          |
+| `enable_scrape`   | `bool`                | `True`  | 启用抓取功能。 |
+| `enable_crawl`    | `bool`                | `True`  | 启用爬取功能。 |
+| `all`             | `bool`                | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `search_web` | 搜索网页并返回 LLM 就绪的结果。 |
+| `scrape` | 抓取 URL 并返回 LLM 就绪的内容。 |
+| `crawl` | 爬取网站并返回结果。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/spider.py)

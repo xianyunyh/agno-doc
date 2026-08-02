@@ -1,0 +1,55 @@
+---
+title: 选择自定义表名
+sidebarTitle: 自定义表
+description: 初始化数据库时覆盖默认的表名。
+---
+
+Agno 允许你自定义数据库使用的表名。
+
+## 用法
+
+安装包含 `sqlalchemy` 和 `openai` 包的 Agno：
+
+```shell
+uv pip install -U agno openai sqlalchemy
+```
+
+导出你的 OpenAI API 密钥：
+
+```shell
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+初始化数据库连接时指定自定义表名。
+
+```python selecting_tables.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+
+# Setup the SQLite database with custom table names
+db = SqliteDb(
+    db_file="tmp/data.db",
+    # Selecting which tables to use
+    session_table="agent_sessions",
+    memory_table="agent_memories",
+    metrics_table="agent_metrics",
+)
+
+# Setup a basic agent with the SQLite database
+agent = Agent(
+    db=db,
+    update_memory_on_run=True,
+    add_history_to_context=True,
+    add_datetime_to_context=True,
+)
+
+# The Agent sessions and runs will now be stored in SQLite with custom table names
+agent.print_response("How many people live in Canada?")
+agent.print_response("And in Mexico?")
+agent.print_response("List my messages one by one")
+```
+
+## 开发资源
+
+- [会话存储](/database/session-storage) - 存储内容和检索方式。
+- [支持的数据库](/database/providers/overview)

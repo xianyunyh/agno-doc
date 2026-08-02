@@ -1,0 +1,118 @@
+---
+title: 带团队历史的直接响应
+sidebarTitle: 直接响应 + 历史
+description: "将 respond_directly 与 add_history_to_context 结合，让直接回答用户的团队成员仍然能看到先前的对话轮次。"
+---
+
+团队领导者将每个请求路由到适当的成员，该成员直接响应用户。
+
+此外，团队通过 `add_history_to_context=True` 可以访问对话历史。
+
+```python respond_directly_with_history.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team.team import Team
+
+
+def get_weather(city: str) -> str:
+    return f"The weather in {city} is sunny."
+
+
+weather_agent = Agent(
+    name="Weather Agent",
+    role="You are a weather agent that can answer questions about the weather.",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[get_weather],
+)
+
+
+def get_news(topic: str) -> str:
+    return f"The news about {topic} is that it is going well!"
+
+
+news_agent = Agent(
+    name="News Agent",
+    role="You are a news agent that can answer questions about the news.",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[get_news],
+)
+
+
+def get_activities(city: str) -> str:
+    return f"The activities in {city} are that it is going well!"
+
+
+activities_agent = Agent(
+    name="Activities Agent",
+    role="You are a activities agent that can answer questions about the activities.",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[get_activities],
+)
+
+
+geo_search_team = Team(
+    name="Geo Search Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    respond_directly=True,
+    members=[
+        weather_agent,
+        news_agent,
+        activities_agent,
+    ],
+    instructions="You are a geo search agent that can answer questions about the weather, news and activities in a city.",
+    db=SqliteDb(
+        db_file="tmp/geo_search_team.db"
+    ),  # Add a database to store the conversation history
+    add_history_to_context=True,  # Ensure that the team leader knows about previous requests
+)
+
+
+geo_search_team.print_response(
+    "I am doing research on Tokyo. What is the weather like there?", stream=True
+)
+
+geo_search_team.print_response(
+    "Is there any current news about that city?", stream=True
+)
+
+geo_search_team.print_response("What are the activities in that city?", stream=True)
+```
+
+## 用法
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    使用上面的代码创建 `respond_directly_with_history.py`。
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python respond_directly_with_history.py
+    ```
+  </Step>
+
+</Steps>

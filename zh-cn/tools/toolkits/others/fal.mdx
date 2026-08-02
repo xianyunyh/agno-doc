@@ -1,0 +1,70 @@
+---
+title: Fal
+description: FalTools 让 Agent 能够使用 Fal AI 平台生成和转换图像与视频。
+---
+
+**FalTools** 让 Agent 能够执行媒体生成任务。
+
+## 前提条件
+
+以下示例需要 `fal_client` 库和可以从 [Fal](https://fal.ai/) 获取的 API 密钥。
+
+```shell
+uv pip install -U fal_client openai
+```
+
+```shell
+export FAL_KEY=***
+```
+
+<Note>
+  `FalTools` 检查 `FAL_API_KEY` 环境变量，并在缺失时记录错误。
+  仅使用 `FAL_KEY` 认证仍然有效，因为 `fal_client` 直接读取它。设置两个变量以避免日志消息。
+</Note>
+
+## 示例
+
+以下 Agent 将使用 FAL 生成用户请求的任何视频。
+
+```python cookbook/91_tools/fal_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.fal import FalTools
+
+fal_agent = Agent(
+    name="Fal Video Generator Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[FalTools(model="fal-ai/hunyuan-video")],
+    description="You are an AI agent that can generate videos using the Fal API.",
+    instructions=[
+        "When the user asks you to create a video, use the `generate_media` tool to create the video.",
+        "Return the URL as raw to the user.",
+        "Don't convert video URL to markdown or anything else.",
+    ],
+    markdown=True,
+    debug_mode=True,
+)
+
+fal_agent.print_response("Generate video of balloon in the ocean")
+```
+
+## 工具包参数
+
+| 参数 | 类型  | 默认值 | 描述                                |
+| --------- | ----- | ------- | ------------------------------------------ |
+| `api_key` | `str` | `None`  | 用于认证的 API 密钥。       |
+| `model`   | `str` | `fal-ai/hunyuan-video` | 用于媒体生成的模型。 |
+| `enable_generate_media` | `bool` | `True` | 启用 generate_media 功能。 |
+| `enable_image_to_image` | `bool` | `False` | 启用 image_to_image 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数         | 描述                                                    |
+| -- | --- |
+| `generate_media` | 使用 Fal 生成媒体。 |
+| `image_to_image` | 使用 Fal 转换图像。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/fal.py)

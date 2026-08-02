@@ -1,0 +1,95 @@
+---
+title: Superserve
+description: 在隔离的 Superserve 云沙箱中运行 Agent 生成的代码。
+---
+
+**Superserve** 提供用于运行 AI 生成代码的隔离云沙箱（Firecracker 微虚拟机）。沙箱在工具调用之间持久化，因此你的 Agent 写入的文件和安装的包保持可用。每个工具都有同步和异步变体，因此该工具包同时适用于 `agent.run()` 和 `agent.arun()`。
+
+## 前提条件
+
+以下示例需要 `superserve` 和 `openai` 包：
+
+```shell
+uv pip install superserve openai
+```
+
+你还需要一个 Superserve API 密钥。你可以从 [superserve.ai](https://superserve.ai) 获取：
+
+```shell
+export SUPERSERVE_API_KEY=ss_live_...
+```
+
+## 示例
+
+此示例创建一个在 Superserve 沙箱中编写和执行代码的 Agent：
+
+```python cookbook/91_tools/superserve_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.superserve import SuperserveTools
+
+agent = Agent(
+    name="Coding Agent with Superserve tools",
+    model=OpenAIResponses(id="gpt-5.5"),
+    tools=[SuperserveTools(timeout=600)],
+    markdown=True,
+    instructions=[
+        "You are an expert at writing and executing code in a secure Superserve sandbox.",
+        "Your primary purpose is to:",
+        "1. Write clear, efficient code based on user requests",
+        "2. ALWAYS execute the code in the sandbox using run_python_code or run_command",
+        "3. Show the actual execution results to the user",
+        "4. Provide explanations of how the code works and what the output means",
+        "Guidelines:",
+        "- NEVER just provide code without executing it",
+        "- Install missing packages when needed using run_command, for example pip install <package>",
+        "- Use file operations (create_file, read_file, list_files) when working with scripts",
+        "- Always show both the code AND the execution output",
+        "- Handle errors gracefully and explain any issues encountered",
+    ],
+)
+
+agent.print_response(
+    "Write Python code to generate the first 10 Fibonacci numbers and calculate their sum and average"
+)
+```
+
+## 沙箱复用
+
+使用 `persistent=True`（默认）时，沙箱 ID 存储在 Agent 的会话状态中。同一沙箱在工具调用之间以及同一会话的运行之间复用。传入 `sandbox_id` 连接到特定现有沙箱，而不是创建新沙箱。
+
+默认情况下，沙箱从 `superserve/code-interpreter` 模板创建，该模板自带 Python 3.11 和 pip。为其他运行时覆盖它：
+
+```python
+SuperserveTools(template="superserve/node-22")
+```
+
+## 机密
+
+将团队机密绑定到沙箱，而不会暴露真实凭据。沙箱看到的是代理令牌；真实值仅在对外发往机密允许主机的请求时交换：
+
+```python
+SuperserveTools(secrets={"OPENAI_API_KEY": "openai-prod"})
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `api_key` | `Optional[str]` | `None` | Superserve API 密钥。如果未提供，则使用 SUPERSERVE_API_KEY 环境变量。 |
+| `persistent` | `bool` | `True` | 在会话状态中缓存沙箱 ID。 |
+| `sandbox_id` | `Optional[str]` | `None` | 连接到特定现有沙箱。 |
+| `template` | `str` | `"superserve/code-interpreter"` | 沙箱模板。 |
+| `enable_run_code` | `bool` | `True` | 启用运行代码功能。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `run_code` | 在沙箱中运行代码。 |
+| `get_sandbox` | 获取沙箱详情。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/superserve.py)

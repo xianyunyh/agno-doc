@@ -1,0 +1,71 @@
+---
+title: "Hugging Face Tool Use"
+description: "Add web search tools to a GPT-OSS 120B agent on Hugging Face."
+source: cookbook/90_models/huggingface/tool_use.py
+---
+
+```python tool_use.py
+"""
+Huggingface Tool Use
+====================
+
+Cookbook example for `huggingface/tool_use.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.huggingface import HuggingFace
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=HuggingFace(id="openai/gpt-oss-120b"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("What is the latest news on AI?")
+
+    # --- Sync + Streaming ---
+    agent.print_response("What is the latest news on AI?", stream=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs huggingface-hub
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export HF_TOKEN="your_hf_token_here"
+    ```
+
+    ```bash Windows
+    $Env:HF_TOKEN="your_hf_token_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/huggingface/tool_use.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/huggingface/tool_use.py)

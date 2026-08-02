@@ -1,0 +1,46 @@
+---
+title: 异步 MySQL
+sidebarTitle: 概述
+description: 在 MySQL 中异步持久化 Agno 会话和其他数据。
+---
+
+`AsyncMySQLDb` 在 [MySQL](https://www.mysql.com/) 中异步存储 Agent、团队和 Workflow 的会话、记忆、知识、评估和追踪。
+
+## 用法
+
+安装 `sqlalchemy`、`asyncmy` 和 `openai` 包：
+
+```shell
+uv pip install sqlalchemy asyncmy openai
+```
+
+```python async_mysql_for_agent.py
+from agno.agent import Agent
+from agno.db.mysql import AsyncMySQLDb
+
+db_url = "mysql+asyncmy://ai:ai@localhost:3306/ai"
+
+db = AsyncMySQLDb(db_url=db_url)
+agent = Agent(db=db)
+```
+
+使用 `Agent.arun()` 和 `Agent.aprint_response()` 等异步方法与这个数据库配合使用。
+
+### 运行 MySQL
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `3306` 上启动 MySQL：
+
+```bash
+docker run -d \
+  --name mysql \
+  -e MYSQL_ROOT_PASSWORD=ai \
+  -e MYSQL_DATABASE=ai \
+  -e MYSQL_USER=ai \
+  -e MYSQL_PASSWORD=ai \
+  -p 3306:3306 \
+  mysql:8
+```
+
+## 参数
+
+<Snippet file="db-async-mysql-params.mdx" />

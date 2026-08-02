@@ -1,0 +1,110 @@
+---
+title: Workflow 模式
+sidebarTitle: 概览
+description: 用于编排 Agent、团队和函数的顺序、并行、条件和循环模式。
+---
+
+Workflow 通过定义的控制流模式编排 Agent、团队和函数。每种模式覆盖一种特定的控制流，从顺序步骤到分支、循环和并行执行，而且模式可以在同一个 Workflow 中组合。
+
+## 构建块
+
+Agno Workflow 的核心构建块是：
+
+| 组件 | 用途 |
+| ------------- | ------------------------------- |
+| **Step**      | 基本执行单元 |
+| **Agent**     | 带有特定角色的 AI 助手 |
+| **Team**      | 协调的 Agent 组 |
+| **Function**  | 自定义 Python 逻辑 |
+| **Steps**     | 命名的顺序组 |
+| **Parallel**  | 并发执行 |
+| **Condition** | 条件执行 |
+| **Loop**      | 迭代执行 |
+| **Router**    | 动态路由 |
+| **Workflow**  | 嵌套 Workflow |
+
+<CardGroup cols={3}>
+  <Card
+    title="顺序 Workflow"
+    icon="arrow-right"
+    href="/workflows/workflow-patterns/sequential"
+  >
+    逐步处理的线性执行
+  </Card>
+  <Card
+    title="并行 Workflow"
+    icon="arrows-split-up-and-left"
+    href="/workflows/workflow-patterns/parallel-workflow"
+  >
+    独立任务的并发执行
+  </Card>
+  <Card
+    title="条件 Workflow"
+    icon="code-branch"
+    href="/workflows/workflow-patterns/conditional-workflow"
+  >
+    基于条件的分支逻辑
+  </Card>
+  <Card
+    title="迭代 Workflow"
+    icon="rotate"
+    href="/workflows/workflow-patterns/iterative-workflow"
+  >
+    重复步骤，直到退出条件或迭代上限
+  </Card>
+  <Card
+    title="分支 Workflow"
+    icon="sitemap"
+    href="/workflows/workflow-patterns/branching-workflow"
+  >
+    动态路由和路径选择
+  </Card>
+  <Card
+    title="分组步骤"
+    icon="layer-group"
+    href="/workflows/workflow-patterns/grouped-steps-workflow"
+  >
+    用于更大控制流中的命名序列
+  </Card>
+</CardGroup>
+
+## 高级模式
+
+<CardGroup cols={3}>
+  <Card
+    title="基于步骤的 Workflow"
+    icon="list"
+    href="/workflows/workflow-patterns/step-based-workflow"
+  >
+    为事件跟踪和输出查找命名步骤
+  </Card>
+  <Card
+    title="自定义函数步骤"
+    icon="function"
+    href="/workflows/workflow-patterns/custom-function-step-workflow"
+  >
+    自定义 Python 函数作为 Workflow 步骤
+  </Card>
+  <Card
+    title="纯 Python Workflow"
+    icon="code"
+    href="/workflows/workflow-patterns/fully-python-workflow"
+  >
+    用一个编排函数替换步骤列表
+  </Card>
+  <Card
+    title="嵌套 Workflow"
+    icon="diagram-project"
+    href="/workflows/workflow-patterns/nested-workflow"
+  >
+    把一个 Workflow 作为另一个 Workflow 的步骤运行
+  </Card>
+  <Card
+    title="多模式组合"
+    icon="puzzle-piece"
+    href="/workflows/workflow-patterns/advanced-workflow-patterns"
+  >
+    组合多种模式的复杂 Workflow
+  </Card>
+</CardGroup>
+

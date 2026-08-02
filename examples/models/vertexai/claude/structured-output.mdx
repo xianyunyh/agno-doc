@@ -1,0 +1,104 @@
+---
+title: "Vertex AI Structured Output"
+description: "Return a typed MovieScript from Claude on Vertex AI with a Pydantic output schema."
+source: cookbook/90_models/vertexai/claude/structured_output.py
+---
+
+```python structured_output.py
+"""
+Vertexai Structured Output
+==========================
+
+Cookbook example for `vertexai/claude/structured_output.py`.
+"""
+
+from typing import List
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.vertexai.claude import Claude
+from pydantic import BaseModel, Field
+from rich.pretty import pprint  # noqa
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+class MovieScript(BaseModel):
+    setting: str = Field(
+        ..., description="Provide a nice setting for a blockbuster movie."
+    )
+    ending: str = Field(
+        ...,
+        description="Ending of the movie. If not available, provide a happy ending.",
+    )
+    genre: str = Field(
+        ...,
+        description="Genre of the movie. If not available, select action, thriller or romantic comedy.",
+    )
+    name: str = Field(..., description="Give a name to this movie")
+    characters: List[str] = Field(..., description="Name of characters for this movie.")
+    storyline: str = Field(
+        ..., description="3 sentence storyline for the movie. Make it exciting!"
+    )
+
+
+movie_agent = Agent(
+    model=Claude(id="claude-sonnet-4@20250514"),
+    description="You help people write movie scripts.",
+    output_schema=MovieScript,
+)
+
+# Get the response in a variable
+run: RunOutput = movie_agent.run("New York")
+pprint(run.content)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync + Streaming ---
+    movie_agent.print_response("New York", stream=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "anthropic[vertex]"
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export ANTHROPIC_VERTEX_PROJECT_ID="your_anthropic_vertex_project_id_here"
+    export CLOUD_ML_REGION="your_cloud_ml_region_here"
+    ```
+
+    ```bash Windows
+    $Env:ANTHROPIC_VERTEX_PROJECT_ID="your_anthropic_vertex_project_id_here"
+    $Env:CLOUD_ML_REGION="your_cloud_ml_region_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Authenticate with Google Cloud">
+    Sign in with Application Default Credentials:
+    ```bash
+    gcloud auth application-default login
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `structured_output.py`, then run:
+    ```bash
+    python structured_output.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/vertexai/claude/structured_output.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/vertexai/claude/structured_output.py)

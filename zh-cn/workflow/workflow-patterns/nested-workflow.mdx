@@ -1,0 +1,207 @@
+---
+title: 嵌套 Workflow
+description: 把一个 Workflow 作为另一个 Workflow 的步骤运行，用于复杂的多级管道。
+---
+
+把一个 `Workflow` 作为另一个 `Workflow` 的步骤传入。内部 Workflow 作为外部 Workflow 中的单个步骤运行，输出链接到下一步。
+
+## 基本示例
+
+```python nested_workflow.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.workflow import Step, StepInput, StepOutput, Workflow
+
+
+def create_summary(step_input: StepInput) -> StepOutput:
+    previous_content = step_input.get_last_step_content()
+    summary = (
+        f"Summary of research:\n{previous_content[:500]}..."
+        if previous_content
+        else "No content to summarize"
+    )
+    return StepOutput(content=summary)
+
+
+# Inner workflow: research pipeline
+research_agent = Agent(
+    name="Research Agent",
+    model=OpenAIChat(id="gpt-4o-mini"),
+    instructions="You are a research assistant. Provide concise, factual information.",
+)
+
+inner_workflow = Workflow(
+    name="Research Workflow",
+    steps=[
+        Step(name="research", agent=research_agent),
+        Step(name="summary", executor=create_summary),
+    ],
+)
+
+# Outer workflow: uses inner workflow as a step
+writer_agent = Agent(
+    name="Writer Agent",
+    model=OpenAIChat(id="gpt-4o-mini"),
+    instructions="Take the research provided and write a polished article.",
+)
+
+outer_workflow = Workflow(
+    name="Research and Write Workflow",
+    steps=[
+        Step(name="research_phase", workflow=inner_workflow),
+        Step(name="writing_phase", agent=writer_agent),
+    ],
+)
+
+outer_workflow.print_response(
+    input="Tell me about the history of artificial intelligence",
+    stream=True,
+)
+```
+
+外部 Workflow 把 `inner_workflow` 作为第一个步骤运行。内部 Workflow 的输出流入 `writing_phase` 步骤。
+
+## 工作原理
+
+1. 外部 Workflow 到达一个 `workflow=inner_workflow` 的步骤
+2. 内部 Workflow 使用 `.run()` 或 `.arun()` 执行，并接收准备好的输入
+3. 父 Workflow 把它的会话 ID、用户 ID 和当前会话状态传入嵌套运行
+4. 内部 Workflow 的输出转换为 `step_type=StepType.WORKFLOW` 的 `StepOutput`
+5. 执行继续到外部 Workflow 中的下一步
+
+## 两种声明方式
+
+| 方法 | 语法 | 何时使用 |
+|--------|--------|-------------|
+| 显式 `Step` 包装 | `Step(name="research", workflow=inner_workflow)` | 自定义步骤名称、清晰性 |
+| 自动包装 | `steps=[inner_workflow]` | 简洁简写（使用 Workflow 的 `name` 作为步骤名称） |
+
+使用基本示例中的 `inner_workflow`：
+
+```python
+steps=[Step(name="Research Workflow", workflow=inner_workflow)]
+steps=[inner_workflow]
+```
+
+## 内部 Workflow 与原语
+
+内部 Workflow 可以使用与顶层 Workflow 相同的原语和组合：Agent、团队、函数、`Step`、`Steps`、`Condition`、`Loop`、`Router`、`Parallel` 以及其他嵌套 Workflow。
+
+[基本示例](#basic-example)在内部 Workflow 中使用 Agent 和执行器步骤。[深度嵌套](#deep-nesting)展示了带有 `Parallel` 和子 Workflow 的多层级。
+
+| 原语 | 作用 |
+|-----------|------|
+| `Condition` | 根据布尔求值器分支 |
+| `Loop` | 重复步骤直到结束条件或最大迭代次数 |
+| `Router` | 从选择器选择分支 |
+| `Parallel` | 并发运行分支 |
+
+## 深度嵌套
+
+Workflow 最多可以嵌套 10 层。嵌套运行保留自己的工作流和运行 ID，同时为调用共享父级的会话上下文。
+
+```python deeply_nested.py
+from agno.workflow import Parallel, Step, StepInput, StepOutput, Workflow
+
+
+def collect_data(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Collected data for {step_input.input}")
+
+
+def analyze_data(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Analysis of {step_input.previous_step_content}")
+
+
+def collect_opinion(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Expert opinion for {step_input.input}")
+
+
+def merge_results(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Merged research:\n{step_input.previous_step_content}")
+
+
+def write_report(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Report:\n{step_input.previous_step_content}")
+
+
+data_workflow = Workflow(
+    name="Data Collection",
+    steps=[
+        Step(name="gather", executor=collect_data),
+        Step(name="analyze", executor=analyze_data),
+    ],
+)
+
+opinion_workflow = Workflow(
+    name="Expert Opinion",
+    steps=[Step(name="opinion", executor=collect_opinion)],
+)
+
+level2_workflow = Workflow(
+    name="Comprehensive Research",
+    steps=[
+        Parallel(
+            Step(name="data_branch", workflow=data_workflow),
+            Step(name="opinion_branch", workflow=opinion_workflow),
+            name="parallel_research",
+        ),
+        Step(name="merge", executor=merge_results),
+    ],
+)
+
+outer_workflow = Workflow(
+    name="Full Pipeline",
+    steps=[
+        Step(name="research", workflow=level2_workflow),
+        Step(name="write", executor=write_report),
+    ],
+)
+
+outer_workflow.print_response("Battery storage markets")
+```
+
+## 流式事件
+
+流式传输时，内部 Workflow 事件会带 `nested_depth` 字段冒泡上来。用它区分内部和外部事件。
+
+| 字段 | 描述 |
+|-------|-------------|
+| `nested_depth` | 外部 Workflow 为 `0`，第一级内部为 `1`，更深嵌套为 `2` |
+| `workflow_id` | 发出事件的 Workflow 的 ID |
+| `workflow_name` | 发出事件的 Workflow 的名称 |
+
+使用深度嵌套示例中的 `outer_workflow`：
+
+```python
+from agno.run.workflow import (
+    StepCompletedEvent,
+    StepStartedEvent,
+    WorkflowCompletedEvent,
+    WorkflowStartedEvent,
+)
+
+for event in outer_workflow.run(
+    input="Battery storage markets",
+    stream=True,
+    stream_events=True,
+):
+    if isinstance(event, (WorkflowStartedEvent, StepStartedEvent)):
+        depth = event.nested_depth
+        name = event.workflow_name
+        print(f"{'  ' * depth}[depth={depth}] {type(event).__name__} from {name}")
+```
+
+## 开发者资源
+
+- [嵌套 Workflow 示例](/examples/workflows/advanced-concepts/nested-workflows/nested-workflow)
+- [自动包装示例](/examples/workflows/advanced-concepts/nested-workflows/nested-workflow-auto-wrap)
+- [事件检查示例](/examples/workflows/advanced-concepts/nested-workflows/nested-workflow-events)
+- [带 Condition](/examples/workflows/advanced-concepts/nested-workflows/nested-workflow-with-condition)
+- [带 Loop](/examples/workflows/advanced-concepts/nested-workflows/nested-workflow-with-loop)
+- [带 Router](/examples/workflows/advanced-concepts/nested-workflows/nested-workflow-with-router)
+- [深度嵌套（3 层）](/examples/workflows/advanced-concepts/nested-workflows/deeply-nested-workflow)
+
+## 参考
+
+完整的 API 文档参见 [Step 参考](/reference/workflows/step)。
+

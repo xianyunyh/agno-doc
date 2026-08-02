@@ -1,0 +1,71 @@
+---
+title: "OpenAI Tool Use GPT 5"
+description: "Fetch a live stock price with gpt-5 and cached YFinance tool results."
+source: cookbook/90_models/openai/responses/tool_use_gpt_5.py
+---
+
+```python tool_use_gpt_5.py
+"""
+Openai Tool Use Gpt 5
+=====================
+
+Cookbook example for `openai/responses/tool_use_gpt_5.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.yfinance import YFinanceTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5"),
+    tools=[YFinanceTools(cache_results=True)],
+    markdown=True,
+    telemetry=False,
+)
+
+agent.print_response("What is the current price of TSLA?", stream=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai yfinance
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use_gpt_5.py`, then run:
+    ```bash
+    python tool_use_gpt_5.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/openai/responses/tool_use_gpt_5.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/openai/responses/tool_use_gpt_5.py)

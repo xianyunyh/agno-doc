@@ -1,0 +1,120 @@
+---
+title: 会话存储
+description: "从数据库存储和检索 Agent、团队和 Workflow 会话。"
+keywords: [sessions, storage, database, persistence]
+---
+
+添加数据库会在 `session_id` 下持久化运行。Agent 和团队会话包含对话运行。Workflow 会话包含 Workflow 运行。
+
+## 配置会话表
+
+默认情况下，会话存储在 `agno_sessions` 表中。如果表不存在，会自动创建。
+
+使用 `session_table` 将会话存储到自定义表：
+
+```python
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+
+db = PostgresDb(
+    db_url="postgresql+psycopg://user:password@localhost:5432/mydb",
+    session_table="my_agent_sessions",
+)
+
+agent = Agent(db=db)
+```
+
+<Tip>
+当需要在环境之间进行数据库级隔离时，使用单独的表。
+</Tip>
+
+## 存储的内容
+
+每个会话记录包含：
+
+| 字段 | 类型 | 描述 |
+|-------|------|-------------|
+| `session_id` | `str` | 唯一会话标识符 |
+| `session_type` | `str` | 会话类型（agent、team 或 workflow） |
+| `agent_id` | `str` | Agent ID（如果是 Agent 会话） |
+| `team_id` | `str` | 团队 ID（如果是团队会话） |
+| `workflow_id` | `str` | Workflow ID（如果是 Workflow 会话） |
+| `user_id` | `str` | 该会话所属的用户 |
+| `session_data` | `dict` | 会话特定的数据和状态 |
+| `agent_data` | `dict` | Agent 配置和元数据 |
+| `team_data` | `dict` | 团队配置和元数据 |
+| `workflow_data` | `dict` | Workflow 配置和元数据 |
+| `metadata` | `dict` | 额外的自定义元数据 |
+| `runs` | `list` | 该会话中的所有运行（交互） |
+| `summary` | `dict` | 会话摘要（如果启用） |
+| `created_at` | `int` | 会话创建时的 Unix 时间戳 |
+| `updated_at` | `int` | 最后更新的 Unix 时间戳 |
+
+## 检索会话
+
+使用 `get_session()` 检索存储的会话：
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(db=SqliteDb(db_file="agent.db"))
+
+agent.print_response("What is the capital of France?", session_id="session_123")
+
+# Retrieve the session
+session = agent.get_session(session_id="session_123")
+
+# Access session data
+print(session.session_id)
+print(session.runs)  # List of runs with messages and responses
+```
+
+## 适用于团队和 Workflow
+
+团队和 Workflow 公开相同的 `get_session()` 接口：
+```python
+from agno.team import Team
+from agno.workflow import Workflow
+from agno.db.sqlite import SqliteDb
+
+db = SqliteDb(db_file="agno.db")
+
+team = Team(db=db)
+workflow = Workflow(db=db)
+
+# Retrieve sessions the same way
+team_session = team.get_session(session_id="team_session_123")
+workflow_session = workflow.get_session(session_id="workflow_session_456")
+```
+
+<Note>
+Workflow 会话存储完整的管道运行，而不是对话消息。详情参见 [Workflow 会话](/sessions/workflow-sessions)。
+</Note>
+
+## 下一步
+
+<CardGroup cols={2}>
+  <Card
+    title="会话摘要"
+    icon="compress"
+    iconType="duotone"
+    href="/sessions/session-summaries"
+  >
+    压缩长对话以节省 token。
+  </Card>
+  <Card
+    title="存储控制"
+    icon="sliders"
+    iconType="duotone"
+    href="/sessions/persisting-sessions/storage-control"
+  >
+    选择持久化到数据库的内容。
+  </Card>
+</CardGroup>
+
+## 开发资源
+
+- [AgentSession reference](/reference/agents/session)
+- [TeamSession reference](/reference/teams/session)
+- [WorkflowSession reference](/reference/workflows/session)

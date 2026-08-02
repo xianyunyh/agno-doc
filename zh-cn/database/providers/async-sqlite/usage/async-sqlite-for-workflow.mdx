@@ -1,0 +1,91 @@
+---
+title: 用于 Workflow 的异步 SQLite
+sidebarTitle: Workflow
+description: 使用 AsyncSqliteDb 在 SQLite 中异步存储 Workflow 会话和运行历史。
+---
+
+`AsyncSqliteDb` 在 SQLite 中异步存储 Workflow 的会话和运行历史。使用 `arun()` 和 `aprint_response()` 等异步 Workflow 方法。
+
+## 用法
+
+安装 `sqlalchemy` 的 asyncio 附加包、`aiosqlite`、`openai` 和 `ddgs`：
+
+```shell
+uv pip install "sqlalchemy[asyncio]" aiosqlite openai ddgs
+```
+
+`AsyncSqliteDb` 优先使用异步 `db_engine`，然后是 `db_url`，最后是 `db_file`。`db_url` 必须使用异步驱动，如 `sqlite+aiosqlite`。如果未提供，则会在当前目录创建 `agno.db`。以下示例使用 `db_file`。
+
+```python async_sqlite_for_workflow.py
+import asyncio
+
+from agno.agent import Agent
+from agno.db.sqlite import AsyncSqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from agno.workflow.step import Step
+from agno.workflow.workflow import Workflow
+
+db = AsyncSqliteDb(db_file="tmp/workflow.db")
+
+hackernews_agent = Agent(
+    name="HackerNews Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    role="Extract key insights and content from HackerNews posts",
+)
+web_agent = Agent(
+    name="Web Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[WebSearchTools()],
+    role="Search the web for the latest news and trends",
+)
+content_planner = Agent(
+    name="Content Planner",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions=[
+        "Plan a content schedule over 4 weeks for the provided topic and research content",
+        "Ensure that I have posts for 3 posts per week",
+    ],
+)
+
+research_team = Team(
+    name="Research Team",
+    members=[hackernews_agent, web_agent],
+    instructions="Research tech topics from HackerNews and the web",
+)
+
+research_step = Step(
+    name="Research Step",
+    team=research_team,
+)
+content_planning_step = Step(
+    name="Content Planning Step",
+    agent=content_planner,
+)
+content_creation_workflow = Workflow(
+    name="Content Creation Workflow",
+    description="Automated content creation from blog posts to social media",
+    db=db,
+    steps=[research_step, content_planning_step],
+)
+
+async def main():
+    try:
+        await content_creation_workflow.aprint_response(
+            input="Recent AI trends",
+            markdown=True,
+        )
+    finally:
+        await db.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## 参数
+
+<Snippet file="db-async-sqlite-params.mdx" />

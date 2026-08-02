@@ -1,0 +1,206 @@
+---
+title: 存储控制
+sidebarTitle: 存储控制
+description: 控制哪些会话数据被持久化到数据库
+keywords: [sessions, storage, database, optimization, store_media, store_tool_messages, store_history_messages]
+---
+
+随着会话积累数据，数据库会快速增长。Agno 通过三个存储标志让你精确控制持久化的内容：
+
+- **`store_media`** - 图像、视频、音频和文件上传
+- **`store_tool_messages`** - 工具调用及其结果
+- **`store_history_messages`** - 先前运行的历史消息
+
+<Note>
+存储控制对 Agent 和团队的工作方式相同。本页为两者都提供示例。
+</Note>
+
+## 存储控制如何工作
+
+这些标志过滤写入数据库的内容，而不是 Agent 看到的内容。在运行期间，你的 Agent 或团队能看到一切：媒体、工具结果、历史。一切正常工作。过滤只发生在运行结束后保存到数据库时。
+
+因此，你可以关闭媒体或工具消息的存储而不会破坏任何东西。你的 Agent 仍然处理图像，工具仍然运行，历史仍然流向模型。你只是选择写入磁盘的内容。即使你没有持久化所有数据，token 指标仍然反映实际使用情况。
+
+<Warning>
+当优化数据库中存储的消息时，如果某些消息对对话历史至关重要，可能会导致 LLM 产生幻觉。如果你不过分依赖历史，可以安全地优化存储。
+
+例如，如果删除工具调用消息，在后续启用历史的运行中将无法使用它，这可能导致 LLM 认为该工具从未被使用。
+</Warning>
+
+<Note>
+**重要：`store_tool_messages=False` 会移除工具调用和结果对**
+
+禁用工具消息存储时，Agno 会同时移除工具结果*和*发起工具调用的助手消息。这是保持模型提供商期望的有效消息序列所必需的。
+
+你的指标仍会显示实际使用的 token，包括被移除的工具消息。
+</Note>
+
+## 存储标志参考
+
+| 标志 | 默认值 | 控制内容 | 禁用后的影响 |
+|------|---------|------------------|---------------------|
+| `store_media` | `True` | 用户上传的图像、视频、音频、文件 | 媒体不持久化到数据库 |
+| `store_tool_messages` | `True` | 工具调用及其结果（也会移除对应的助手消息） | 不存储工具执行细节，显著节省空间 |
+| `store_history_messages` | `False` | 先前运行的历史消息 | 不存储旧历史，只持久化当前运行 |
+
+
+## 禁用媒体存储
+
+大型媒体上传（图像、PDF、音频）可能主导你的会话表。使用 `store_media=False` 关闭它，并将原始文件存储在其他地方（S3、GCS 等）。
+
+<CodeGroup>
+```python Agent
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/agent.db"),
+    store_media=False,
+)
+```
+
+```python Team
+from agno.team import Team
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/team.db"),
+    store_media=False,
+)
+```
+</CodeGroup>
+
+在运行期间模型仍然会收到媒体（工具也可以处理它）；该标志只影响之后写入数据库的内容。
+
+### 推荐工作流
+
+1. 将文件上传到你偏好的存储服务并保留 URL/ID
+2. 将该 URL 传给 Agent/团队，以便它获取/处理文件
+3. 通过 `store_media=False` 跳过原始媒体的持久化
+
+## 禁用工具存储
+
+工具调用很容易使存储膨胀（想想网页抓取页面或大型 API 负载）。切换 `store_tool_messages=False` 以从持久化的运行中移除工具结果和触发它的助手消息。指标仍显示真实的 token 使用量。
+
+<CodeGroup>
+```python Agent
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    db=SqliteDb(db_file="tmp/agent.db"),
+    store_tool_messages=False,
+)
+```
+
+```python Team
+from agno.team import Team
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+from agno.tools.hackernews import HackerNewsTools
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    db=SqliteDb(db_file="tmp/team.db"),
+    store_tool_messages=False,
+)
+```
+</CodeGroup>
+
+### 注意事项
+
+- 移除工具消息可保持提供商友好的消息顺序（没有多余的工具角色）
+- 之后审计工具行为时，在运行完成前重新运行工具或将输出记录到其他地方
+- 当工具返回你不需要的二进制负载时，与 `store_media=False` 结合使用
+
+## 历史存储
+
+`store_history_messages` 默认为 `False`，以防止数据库膨胀。历史在运行期间仍然到达 LLM（通过 `add_history_to_context`），但历史消息在持久化前会被清除。只有当前运行的消息写入数据库。
+
+如果需要持久化完整的对话历史，设置 `store_history_messages=True`。
+
+<CodeGroup>
+```python Agent
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/agent.db"),
+    add_history_to_context=True,
+    num_history_runs=3,
+    store_history_messages=True,
+)
+```
+
+```python Team
+from agno.team import Team
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/team.db"),
+    add_history_to_context=True,
+    num_history_runs=3,
+    store_history_messages=True,
+)
+```
+</CodeGroup>
+
+### 何时启用
+
+- 需要在数据库中检查过去的对话
+- 正在调试多运行交互
+- 你的 Agent 严重依赖跨会话的历史上下文
+
+## 组合存储标志
+
+你可以同时使用多个标志来优化存储策略：
+
+<CodeGroup>
+```python Agent
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/agent.db"),
+    store_media=False,           # Media stored externally
+    store_tool_messages=False,   # Tool results not needed
+    store_history_messages=False, # Only current run persisted
+)
+```
+
+```python Team
+from agno.team import Team
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/team.db"),
+    store_media=False,           # Media stored externally
+    store_tool_messages=False,   # Tool results not needed
+    store_history_messages=False, # Only current run persisted
+)
+```
+</CodeGroup>
+
+当你想减少存储占用时**关闭**标志（例如大型工具负载可以随时重跑、媒体存放在 S3、不需要的旧历史）。当需要完整的记录用于审计/合规、分析或 Agent 训练时**保持开启**。
+
+## 了解更多
+
+- [会话概述](/sessions/overview)
+- [会话存储](/database/overview)

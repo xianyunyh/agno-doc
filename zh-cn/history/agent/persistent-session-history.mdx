@@ -1,0 +1,65 @@
+---
+title: "带历史上下文的持久化会话"
+description: "在 PostgreSQL 中存储 Agent 对话历史，并使用 num_history_runs 限制添加到上下文中的先前运行次数。"
+---
+
+在会话中存储对话历史，并将可配置数量的先前运行添加到 Agent 上下文。
+
+## 代码
+
+```python persistent_session_history.py
+"""
+This example shows how to use the session history to store the conversation history.
+add_history_to_context flag is used to add the history to the messages.
+num_history_runs is used to set the number of history runs to add to the messages.
+"""
+
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIResponses
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+db = PostgresDb(db_url=db_url, session_table="sessions")
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    add_history_to_context=True,
+    num_history_runs=2,
+)
+
+agent.print_response("Tell me a new interesting fact about space")
+```
+
+## 用法
+
+<Steps>
+
+    <Snippet file="create-venv-step.mdx" />
+
+    <Step title="安装所需的库">
+        ```bash
+        uv pip install -U agno openai sqlalchemy "psycopg[binary]"
+        ```
+    </Step>
+
+    <Step title="设置环境变量">
+        ```bash
+        export OPENAI_API_KEY=****
+        ```
+    </Step>
+
+    <Step title="启动 PostgreSQL 数据库">
+        ```bash
+        ./cookbook/scripts/run_pgvector.sh
+        ```
+    </Step>
+
+    <Step title="运行 Agent">
+        ```bash
+        python persistent_session_history.py
+        ```
+    </Step>
+
+</Steps>

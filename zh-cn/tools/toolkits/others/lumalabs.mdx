@@ -1,0 +1,74 @@
+---
+title: Lumalabs
+description: "LumaLabTools 让 Agent 使用 Luma AI Dream Machine API 生成文本转视频和图像转视频内容。"
+---
+
+**LumaLabTools** 让 Agent 能够使用 [Lumalabs 平台](https://lumalabs.ai/dream-machine) 生成媒体。
+
+## 前提条件
+
+```shell
+export LUMAAI_API_KEY=***
+```
+
+以下示例需要 `lumaai` 库。要安装 Lumalabs 客户端，运行以下命令：
+
+```shell
+uv pip install -U lumaai openai
+```
+
+## 示例
+
+以下 Agent 将使用 Lumalabs 生成用户请求的任何视频。
+
+```python cookbook/91_tools/lumalabs_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.lumalab import LumaLabTools
+
+luma_agent = Agent(
+    name="Luma Video Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[LumaLabTools()],  # Using the LumaLab tool we created
+    markdown=True,
+    debug_mode=True,
+    instructions=[
+        "You are an agent designed to generate videos using the Luma AI API.",
+        "You can generate videos in two ways:",
+        "1. Text-to-Video Generation: use the generate_video function for creating videos from text prompts",
+        "2. Image-to-Video Generation: use the image_to_video function when starting from one or two images",
+        "Choose the appropriate function based on whether the user provides image URLs or just a text prompt.",
+        "The video will be displayed in the UI automatically below your response, so you don't need to show the video URL in your response.",
+    ],
+    system_message=(
+        "Use generate_video for text-to-video requests and image_to_video for image-based "
+        "generation. Don't modify default parameters unless specifically requested. "
+        "Always provide clear feedback about the video generation status."
+    ),
+)
+
+luma_agent.run("Generate a video of a car in a sky")
+```
+
+## 工具包参数
+
+| 参数 | 类型  | 默认值 | 描述                                          |
+| --------- | ----- | ------- | ---------------------------------------------------- |
+| `api_key` | `str` | `None`  | 如果你想手动提供 Lumalabs API 密钥。 |
+| `wait_for_completion` | `bool` | `True` | 是否轮询直到视频生成完成。 |
+| `poll_interval` | `int` | `3` | 轮询尝试之间的秒数。 |
+| `max_wait_time` | `int` | `300` | 生成超时前等待的最大秒数。 |
+| `enable_generate_video` | `bool` | `True` | 启用 generate_video 功能。 |
+| `enable_image_to_video` | `bool` | `True` | 启用 image_to_video 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `generate_video` | 从文本提示生成视频。 |
+| `image_to_video` | 从图像生成视频。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/luma.py)

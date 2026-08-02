@@ -1,0 +1,78 @@
+---
+title: "LiteLLM Reasoning Agent Example"
+description: "Stream DeepSeek R1 reasoning_content through LiteLLM while the agent compares 9.11 and 9.9."
+source: cookbook/90_models/litellm/reasoning_agent.py
+---
+
+Use reasoning models through LiteLLM. The reasoning_content from the model response is extracted and displayed.
+
+```python reasoning_agent.py
+"""
+LiteLLM Reasoning Agent Example
+
+This example demonstrates using reasoning models through LiteLLM.
+The reasoning_content from the model response is extracted and displayed.
+
+Supported reasoning models through LiteLLM:
+- deepseek/deepseek-reasoner (DeepSeek R1)
+"""
+
+from agno.agent import Agent
+from agno.models.litellm import LiteLLM
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+task = "9.11 and 9.9 -- which is bigger?"
+
+# Using DeepSeek R1 through LiteLLM
+agent = Agent(
+    model=LiteLLM(
+        id="deepseek/deepseek-reasoner",
+    ),
+    markdown=True,
+)
+
+agent.print_response(task, stream=True, stream_events=True, show_reasoning=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno litellm
+    ```
+  </Step>
+
+  <Step title="Export your LiteLLM API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export LITELLM_API_KEY="your_litellm_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:LITELLM_API_KEY="your_litellm_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `reasoning_agent.py`, then run:
+    ```bash
+    python reasoning_agent.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/litellm/reasoning_agent.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/litellm/reasoning_agent.py)

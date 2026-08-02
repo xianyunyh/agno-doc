@@ -1,0 +1,81 @@
+---
+title: "Vercel Basic"
+description: "Run a minimal agent on Vercel's v0 model with sync, streaming, and async calls."
+source: cookbook/90_models/vercel/basic.py
+---
+
+```python basic.py
+"""
+Vercel Basic
+============
+
+Cookbook example for `vercel/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.vercel import V0
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=V0(id="v0-1.0-md"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+
+# agent.print_response("Create a simple web app that displays a random number between 1 and 100.")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your Vercel v0 API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export V0_API_KEY="your_v0_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:V0_API_KEY="your_v0_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/vercel/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/vercel/basic.py)

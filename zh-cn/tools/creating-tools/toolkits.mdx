@@ -1,0 +1,215 @@
+---
+title: 自定义 Toolkits
+sidebarTitle: 自定义 Toolkits
+description: 将相关的工具函数打包到可复用的工具包类中。
+---
+
+许多高级用例需要编写自定义 Toolkits。Toolkit 是可以添加到 Agent 的函数集合。Toolkit 中的函数设计为协同工作、共享内部状态并提供更好的开发体验。
+
+一般流程：
+
+1. 创建一个继承 `agno.tools.Toolkit` 类的类。
+2. 将你的函数添加到该类中。
+3. 将所有函数包含在 `Toolkit` 构造函数的 `tools` 参数中。
+
+例如：
+
+```python shell_toolkit.py
+from typing import List
+
+from agno.agent import Agent
+from agno.tools import Toolkit
+from agno.utils.log import logger
+
+class ShellTools(Toolkit):
+    def __init__(self, working_directory: str = "/", **kwargs):
+        self.working_directory = working_directory
+
+        tools = [
+            self.list_files,
+            self.run_shell_command,
+        ]
+
+        super().__init__(name="shell_tools", tools=tools, **kwargs)
+    
+    def list_files(self, directory: str):
+        """
+        List the files in the given directory.
+
+        Args:
+            directory (str): The directory to list the files from.
+        Returns:
+            str: The list of files in the directory.
+        """
+        import os
+
+        # List files relative to the toolkit's working_directory
+        path = os.path.join(self.working_directory, directory)
+        try:
+            files = os.listdir(path)
+            return "\n".join(files)
+        except Exception as e:
+            logger.warning(f"Failed to list files in {path}: {e}")
+            return f"Error: {e}"
+
+    def run_shell_command(self, args: List[str], tail: int = 100) -> str:
+        """
+        Runs a shell command and returns the output or error.
+
+        Args:
+            args (List[str]): The command to run as a list of strings.
+            tail (int): The number of lines to return from the output.
+        Returns:
+            str: The output of the command.
+        """
+        import subprocess
+
+        try:
+            logger.info(f"Running shell command: {args}")
+            result = subprocess.run(args, capture_output=True, text=True, cwd=self.working_directory)
+            logger.debug(f"Result: {result}")
+            logger.debug(f"Return code: {result.returncode}")
+            if result.returncode != 0:
+                return f"Error: {result.stderr}"
+            # return only the last n lines of the output
+            return "\n".join(result.stdout.split("\n")[-tail:])
+        except Exception as e:
+            logger.warning(f"Failed to run shell command: {e}")
+            return f"Error: {e}"
+
+agent = Agent(tools=[ShellTools()], markdown=True)
+agent.print_response("List all the files in my home directory.")
+
+```
+
+## 添加异步方法
+
+任何工具包都可以在同步方法之外包含异步方法。对于受益于异步执行的操作（如 HTTP 请求、数据库查询或浏览器自动化），你可以提供工具的同步和异步变体。框架会根据执行上下文自动使用适当的版本：
+- `agent.run()` / `agent.print_response()` → 使用同步工具
+- `agent.arun()` / `agent.aprint_response()` → 如果可用则使用异步工具，否则回退到同步工具
+
+要向你的 Toolkit 添加异步工具，使用 `async_tools` 参数：
+
+```python
+from typing import Any, Dict
+
+from agno.agent import Agent
+from agno.tools import Toolkit
+
+try:
+    import httpx
+except ImportError:
+    raise ImportError("`httpx` not installed. Run `uv pip install httpx`")
+
+
+class APITools(Toolkit):
+    def __init__(self, base_url: str, timeout: float = 30.0, **kwargs):
+        self.base_url = base_url
+        self.timeout = timeout
+
+        # Sync tools for agent.run() and agent.print_response()
+        tools = [
+            self.fetch_data,
+            self.post_data,
+        ]
+
+        # Async tools for agent.arun() and agent.aprint_response()
+        # Format: (async_method, "tool_name")
+        async_tools = [
+            (self.afetch_data, "fetch_data"),
+            (self.apost_data, "post_data"),
+        ]
+
+        super().__init__(name="api_tools", tools=tools, async_tools=async_tools, **kwargs)
+
+    # Sync methods
+    def fetch_data(self, endpoint: str) -> Dict[str, Any]:
+        """
+        Fetch data from an API endpoint.
+
+        Args:
+            endpoint: The API endpoint to fetch data from (e.g., "/users/123")
+        Returns:
+            The JSON response from the API
+        """
+        url = f"{self.base_url}{endpoint}"
+        with httpx.Client(timeout=self.timeout) as client:
+            response = client.get(url)
+            response.raise_for_status()
+            return response.json()
+
+    def post_data(self, endpoint: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Post data to an API endpoint.
+
+        Args:
+            endpoint: The API endpoint to post data to
+            data: The data to post as JSON
+        Returns:
+            The JSON response from the API
+        """
+        url = f"{self.base_url}{endpoint}"
+        with httpx.Client(timeout=self.timeout) as client:
+            response = client.post(url, json=data)
+            response.raise_for_status()
+            return response.json()
+
+    # Async methods (used automatically in async contexts)
+    async def afetch_data(self, endpoint: str) -> Dict[str, Any]:
+        """
+        Fetch data from an API endpoint asynchronously.
+
+        Args:
+            endpoint: The API endpoint to fetch data from (e.g., "/users/123")
+        Returns:
+            The JSON response from the API
+        """
+        url = f"{self.base_url}{endpoint}"
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            return response.json()
+
+    async def apost_data(self, endpoint: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Post data to an API endpoint asynchronously.
+
+        Args:
+            endpoint: The API endpoint to post data to
+            data: The data to post as JSON
+        Returns:
+            The JSON response from the API
+        """
+        url = f"{self.base_url}{endpoint}"
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.post(url, json=data)
+            response.raise_for_status()
+            return response.json()
+
+# Create the agent with the toolkit (using JSONPlaceholder - a free fake API for testing)
+agent = Agent(tools=[APITools(base_url="https://jsonplaceholder.typicode.com")], markdown=True)
+
+# Sync usage - uses fetch_data
+agent.print_response("Fetch the user with ID 1")
+
+# Async usage - uses afetch_data automatically
+import asyncio
+asyncio.run(agent.aprint_response("Fetch the post with ID 1"))
+```
+
+<Note>
+`async_tools` 参数接受元组列表，其中每个元组包含：
+- 异步方法引用
+- 工具名称（应与同步工具名称匹配以实现自动切换）
+
+异步工具的函数名不同，但我们使用与 LLM 看到的同步函数相同的名称注册它。
+示例：在上面的代码块中，异步工具是 `afetch_data`，但 LLM 看到的是 `fetch_data`。
+</Note>
+
+<Tip>
+重要提示：
+- 为每个函数填写详细描述函数及其参数的 docstring。
+- 记住此函数是提供给 LLM 的，不会在代码中其他地方使用，因此 docstring 应该对 LLM 有意义，并且函数名需要具有描述性。
+</Tip>
+
+更多详情参见 [Toolkit 参考](/reference/tools/toolkit)。

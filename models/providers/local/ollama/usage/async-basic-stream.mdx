@@ -1,0 +1,44 @@
+---
+title: Async Basic Stream
+description: "Stream an asynchronous Agno agent's response from a local Ollama llama3.1:8b model using aprint_response with stream=True."
+---
+
+## Code
+
+```python basic.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.ollama import Ollama
+
+agent = Agent(model=Ollama(id="llama3.1:8b"), markdown=True)
+
+# Print the response in the terminal
+asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install Ollama">
+    Follow the [Ollama installation guide](https://github.com/ollama/ollama?tab=readme-ov-file#macos) and run:
+    ```bash
+    ollama pull llama3.1:8b
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U ollama agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

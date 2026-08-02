@@ -1,0 +1,65 @@
+---
+title: "Newspaper Tools"
+description: "Read and summarize an article from a URL with NewspaperTools."
+source: cookbook/91_tools/newspaper_tools.py
+---
+
+```python newspaper_tools.py
+"""
+Newspaper Tools
+=============================
+
+Demonstrates newspaper tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.newspaper import NewspaperTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(tools=[NewspaperTools()])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Please summarize https://en.wikipedia.org/wiki/Language_model"
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno lxml-html-clean newspaper3k newspaper4k openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `newspaper_tools.py`, then run:
+    ```bash
+    python newspaper_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/newspaper_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/newspaper_tools.py)

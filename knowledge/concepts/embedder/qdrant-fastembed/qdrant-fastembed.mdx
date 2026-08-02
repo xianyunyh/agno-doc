@@ -1,0 +1,40 @@
+---
+title: Qdrant FastEmbed Embedder
+description: "Generate local embeddings with Qdrant's FastEmbed library."
+---
+
+`FastEmbedEmbedder` defaults to `BAAI/bge-small-en-v1.5` with 384 dimensions. It runs locally, so no API key is needed.
+
+```python fastembed_embedder.py
+from agno.knowledge.embedder.fastembed import FastEmbedEmbedder
+
+embedder = FastEmbedEmbedder()
+embedding = embedder.get_embedding("The quick brown fox jumps over the lazy dog.")
+
+print(embedding[:5])
+print(len(embedding))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno fastembed
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    ```bash
+    python fastembed_embedder.py
+    ```
+  </Step>
+</Steps>
+
+## Developer Resources
+
+- [FastEmbedEmbedder reference](/reference/knowledge/embedder/fastembed)
+- [FastEmbed supported models](https://qdrant.github.io/fastembed/examples/Supported_Models/)
+- [Embedders overview](/knowledge/concepts/embedder/overview)

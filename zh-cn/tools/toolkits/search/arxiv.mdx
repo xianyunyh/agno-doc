@@ -1,0 +1,46 @@
+---
+title: Arxiv
+description: "使用 ArxivTools 的 search_arxiv_and_return_articles 和 read_arxiv_papers 搜索 arXiv 并阅读论文。"
+---
+
+**ArxivTools** 让 Agent 能够搜索 Arxiv 上的出版物。
+
+## 前提条件
+
+以下示例需要 `arxiv`、`pypdf` 和 `openai` 库。
+
+```shell
+uv pip install -U arxiv pypdf openai
+```
+
+## 示例
+
+以下 Agent 将在 arXiv 上搜索 "language models" 并打印响应。
+
+```python cookbook/91_tools/arxiv_tools.py
+from agno.agent import Agent
+from agno.tools.arxiv import ArxivTools
+
+agent = Agent(tools=[ArxivTools()])
+agent.print_response("Search arxiv for 'language models'", markdown=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型   | 默认值 | 描述                                                        |
+| ------------------- | ------ | ------- | ------------------------------------------------------------------ |
+| `enable_search_arxiv`      | `bool` | `True`  | 启用搜索 arXiv 数据库的功能。            |
+| `enable_read_arxiv_papers` | `bool` | `True`  | 允许直接阅读 arXiv 论文。                           |
+| `all`               | `bool` | `False` | 启用所有功能。                                          |
+| `download_dir`      | `Path` | -       | 指定下载文件保存的目录路径。 |
+
+## 工具包函数
+
+| 函数                                 | 描述                                                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `search_arxiv_and_return_articles`       | 在 arXiv 上搜索查询并返回包含标题、作者、PDF URL 和摘要的顶级文章。  |
+| `read_arxiv_papers`                      | 按 arXiv ID 下载论文并返回其内容，可选限制页数。   |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/arxiv.py)

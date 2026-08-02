@@ -1,0 +1,102 @@
+---
+title: Smallest AI
+description: "使用 Smallest AI 的 Lightning 文本转语音模型生成自然语音。"
+---
+
+**SmallestTools** 让 Agent 能够使用 [Smallest AI](https://smallest.ai) Lightning 文本转语音生成自然语音并列出可用声音。
+
+## 前提条件
+
+你需要一个可以从 [Smallest AI 仪表板](https://app.smallest.ai/dashboard)（Developer -> API Keys）获取的 API 密钥。除了 `agno` 之外不需要额外包，该工具包使用 Agno 内置的 HTTP 客户端。
+
+```bash
+uv pip install agno
+```
+
+设置 `SMALLEST_API_KEY` 环境变量。
+
+```bash
+export SMALLEST_API_KEY=****
+```
+
+## 示例
+
+以下 Agent 将使用 Smallest AI 根据用户提示生成音频。
+
+```python cookbook/91_tools/smallest_tools.py
+import base64
+
+from agno.agent import Agent
+from agno.tools.smallest import SmallestTools
+from agno.utils.media import save_base64_data
+
+audio_agent = Agent(
+    tools=[
+        SmallestTools(
+            voice_id="magnus",
+            model="lightning_v3.1",
+        )
+    ],
+    description="You are an AI agent that can generate audio using the Smallest AI API.",
+    instructions=[
+        "Use the `text_to_speech` tool to convert text into natural voice audio.",
+        "Use the `get_voices` tool to list the available voices.",
+    ],
+    markdown=True,
+)
+
+response = audio_agent.run(
+    "Generate a short audio welcoming listeners to a podcast about the history of aviation."
+)
+
+if response.audio:
+    print("Agent response:", response.content)
+    base64_audio = base64.b64encode(response.audio[0].content).decode("utf-8")
+    save_base64_data(base64_audio, "tmp/podcast_welcome.wav")
+```
+
+## 高级示例：使用 Lightning v3.1 Pro 的高级声音
+
+要获得覆盖美式、英式和印度口音的广播级声音，切换到 Pro 声音池：
+
+```python
+from agno.agent import Agent
+from agno.tools.smallest import SmallestTools
+
+pro_audio_agent = Agent(
+    tools=[
+        SmallestTools(
+            voice_id="meher",
+            model="lightning_v3.1_pro",
+        )
+    ],
+    description="You are an AI agent that can generate premium audio using the Smallest AI API.",
+    markdown=True,
+)
+
+response = pro_audio_agent.run("Generate a short audio narrating a movie trailer.")
+```
+
+将声音与正确的模型配对：Pro 声音（例如 `meher`）需要 `model="lightning_v3.1_pro"`；标准声音（例如 `magnus`）使用默认的 `lightning_v3.1`。克隆声音仅在 `lightning_v3.1` 上可用。
+
+## 工具包参数
+
+| 参数               | 类型            | 默认值          | 描述                     |
+| ------------------ | --------------- | -------------- | ------------------------ |
+| `api_key`          | `Optional[str]` | `None`         | Smallest AI API 密钥。如果未设置则使用 SMALLEST_API_KEY。 |
+| `model`            | `str`           | `"lightning_v3.1"` | 用于文本转语音的模型。 |
+| `voice_id`         | `str`           | `"magnus"`     | 要使用的默认声音。 |
+| `enable_generate_speech` | `bool`    | `True`         | 启用语音生成功能。 |
+| `enable_list_voices` | `bool`        | `True`         | 启用列出声音功能。 |
+| `all`              | `bool`           | `False`        | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `generate_speech` | 从文本生成语音。 |
+| `list_voices` | 列出可用声音。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/smallest.py)

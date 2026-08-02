@@ -1,0 +1,84 @@
+---
+title: "Google PDF Input Local"
+description: "Attach a local PDF to a Gemini agent and ask follow-up questions with history."
+source: cookbook/90_models/google/gemini/pdf_input_local.py
+---
+
+```python pdf_input_local.py
+"""
+Google Pdf Input Local
+======================
+
+Cookbook example for `google/gemini/pdf_input_local.py`.
+"""
+
+from pathlib import Path
+
+from agno.agent import Agent
+from agno.media import File
+from agno.models.google import Gemini
+from agno.utils.media import download_file
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+pdf_path = Path(__file__).parent.joinpath("ThaiRecipes.pdf")
+
+# Download the file using the download_file function
+download_file(
+    "https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf", str(pdf_path)
+)
+
+agent = Agent(
+    model=Gemini(id="gemini-3.5-flash"),
+    markdown=True,
+    add_history_to_context=True,
+)
+
+agent.print_response(
+    "Summarize the contents of the attached file.",
+    files=[File(filepath=pdf_path)],
+)
+agent.print_response("Suggest me a recipe from the attached file.")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `pdf_input_local.py`, then run:
+    ```bash
+    python pdf_input_local.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/pdf_input_local.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/pdf_input_local.py)

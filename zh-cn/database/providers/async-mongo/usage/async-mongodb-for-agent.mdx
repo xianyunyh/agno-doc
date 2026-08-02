@@ -1,0 +1,68 @@
+---
+title: 用于Agent的异步 MongoDB
+sidebarTitle: Agent
+description: 使用 AsyncMongoDb 在 MongoDB 中异步存储Agent会话和运行历史。
+---
+
+`AsyncMongoDb` 在 MongoDB 中异步存储 Agent 的会话和运行历史。使用 `arun()` 和 `aprint_response()` 等异步 Agent 方法。
+
+## 用法
+
+提供 `db_url` 或 `db_client`。此示例使用 `db_url`。
+
+安装 `pymongo`（4.9 或更高版本）、`openai` 和 `ddgs` 包：
+
+```shell
+uv pip install "pymongo>=4.9" openai ddgs
+```
+
+<Note>
+`motor` 客户端也受支持，但 `motor` 已弃用。请改用 PyMongo 的异步客户端。
+</Note>
+
+### 运行 MongoDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `27017` 上启动 MongoDB：
+
+```bash
+docker run -d \
+  --name local-mongo \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=mongoadmin \
+  -e MONGO_INITDB_ROOT_PASSWORD=secret \
+  mongo
+```
+
+```python async_mongodb_for_agent.py
+import asyncio
+
+from agno.agent import Agent
+from agno.db.mongo import AsyncMongoDb
+from agno.tools.websearch import WebSearchTools
+
+db_url = "mongodb://mongoadmin:secret@localhost:27017"
+
+db = AsyncMongoDb(db_url=db_url)
+
+agent = Agent(
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+)
+
+
+async def main():
+    try:
+        await agent.aprint_response("How many people live in Canada?")
+        await agent.aprint_response("What is their national anthem called?")
+    finally:
+        await db.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## 参数
+
+<Snippet file="db-async-mongodb-params.mdx" />

@@ -1,0 +1,83 @@
+---
+title: 用于团队的异步 SQLite
+sidebarTitle: 团队
+description: 使用 AsyncSqliteDb 在 SQLite 中异步存储团队会话和运行历史。
+---
+
+`AsyncSqliteDb` 在 SQLite 中异步存储团队的会话和运行历史。使用 `arun()` 和 `aprint_response()` 等异步团队方法。
+
+## 用法
+
+`AsyncSqliteDb` 优先使用异步 `db_engine`，然后是 `db_url`，最后是 `db_file`。`db_url` 必须使用异步驱动，如 `sqlite+aiosqlite`。如果未提供，则会在当前目录创建 `agno.db`。以下示例使用 `db_file`。
+
+安装 `sqlalchemy` 的 asyncio 附加包、`aiosqlite`、`openai` 和 `ddgs`：
+
+```shell
+uv pip install "sqlalchemy[asyncio]" aiosqlite openai ddgs
+```
+
+```python async_sqlite_for_team.py
+import asyncio
+from typing import List
+
+from agno.agent import Agent
+from agno.db.sqlite import AsyncSqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from pydantic import BaseModel
+
+db = AsyncSqliteDb(db_file="tmp/team.db")
+
+class Article(BaseModel):
+    title: str
+    summary: str
+    reference_links: List[str]
+
+hn_researcher = Agent(
+    name="HackerNews Researcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Gets top stories from HackerNews.",
+    tools=[HackerNewsTools()],
+)
+
+web_searcher = Agent(
+    name="Web Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Searches the web for information on a topic",
+    tools=[WebSearchTools()],
+    add_datetime_to_context=True,
+)
+
+hn_team = Team(
+    name="HackerNews Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[hn_researcher, web_searcher],
+    db=db,
+    instructions=[
+        "First, search HackerNews for what the user is asking about.",
+        "Then, ask the web searcher to search for each story to get more information.",
+        "Finally, provide a thoughtful and engaging summary.",
+    ],
+    output_schema=Article,
+    markdown=True,
+    show_members_responses=True,
+)
+
+async def main():
+    try:
+        await hn_team.aprint_response(
+            "Write an article about the top 2 stories on HackerNews"
+        )
+    finally:
+        await db.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## 参数
+
+<Snippet file="db-async-sqlite-params.mdx" />

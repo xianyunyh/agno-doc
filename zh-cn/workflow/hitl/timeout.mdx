@@ -1,0 +1,111 @@
+---
+title: 超时
+sidebarTitle: 超时
+description: 为 HITL 响应设置截止时间，避免 Workflow 无限期等待。
+keywords: [workflow, HITL, timeout, expiration, auto-approve, deadline]
+---
+
+HITL 超时为步骤确认和输出审查响应设置截止时间。超时到期后，Workflow 会在下一次调用 `continue_run()` 时根据 `on_timeout` 策略解决挂起的需求。步骤用户输入暂停和其他 Workflow 原语不支持超时策略。
+
+```python
+from agno.workflow import Workflow
+from agno.workflow.step import Step
+from agno.workflow.types import OnTimeout
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="timeout_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="draft_email",
+            agent=draft_agent,
+            requires_output_review=True,
+            output_review_message="Review the draft (auto-approves in 5 minutes)",
+            hitl_timeout=300,
+            on_timeout=OnTimeout.approve,
+        ),
+        Step(name="send_email", agent=send_agent),
+    ],
+)
+```
+
+没有后台定时器。
+
+## 参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `hitl_timeout` | `int` | `None` | 自动解决前的秒数。`None` = 无超时 |
+| `on_timeout` | `OnTimeout` | `OnTimeout.cancel` | 超时到期时执行的操作 |
+
+## OnTimeout 选项
+
+| 值 | 行为 |
+|-------|----------|
+| `OnTimeout.approve` | 确认需求并继续 |
+| `OnTimeout.skip` | 跳过步骤 |
+| `OnTimeout.cancel` | 取消 Workflow |
+
+## 超时流程
+
+```python
+run_output = workflow.run("Draft an email about the team lunch")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_output_review:
+        print(f"Draft: {req.step_output.content}")
+        print(f"Timeout at: {req.timeout_at}")
+        print(f"On timeout: {req.on_timeout}")
+
+    # If called after timeout expires, auto-resolves based on on_timeout
+    run_output = workflow.continue_run(run_output)
+```
+
+`StepRequirement` 上提供 `timeout_at` 日期时间，用于前端倒计时显示。
+
+## 与输出审查配合
+
+使用输出审查时，过期的 `approve` 策略会在下一次 `continue_run()` 调用时接受输出。
+
+```python
+Step(
+    name="generate_report",
+    agent=report_agent,
+    requires_output_review=True,
+    output_review_message="Review the report",
+    hitl_timeout=600,           # 10 minutes
+    on_timeout=OnTimeout.approve,  # Auto-approve after 10 minutes
+)
+```
+
+## 与确认配合
+
+超时也适用于执行前确认：
+
+```python
+Step(
+    name="deploy",
+    agent=deploy_agent,
+    requires_confirmation=True,
+    confirmation_message="Deploy to production?",
+    hitl_timeout=120,            # 2 minutes
+    on_timeout=OnTimeout.cancel,  # Cancel if no response
+)
+```
+
+## 选择 OnTimeout 策略
+
+| 策略 | 何时使用 |
+|--------|----------|
+| `approve` | 操作或输出风险低，且延迟代价高 |
+| `skip` | 步骤是可选的。跳过不会破坏 Workflow |
+| `cancel` | 步骤是关键性的。未经审查继续执行不可接受 |
+
+## 开发者资源
+
+- [输出审查](/workflows/hitl/output-review)
+- [Workflow HITL 概览](/workflows/hitl/overview)
+- [Step 参考](/reference/workflows/step)
+- [Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/timeout)
+

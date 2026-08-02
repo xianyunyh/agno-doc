@@ -1,0 +1,31 @@
+---
+title: JSON 文件
+sidebarTitle: 概述
+description: 在本地 JSON 文件中持久化 Agno 会话和其他数据。
+---
+
+`JsonDb` 将 Agent、团队和 Workflow 的会话、记忆、知识、评估和追踪存储在本地 JSON 文件中。
+
+<Warning>
+`JsonDb` 在无并发控制的情况下读取和重写本地文件。请用于演示和测试。
+</Warning>
+
+## 用法
+
+安装 `openai` 包：
+
+```shell
+uv pip install openai
+```
+
+```python json_for_agent.py
+from agno.agent import Agent
+from agno.db.json import JsonDb
+
+db = JsonDb(db_path="tmp/json_db")
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-json-params.mdx" />

@@ -1,0 +1,83 @@
+---
+title: "Azure AI Foundry Basic"
+description: "Run a minimal Phi-4 agent on Azure AI Foundry in sync, async, and streaming modes."
+source: cookbook/90_models/azure/ai_foundry/basic.py
+---
+
+```python basic.py
+"""
+Azure Basic
+===========
+
+Cookbook example for `azure/ai_foundry/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.azure import AzureAIFoundry
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=AzureAIFoundry(id="Phi-4"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response on the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a breakfast recipe.", markdown=True))
+
+    # --- Async + Streaming ---
+    asyncio.run(
+        agent.aprint_response("Share a breakfast recipe.", markdown=True, stream=True)
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno aiohttp azure-ai-inference
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export AZURE_API_KEY="your_azure_api_key_here"
+    export AZURE_ENDPOINT="your_azure_endpoint_here"
+    ```
+
+    ```bash Windows
+    $Env:AZURE_API_KEY="your_azure_api_key_here"
+    $Env:AZURE_ENDPOINT="your_azure_endpoint_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/azure/ai_foundry/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/azure/ai_foundry/basic.py)

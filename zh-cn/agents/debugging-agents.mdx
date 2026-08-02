@@ -1,0 +1,75 @@
+---
+title: 调试 Agent
+sidebarTitle: 调试 Agent
+description: "检查执行流程、工具调用和中间步骤。"
+mode: wide
+---
+
+调试模式帮助你理解执行流程和中间步骤：
+
+- 检查发送给模型的消息以及模型生成的响应
+- 追踪中间步骤并监控 token 使用量、执行时间等指标
+- 检查工具调用、错误及其结果
+
+## 调试模式
+
+启用调试模式：
+
+1. 在 Agent 上设置 `debug_mode=True`，为所有运行启用调试模式。
+2. 在 `run` 方法上设置 `debug_mode=True`，为单次运行启用调试模式。
+3. 设置 `AGNO_DEBUG=True` 环境变量，全局启用调试模式。
+```python
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+    debug_mode=True,
+    # debug_level=2, # Uncomment for more detailed logs
+)
+
+# Run agent and print response to the terminal
+agent.print_response("Trending startups and products.")
+```
+
+<Tip>
+设置 `debug_level=2` 获取更详细的日志。
+</Tip>
+
+<Frame>
+  <video
+    autoPlay
+    muted
+    loop
+    playsInline
+    style={{ borderRadius: "0.5rem", width: "100%", height: "auto" }}
+  >
+    <source src="/videos/debug_mode.mp4" type="video/mp4" />
+  </video>
+</Frame>
+
+## 交互式 CLI
+
+Agno 包含一个预构建的交互式 CLI，可以将你的 Agent 作为命令行应用程序运行。用它来测试多轮对话：
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    db=SqliteDb(db_file="tmp/data.db"),
+    add_history_to_context=True,
+    num_history_runs=3,
+    markdown=True,
+)
+
+# Run agent as an interactive CLI app
+agent.cli_app(stream=True)
+```

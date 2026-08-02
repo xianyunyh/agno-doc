@@ -1,0 +1,92 @@
+---
+title: "Portkey Basic"
+description: "Route a basic agent through the Portkey AI gateway with sync, streaming, and async runs."
+source: cookbook/90_models/portkey/basic.py
+---
+
+```python basic.py
+"""
+Portkey Basic
+=============
+
+Cookbook example for `portkey/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.portkey import Portkey
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+# Create model using Portkey
+model = Portkey(
+    id="@first-integrati-707071/gpt-5-nano",
+)
+
+agent = Agent(model=model, markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("What is Portkey and why would I use it as an AI gateway?")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("What is Portkey and why would I use it as an AI gateway?")
+
+    # --- Sync + Streaming ---
+    agent.print_response(
+        "What is Portkey and why would I use it as an AI gateway?", stream=True
+    )
+
+    # --- Async ---
+    asyncio.run(
+        agent.aprint_response(
+            "What is Portkey and why would I use it as an AI gateway?"
+        )
+    )
+
+    # --- Async + Streaming ---
+    asyncio.run(
+        agent.aprint_response("Share a breakfast recipe.", markdown=True, stream=True)
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai portkey-ai
+    ```
+  </Step>
+
+  <Step title="Export your Portkey API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export PORTKEY_API_KEY="your_portkey_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:PORTKEY_API_KEY="your_portkey_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/portkey/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/portkey/basic.py)

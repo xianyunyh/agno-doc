@@ -1,0 +1,68 @@
+---
+title: DuckDb
+description: DuckDbTools 工具包让 Agent 能够使用 DuckDb 运行 SQL 和分析数据。
+sidebarTitle: DuckDb
+keywords: [duckdb, database]
+---
+
+**DuckDbTools** 让 Agent 能够使用 DuckDb 运行 SQL 和分析数据。
+
+## 前提条件
+
+以下示例需要 `duckdb` 和 `openai` 库。
+
+```shell
+uv pip install duckdb openai
+```
+
+更多安装选项参见 [DuckDB 文档](https://duckdb.org/docs/installation)。
+
+## 示例
+
+以下 Agent 将使用 SQL 分析 movies 文件并返回结果。
+
+```python cookbook/91_tools/duckdb_tools.py
+from agno.agent import Agent
+from agno.tools.duckdb import DuckDbTools
+
+agent = Agent(
+    tools=[DuckDbTools()],
+    instructions="Use this file for Movies data: https://agno-public.s3.amazonaws.com/demo_data/IMDB-Movie-Data.csv",
+)
+
+agent.print_response("What is the average rating of movies?", markdown=True, stream=False)
+```
+
+## 工具包参数
+
+| 参数       | 类型                 | 默认值 | 描述                                                   |
+| --------------- | -------------------- | ------- | ------------------------------------------------------------- |
+| `db_path`       | `str`                | `None`  | 指定数据库文件的路径。                      |
+| `connection`    | `DuckDBPyConnection` | `None`  | 提供现有的 DuckDB 连接对象。                |
+| `init_commands` | `List`               | `None`  | 数据库连接时运行的初始 SQL 命令列表。 |
+| `read_only`     | `bool`               | `False` | 将数据库连接配置为只读。           |
+| `config`        | `dict`               | `None`  | 数据库连接的配置选项。            |
+
+## 工具包函数
+
+| 函数                   | 描述                                                                                                                                                                                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `show_tables`              | 显示数据库中的表                                                                                                                                                                                                        |
+| `describe_table`           | 描述一个表                                                                                                                                                                                                                   |
+| `inspect_query`            | 检查查询并返回查询计划。在运行查询之前始终检查它们。                                                                                                                                          |
+| `run_query`                | 运行查询并返回结果。                                                                                                                                                                                             |
+| `summarize_table`          | 计算表上的一组聚合。该函数启动一个查询，计算所有列上的聚合，包括 min、max、avg、std 和 approx_unique。                                                  |
+| `create_table_from_path`   | 从路径创建表                                                                                                                                                                                                                    |
+| `export_table_to_path`     | 以所需格式保存表（默认：parquet）。如果提供了路径，表将保存到该路径下。例如：如果路径是 /tmp，表将保存为 /tmp/table.parquet。否则将保存在当前目录中 |
+| `load_local_path_to_table` | 将本地文件加载到 duckdb                                                                                                                                                                                                                  |
+| `load_local_csv_to_table`  | 将本地 CSV 文件加载到 duckdb                                                                                                                                                                                                              |
+| `load_s3_path_to_table`    | 从 S3 将文件加载到 duckdb                                                                                                                                                                                                                |
+| `load_s3_csv_to_table`     | 从 S3 将 CSV 文件加载到 duckdb                                                                                                                                                                                                            |
+| `create_fts_index`         | 在表上创建全文搜索索引                                                                                                                                                                                                     |
+| `full_text_search`         | 在表列中搜索特定文本/关键词的全文搜索                                                                                                                                                                                 |
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/duckdb.py)

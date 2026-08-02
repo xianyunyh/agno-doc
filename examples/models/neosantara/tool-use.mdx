@@ -1,0 +1,79 @@
+---
+title: "Neosantara Tool Use"
+description: "Answer stock price questions on Neosantara with WebSearchTools, sync and async."
+source: cookbook/90_models/neosantara/tool_use.py
+---
+
+```python tool_use.py
+"""
+Neosantara Tool Use
+===================
+
+Cookbook example for `neosantara/tool_use.py`.
+"""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.neosantara import Neosantara
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Neosantara(id="grok-4.1-fast-non-reasoning"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response(
+        "What is the current stock price of NVDA and what is its 52 week high?"
+    )
+
+    # --- Async + Streaming ---
+    asyncio.run(
+        agent.aprint_response("What is the current stock price of NVDA?", stream=True)
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your Neosantara API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export NEOSANTARA_API_KEY="your_neosantara_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:NEOSANTARA_API_KEY="your_neosantara_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/neosantara/tool_use.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/neosantara/tool_use.py)

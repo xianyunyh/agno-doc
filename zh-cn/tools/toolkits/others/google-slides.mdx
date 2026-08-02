@@ -1,0 +1,130 @@
+---
+title: Google Slides
+description: "GoogleSlidesTools 创建、编辑和读取 Google Slides 演示文稿，包括幻灯片、表格和嵌入视频。"
+---
+
+**GoogleSlidesTools** 让 Agent 能够创建、管理和操作 Google Slides 演示文稿。添加各种布局的幻灯片、插入文本框、表格、图像和视频、读取幻灯片内容，以及管理幻灯片顺序。
+
+## 入门
+
+<Steps>
+  <Step title="安装依赖">
+    ```shell
+    uv pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib openai
+    ```
+  </Step>
+
+  <Step title="设置 Google Cloud 项目">
+    在你的 Google Cloud 项目中启用 [Google Slides API](https://console.cloud.google.com/apis/enableflow?apiid=slides.googleapis.com) 和 [Google Drive API](https://console.cloud.google.com/apis/enableflow?apiid=drive.googleapis.com)，然后创建 OAuth 凭据。
+
+    <Accordion title="详细 OAuth 设置说明">
+      1. 前往 **API & Service > OAuth Consent Screen**
+
+      2. 选择用户类型
+         - Google Workspace 用户：选择内部
+         - 否则：选择外部
+
+      3. 填写应用详细信息（应用名称、徽标、支持电子邮件等）
+
+      4. 选择范围
+         - 点击 Add or Remove Scope
+         - 选择 `/auth/presentations` 和 `/auth/drive.file`
+         - 保存并继续
+
+      5. 添加测试用户
+         - 点击 Add Users 并输入允许的电子邮件地址
+
+      6. 生成 OAuth 2.0 客户端 ID
+         - 前往 **凭据 > 创建凭据 > OAuth 客户端 ID**
+         - 选择应用程序类型为**桌面应用**
+         - 下载 JSON 文件
+    </Accordion>
+  </Step>
+
+  <Step title="配置认证">
+    <Tabs>
+      <Tab title="环境变量">
+        ```shell
+        export GOOGLE_CLIENT_ID=your_client_id_here
+        export GOOGLE_CLIENT_SECRET=your_client_secret_here
+        export GOOGLE_PROJECT_ID=your_project_id_here
+        ```
+      </Tab>
+      <Tab title="凭据文件">
+        将下载的 `credentials.json` 放在你的工作目录中，或显式传递路径。
+        ```python
+        GoogleSlidesTools(credentials_path="path/to/credentials.json")
+        ```
+      </Tab>
+      <Tab title="服务账户">
+        适用于没有浏览器访问权限的服务器/机器人部署。在 **IAM & Admin > Service Accounts** 创建服务账户，下载 JSON 密钥文件，然后：
+        ```shell
+        export GOOGLE_SERVICE_ACCOUNT_FILE=/path/to/service-account-key.json
+        ```
+        或直接传递：
+        ```python
+        GoogleSlidesTools(service_account_path="path/to/service-account.json")
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="创建并运行 Agent">
+    ```python cookbook/91_tools/google/slides/basic.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIResponses
+    from agno.tools.google.slides import GoogleSlidesTools
+
+    agent = Agent(
+        name="Slides Assistant",
+        model=OpenAIResponses(id="gpt-5.5"),
+        tools=[GoogleSlidesTools()],
+        instructions=[
+            "You are a Google Slides assistant.",
+            "Always call get_presentation_metadata before modifying slides.",
+            "Use slide_id values returned by the API -- never guess them.",
+            "Return both id and url with any additional text.",
+        ],
+        markdown=True,
+    )
+
+    agent.print_response(
+        "Create a new Google Slides presentation titled 'Q3 2026 Business Review'. "
+        "Then add a TITLE slide with title 'Q3 2026 Business Review' and subtitle "
+        "'Prepared by the Strategy Team'.",
+        stream=True,
+    )
+    ```
+  </Step>
+</Steps>
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `credentials_path` | `Optional[Path]` | `None` | OAuth 凭据 JSON 路径。 |
+| `token_path` | `Optional[Path]` | `None` | 令牌 JSON 路径。 |
+| `enable_create_presentation` | `bool` | `True` | 启用创建演示文稿。 |
+| `enable_add_slide` | `bool` | `True` | 启用添加幻灯片。 |
+| `enable_add_text` | `bool` | `True` | 启用添加文本。 |
+| `enable_add_table` | `bool` | `True` | 启用添加表格。 |
+| `enable_add_image` | `bool` | `True` | 启用添加图像。 |
+| `enable_add_video` | `bool` | `True` | 启用添加视频。 |
+| `enable_read_presentation` | `bool` | `True` | 启用读取演示文稿。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `create_presentation` | 创建新演示文稿。 |
+| `add_slide` | 添加幻灯片。 |
+| `add_text` | 添加文本框。 |
+| `add_table` | 添加表格。 |
+| `add_image` | 添加图像。 |
+| `add_video` | 添加视频。 |
+| `read_presentation` | 读取演示文稿内容。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/google_slides.py)

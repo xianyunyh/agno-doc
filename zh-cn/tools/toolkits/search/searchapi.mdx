@@ -1,0 +1,57 @@
+---
+title: SearchAPI
+description: 使用 SearchApiTools 搜索 Google、Google News、Google Images 和 YouTube。
+---
+
+`SearchApiTools` 为 Agent 提供 SearchAPI.io 的访问权限。默认启用 Google 网页搜索。单独启用 News、Images 和 YouTube，或设置 `all=True`。
+
+## 前提条件
+
+该示例需要 Agno、`openai` 和 `requests` 包、OpenAI API 密钥，以及来自 [SearchAPI.io](https://www.searchapi.io/) 的 API 密钥。
+
+```shell
+uv pip install -U agno openai requests
+```
+
+```shell
+export OPENAI_API_KEY=***
+export SEARCHAPI_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将搜索 Google 获取最新的 AI 发展。
+
+```python cookbook/91_tools/searchapi_tools.py
+from agno.agent import Agent
+from agno.tools.searchapi import SearchApiTools
+
+agent = Agent(tools=[SearchApiTools()])
+agent.print_response("What are the latest developments in AI agents?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `api_key` | `Optional[str]` | `None` | SearchAPI 密钥。如果未提供，则使用 `SEARCHAPI_API_KEY` 环境变量。 |
+| `num_results` | `int` | `5` | 每次搜索返回的默认结果数量。 |
+| `timeout` | `int` | `30` | 请求超时时间（秒）。 |
+| `enable_search_google` | `bool` | `True` | 启用 Google 网页搜索。 |
+| `enable_search_news` | `bool` | `False` | 启用 Google News 搜索。 |
+| `enable_search_images` | `bool` | `False` | 启用 Google Images 搜索。 |
+| `enable_search_youtube` | `bool` | `False` | 启用 YouTube 搜索。 |
+| `all` | `bool` | `False` | 启用所有可用的搜索函数。 |
+
+## 工具包函数
+
+| 函数 | 返回 |
+| --- | --- |
+| `search_google(query: str, num_results: Optional[int] = None, location: Optional[str] = None, language: Optional[str] = None) -> str` | 带自然结果、知识图谱、相关问题搜索信息的 JSON 字符串。 |
+| `search_news(query: str, num_results: Optional[int] = None, language: Optional[str] = None, country: Optional[str] = None) -> str` | 带新闻标题、链接、来源、日期、摘要和缩略图的 JSON 字符串。 |
+| `search_images(query: str, num_results: Optional[int] = None, safe_search: Optional[str] = None) -> str` | 带图片标题、链接、原始图像、缩略图和来源的 JSON 字符串。 |
+| `search_youtube(query: str, num_results: Optional[int] = None) -> str` | 带视频 ID、标题、链接、频道、时长、观看次数、发布时间、描述和缩略图的 JSON 字符串。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/searchapi.py)

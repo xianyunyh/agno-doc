@@ -1,0 +1,94 @@
+---
+title: Google Sheets
+description: "GoogleSheetsTools 通过 Sheets API 读取、创建、更新和复制 Google Sheets。"
+---
+
+**GoogleSheetsTools** 让 Agent 能够与 Google Sheets API 交互，用于读取、创建、更新和复制电子表格。
+
+## 前提条件
+
+你需要安装所需的 Google API 客户端库：
+
+```bash
+uv pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib openai
+```
+
+设置以下环境变量：
+
+```bash
+export GOOGLE_CLIENT_ID=your_client_id_here
+export GOOGLE_CLIENT_SECRET=your_client_secret_here
+export GOOGLE_PROJECT_ID=your_project_id_here
+```
+
+## 如何获取凭据
+
+1. 前往 Google Cloud Console (https://console.cloud.google.com)
+2. 创建新项目或选择现有项目
+3. 启用 Google Sheets API：
+   - 前往 "APIs & Services" > "Enable APIs and Services"
+   - 搜索 "Google Sheets API"
+   - 点击 "Enable"
+
+4. 创建 OAuth 2.0 凭据：
+   - 前往 "APIs & Services" > "Credentials"
+   - 点击 "Create Credentials" > "OAuth client ID"
+   - 完成 OAuth 同意屏幕设置
+   - 给它一个名称并点击 "Create"
+   - 你会收到：
+     * Client ID (GOOGLE_CLIENT_ID)
+     * Client Secret (GOOGLE_CLIENT_SECRET)
+   - Project ID (GOOGLE_PROJECT_ID) 在页面顶部的项目下拉菜单中可见
+
+## 示例
+
+以下 Agent 将使用 Google Sheets 读取电子表格数据。
+
+```python cookbook/91_tools/googlesheets_tools.py
+from agno.agent import Agent
+from agno.tools.google.sheets import GoogleSheetsTools
+
+SAMPLE_SPREADSHEET_ID = "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+SAMPLE_RANGE_NAME = "Class Data!A2:E"
+
+google_sheets_tools = GoogleSheetsTools(
+    spreadsheet_id=SAMPLE_SPREADSHEET_ID,
+    spreadsheet_range=SAMPLE_RANGE_NAME,
+    oauth_port=8080,  # or any other port
+)
+
+agent = Agent(
+    tools=[google_sheets_tools],
+    instructions=[
+        "You help users interact with Google Sheets using tools that use the Google Sheets API",
+        "Before asking for spreadsheet details, first attempt the operation as the user may have already configured the ID and range in the constructor",
+    ],
+)
+agent.print_response("Please tell me about the contents of the spreadsheet")
+```
+
+## 工具包参数
+
+| 参数                       | 类型                     | 默认值 | 描述 |
+| --------------------------- | ------------------------ | ------- | ---- |
+| `client_id`                 | `Optional[str]`          | `None`  | Google OAuth 客户端 ID。如果未设置则使用 GOOGLE_CLIENT_ID。 |
+| `client_secret`             | `Optional[str]`          | `None`  | Google OAuth 客户端密钥。如果未设置则使用 GOOGLE_CLIENT_SECRET。 |
+| `project_id`                | `Optional[str]`          | `None`  | Google Cloud 项目 ID。如果未设置则使用 GOOGLE_PROJECT_ID。 |
+| `enable_read_sheet`         | `bool`                   | `True`  | 启用读取电子表格。 |
+| `enable_create_sheet`       | `bool`                   | `True`  | 启用创建电子表格。 |
+| `enable_update_sheet`       | `bool`                   | `True`  | 启用更新电子表格。 |
+| `enable_duplicate_sheet`    | `bool`                   | `True`  | 启用复制电子表格。 |
+| `all`                       | `bool`                   | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `read_sheet` | 读取电子表格数据。 |
+| `create_sheet` | 创建新电子表格。 |
+| `update_sheet` | 更新电子表格。 |
+| `duplicate_sheet` | 复制电子表格。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/google_sheets.py)

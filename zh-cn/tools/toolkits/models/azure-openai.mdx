@@ -1,0 +1,56 @@
+---
+title: Azure OpenAI
+description: 用于已停用 DALL-E 部署的图片生成的旧版 AzureOpenAITools 参考。
+---
+
+<Warning>
+Azure DALL-E 2 和 DALL-E 3 部署已停用。v2.7.2 的 `AzureOpenAITools` 实现只支持这些模型，因此此示例无法再针对当前的 Azure 图像模型运行。参见 [Microsoft 的迁移指南](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)。
+</Warning>
+
+## 旧版要求
+
+此旧版示例需要 `requests`、`AZURE_OPENAI_API_KEY`、`AZURE_OPENAI_ENDPOINT` 和 `AZURE_OPENAI_IMAGE_DEPLOYMENT`。`AZURE_OPENAI_API_VERSION` 是可选的，默认为 `2023-12-01-preview`。标准模型路径还使用 `OPENAI_API_KEY`；完全 Azure 路径使用 `AZURE_OPENAI_DEPLOYMENT`。
+
+## 旧版示例
+
+固定的 Agent 使用 Azure OpenAI DALL-E 进行图像生成：
+
+```python
+from agno.agent import Agent
+from agno.tools.models.azure_openai import AzureOpenAITools
+
+agent = Agent(
+    instructions=[
+        "You are an AI image generation assistant using Azure OpenAI",
+        "Generate high-quality images based on user descriptions",
+        "Provide detailed descriptions of the generated images",
+    ],
+    tools=[AzureOpenAITools()],
+)
+
+agent.print_response("Generate an image of a sunset over mountains", stream=True)
+```
+
+## 工具包参数
+
+| 参数               | 类型            | 默认值                | 描述                                                   |
+| ----------------------- | --------------- | ---------------------- | ------------------------------------------------------------- |
+| `api_key`               | `Optional[str]` | `None`                 | Azure OpenAI API 密钥。如果未设置则使用 AZURE_OPENAI_API_KEY。   |
+| `azure_endpoint`        | `Optional[str]` | `None`                 | Azure OpenAI 端点。如果未设置则使用 AZURE_OPENAI_ENDPOINT。 |
+| `api_version`           | `Optional[str]` | `"2023-12-01-preview"` | Azure OpenAI API 版本。如果未设置则使用 AZURE_OPENAI_API_VERSION。 |
+| `image_deployment`      | `Optional[str]` | `None`                 | DALL-E 部署名称。使用 AZURE_OPENAI_IMAGE_DEPLOYMENT。   |
+| `image_model`           | `str`           | `"dall-e-3"`           | 要使用的 DALL-E 模型（dall-e-2、dall-e-3）。                     |
+| `image_quality`         | `Literal`       | `"standard"`           | 图像质量："standard" 或 "hd"（hd 仅适用于 dall-e-3）。     |
+| `enable_generate_image` | `bool`          | `True`                 | 启用图像生成功能                       |
+| `all`                   | `bool`          | `False`                | 为 True 时启用所有功能                     |
+
+## 工具包函数
+
+| 函数         | 描述                                       |
+| ---------------- | ------------------------------------------------- |
+| `generate_image` | 使用 Azure OpenAI DALL-E 模型生成图像。 |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/models/azure_openai.py)
+- [Azure 图像生成迁移指南](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)

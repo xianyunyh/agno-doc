@@ -1,0 +1,37 @@
+---
+title: 纯 Python Workflow
+description: "用一个控制整个运行的单个 Python 函数替换步骤列表。"
+---
+
+如果你更想自己控制执行流程，可以传入单个 Python 函数作为 Workflow 的步骤，而不是列表。你仍然可以获得存储、流式传输和会话管理等 Workflow 功能。
+
+```python fully_python_workflow.py
+from agno.workflow import Workflow, WorkflowExecutionInput
+
+
+def custom_workflow_function(
+    workflow: Workflow,
+    execution_input: WorkflowExecutionInput,
+) -> str:
+    topic = str(execution_input.input)
+    sections = [
+        f"Market definition for {topic}",
+        "Customer segments",
+        "Competitive risks",
+    ]
+    return "\n".join(f"- {section}" for section in sections)
+
+workflow = Workflow(
+    name="Function-Based Workflow",
+    steps=custom_workflow_function,
+)
+
+workflow.print_response("Evaluate the market potential for quantum computing applications", markdown=True)
+```
+
+## 开发者资源
+
+- [基于函数的 Workflow](/workflows/usage/function-instead-of-steps)
+
+正在从 v1 Workflow 迁移？参见 [Workflows 迁移指南](/other/workflows-migration)。
+

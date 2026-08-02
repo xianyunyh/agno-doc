@@ -1,0 +1,129 @@
+---
+title: Multimodal Workflow
+description: Legacy Slack workflow with visual analysis, web research, and deprecated DALL-E image generation
+---
+
+Part of the [Slack interface](/agent-os/interfaces/slack/introduction) examples. Follow the [setup guide](/agent-os/interfaces/slack/setup).
+
+<Warning>
+DALL-E models are deprecated. This `DalleTools` example is retained as a legacy reference and no longer runs against the current OpenAI API. Use `OpenAITools` with GPT Image 2 in [Image Generation Agent](/models/providers/native/openai/responses/usage/image-generation-agent).
+</Warning>
+
+## Code
+
+```python multimodal_workflow.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.os.app import AgentOS
+from agno.os.interfaces.slack import Slack
+from agno.tools.dalle import DalleTools
+from agno.tools.websearch import WebSearchTools
+from agno.workflow import Parallel, Step, Workflow
+
+analyst = Agent(
+    name="Visual Analyst",
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    instructions=[
+        "Analyze any images or files provided.",
+        "Describe visual elements, composition, colors, mood.",
+        "If no image, analyze the text topic visually.",
+        "Keep analysis concise but detailed.",
+    ],
+    markdown=True,
+)
+
+researcher = Agent(
+    name="Web Researcher",
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    tools=[WebSearchTools()],
+    instructions=[
+        "Search the web for information related to the user's request.",
+        "Provide relevant facts, trends, and context.",
+        "Format results with markdown.",
+    ],
+    markdown=True,
+)
+
+synthesizer = Agent(
+    name="Creative Synthesizer",
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    tools=[DalleTools()],
+    instructions=[
+        "Combine the analysis and research from previous steps.",
+        "If the user asked for an image, generate one with DALL-E.",
+        "Provide a final comprehensive response.",
+        "Format with markdown.",
+    ],
+    markdown=True,
+)
+
+analysis_step = Step(
+    name="Visual Analysis",
+    agent=analyst,
+    description="Analyze input images/files or describe the topic visually",
+)
+
+research_step = Step(
+    name="Web Research",
+    agent=researcher,
+    description="Search the web for related context and information",
+)
+
+research_phase = Parallel(
+    analysis_step,
+    research_step,
+    name="Research Phase",
+)
+
+synthesis_step = Step(
+    name="Creative Synthesis",
+    agent=synthesizer,
+    description="Combine analysis + research into a final response, generate images if requested",
+)
+
+creative_workflow = Workflow(
+    name="Creative Pipeline",
+    steps=[research_phase, synthesis_step],
+)
+
+agent_os = AgentOS(
+    workflows=[creative_workflow],
+    interfaces=[
+        Slack(
+            workflow=creative_workflow,
+            streaming=True,
+            reply_to_mentions_only=True,
+            suggested_prompts=[
+                {
+                    "title": "Analyze",
+                    "message": "Send me an image to analyze and research",
+                },
+                {
+                    "title": "Create",
+                    "message": "Research cyberpunk art trends and generate an image",
+                },
+                {
+                    "title": "Compare",
+                    "message": "Compare impressionism and expressionism art styles",
+                },
+            ],
+        )
+    ],
+)
+app = agent_os.get_app()
+
+
+if __name__ == "__main__":
+    agent_os.serve(app="multimodal_workflow:app", reload=True)
+```
+
+## Current Alternative
+
+The source above uses removed DALL-E models and is preserved for reference. Replace `DalleTools` with the GPT Image 2 pattern in [Image Generation Agent](/models/providers/native/openai/responses/usage/image-generation-agent) before adapting the surrounding Slack workflow.
+
+## Key Features
+
+- **Parallel Execution**: Visual analysis and web research run simultaneously in the Research Phase, reducing total response time
+- **Legacy Three-Stage Pipeline**: The pinned workflow analyzed, researched, and synthesized results with optional DALL-E image generation
+- **Workflow-Driven Architecture**: Uses `Workflow`, `Step`, and `Parallel` primitives to define a structured multi-agent pipeline
+- **Suggested Prompts**: Pre-configured prompt buttons in the Slack assistant drawer for common use cases

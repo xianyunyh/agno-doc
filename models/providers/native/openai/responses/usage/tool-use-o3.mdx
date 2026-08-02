@@ -1,0 +1,47 @@
+---
+title: Tool Use O3
+description: Run an o3 agent with cached YFinance tools through the OpenAI Responses API and stream the response.
+---
+
+## Code
+
+```python tool_use_o3.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    model=OpenAIResponses(id="o3"),
+    tools=[YFinanceTools(cache_results=True)],
+    markdown=True,
+    telemetry=False,
+)
+
+agent.print_response("What is the current price of TSLA?", stream=True)
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export OPENAI_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai yfinance agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use_o3.py`, then run:
+    ```bash
+    python tool_use_o3.py
+    ```
+  </Step>
+</Steps>

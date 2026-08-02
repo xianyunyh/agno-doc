@@ -1,0 +1,62 @@
+---
+title: 基本推理 Agent
+sidebarTitle: 带推理的 Agent
+description: 为 Agent 配备思维链推理能力。
+mode: wide
+---
+
+设置 `reasoning=True` 会让 Agent 在返回响应之前推理任务。
+
+
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python basic_cot.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+
+    task = (
+        "Analyze the key factors that led to the signing of the Treaty of Versailles in 1919. "
+        "Discuss the political, economic, and social impacts of the treaty on Germany and how it "
+        "contributed to the onset of World War II. Provide a nuanced assessment that includes "
+        "multiple historical perspectives."
+    )
+
+    reasoning_agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        reasoning=True, # The Agent will be able to reason.
+        markdown=True,
+    )
+    reasoning_agent.print_response(task, stream=True, show_full_reasoning=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+      $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python basic_cot.py
+    ```
+  </Step>
+
+</Steps>

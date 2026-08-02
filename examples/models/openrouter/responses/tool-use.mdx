@@ -1,0 +1,73 @@
+---
+title: "Tools"
+description: "Call DuckDuckGoTools from an OpenRouter Responses agent and stream the answer."
+source: cookbook/90_models/openrouter/responses/tool_use.py
+---
+
+Tool use example using OpenRouter with the Responses API.
+
+```python tool_use.py
+"""Tool use example using OpenRouter with the Responses API.
+
+This demonstrates using tools with OpenRouter's Responses API endpoint.
+
+Requirements:
+- Set OPENROUTER_API_KEY environment variable
+"""
+
+from agno.agent import Agent
+from agno.models.openrouter import OpenRouterResponses
+from agno.tools.duckduckgo import DuckDuckGoTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=OpenRouterResponses(id="openai/gpt-oss-20b", reasoning={"enabled": True}),
+    tools=[DuckDuckGoTools()],
+    markdown=True,
+)
+
+agent.print_response("What is the latest news about AI?", stream=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenRouter API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENROUTER_API_KEY="your_openrouter_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENROUTER_API_KEY="your_openrouter_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/openrouter/responses/tool_use.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/openrouter/responses/tool_use.py)

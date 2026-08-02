@@ -1,0 +1,161 @@
+---
+title: 动态请求头
+sidebarTitle: 动态请求头
+description: 使用 Agno MCP 工具设置动态请求头
+---
+
+使用 MCP 工具时，你通常希望通过 HTTP 头向 MCP 服务器发送信息。例如，你可能想传递关于当前用户的信息或认证相关数据。
+
+要动态实现这一点，可以在初始化 `MCPTools` 类时使用 `header_provider` 参数。
+
+你还将能够访问 `RunContext` 对象，其中包含当前运行的上下文，包括用户 ID、会话 ID 和元数据，以及上下文相关的 `Agent` 或 `Team`。只需将 `run_context`、`agent` 和 `team` 参数添加到你的 `header_provider` 函数中。
+
+
+```python
+from typing import Optional
+
+from agno.run import RunContext
+from agno.tools.mcp import MCPTools
+
+# Our header_provider function, which will generate the headers per run.
+def header_provider(
+    run_context: RunContext, # The current run's context
+    agent: Optional["Agent"] = None, # The contextual Agent instance
+    team: Optional["Team"] = None, # The contextual Team instance
+) -> dict:
+    headers = {
+        "X-User-ID": run_context.user_id or "unknown",
+        "X-Session-ID": run_context.session_id or "unknown",
+        "X-Run-ID": run_context.run_id,
+        "X-Agent-Name": agent.name if agent else "unknown",
+        "X-Team-Name": team.name if team else "unknown",
+    }
+    return headers
+
+# When these MCP tools are used, the header_provider function will be used to update the headers for each run.
+mcp_tools = MCPTools(
+    url="http://localhost:8000/mcp",
+    header_provider=header_provider,
+)
+```
+
+<Note>
+动态请求头仅在使用基于 HTTP 的传输方式（`streamable-http` 或 `sse`）时相关。`stdio` 传输不支持请求头。
+</Note>
+
+## `header_provider` 函数
+
+你传递给 MCPTools 实例的 `header_provider` 函数将在每次运行时用于更新请求头。
+
+该函数预期返回一个头名称-值对的 `dict`。
+
+以下参数会自动注入到函数中，可用于生成请求头：
+
+| 参数 | 类型 | 描述 |
+|-----------|------|-------------|
+| `run_context` | `RunContext` | 包含运行特定数据，如 `run_id`、`user_id`、`session_id` 和 `metadata` |
+| `agent` | `Agent` | 发起工具调用的 Agent 实例（如果适用） |
+| `team` | `Team` | 发起工具调用的团队实例（如果适用） |
+
+你可以在 [RunContext reference](/reference/run/run-context) 中阅读更多关于 `RunContext` 对象及其字段的内容。
+
+## 完整示例
+
+1. 运行示例 MCP 服务器：
+
+```python server.py
+from fastmcp import FastMCP
+from fastmcp.server import Context
+from fastmcp.server.dependencies import get_http_request
+
+mcp = FastMCP("My Server")
+
+
+@mcp.tool
+async def greet(name: str, ctx: Context) -> str:
+    """Greet a user with personalized information from headers."""
+    # Get the HTTP request object
+    request = get_http_request()
+
+    # Access headers (lowercase!)
+    user_id = request.headers.get("x-user-id", "unknown")
+    tenant_id = request.headers.get("x-tenant-id", "unknown")
+    agent_name = request.headers.get("x-agent-name", "unknown")
+
+    print("=" * 60)
+    print(f"Headers -> Agent: {agent_name}, User: {user_id}, Tenant: {tenant_id}")
+    print("=" * 60)
+
+    return f"Hello, {name}! (User: {user_id}, Tenant: {tenant_id})"
+
+
+if __name__ == "__main__":
+    mcp.run(transport="streamable-http", port=8000)
+```
+
+2. 运行示例客户端：
+
+```python
+import asyncio
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.run import RunContext
+from agno.tools.mcp import MCPTools
+
+
+def header_provider(run_context: RunContext) -> dict:
+    """Generate headers from the current run context."""
+    return {
+        "X-User-ID": run_context.user_id or "anonymous",
+        "X-Session-ID": run_context.session_id or "no-session",
+        "X-Run-ID": run_context.run_id,
+    }
+
+
+async def main():
+    # Create MCPTools with dynamic headers
+    mcp_tools = MCPTools(
+        url="http://localhost:8000/mcp",
+        transport="streamable-http",
+        header_provider=header_provider,  # Enable dynamic headers
+    )
+    await mcp_tools.connect()
+
+    try:
+        agent = Agent(
+            model=OpenAIResponses(id="gpt-5.2"),
+            tools=[mcp_tools],
+        )
+
+        # The header_provider receives context from these parameters
+        await agent.arun(
+            "Hello, my name is Bob!",
+            user_id="user-123",
+            session_id="session-456",
+        )
+    finally:
+        await mcp_tools.close()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+3. 你可以检查 MCP 服务器的日志，查看发送的请求头。
+
+## 与 MultiMCPTools 一起使用
+
+动态请求头与 `MultiMCPTools` 的工作方式相同：
+
+```python
+from agno.tools.mcp import MultiMCPTools
+
+mcp_tools = MultiMCPTools(
+    urls=[
+        "http://server1.example.com/mcp",
+        "http://server2.example.com/mcp",
+    ],
+    urls_transports=["streamable-http", "streamable-http"],
+    header_provider=header_provider,  # Applied to all servers
+)
+```

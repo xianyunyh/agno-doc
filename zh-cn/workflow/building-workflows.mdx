@@ -1,0 +1,94 @@
+---
+title: 构建 Workflow
+sidebarTitle: 构建 Workflow
+description: 在 Workflow 中定义步骤、循环、条件和并行执行。
+---
+
+Workflow 将你的 Agent 和团队编排为一系列步骤，在由你控制的流程中执行。
+
+## 构建块
+
+1. **`Workflow`** 管理运行并执行其配置的步骤。
+2. **`Step`** 只包装一个执行器：一个 `Agent`、一个 `Team`、一个自定义 Python 函数或一个嵌套的 `Workflow`。
+3. **`Steps`** 将步骤分组为命名的顺序单元。
+4. **`Loop`** 重复一个或多个步骤，直到结束条件成立或达到迭代上限。
+5. **`Parallel`** 并发运行独立步骤并聚合它们的输出。
+6. **`Condition`** 在布尔求值器通过时运行其步骤，失败时运行可选的 else 分支。
+7. **`Router`** 从其候选项中挑选接下来运行的一个或多个步骤。
+
+<Note>
+  当使用自定义 Python 函数作为步骤的执行器时，`StepInput` 和
+  `StepOutput` 为步骤之间的数据流提供标准接口。
+</Note>
+<img 
+  className="block dark:hidden" 
+  src="/images/workflows-step-io-flow-light.png" 
+  alt="Workflow 步骤输入输出流程图"
+/>
+
+<img 
+  className="hidden dark:block" 
+  src="/images/workflows-step-io-flow.png" 
+  alt="Workflow 步骤输入输出流程图"
+/>
+
+## 你的第一个 Workflow
+
+你可以在同一个 Workflow 中混合使用 Agent、团队和函数作为步骤：
+
+```python mixed_workflow.py
+from agno.agent import Agent
+from agno.team import Team
+from agno.workflow import StepInput, StepOutput, Workflow
+
+research_team = Team(
+    name="Research Team",
+    members=[
+        Agent(
+            name="Researcher",
+            instructions="Research the requested market and list the main competitors.",
+        )
+    ],
+)
+
+content_agent = Agent(
+    name="Writer",
+    instructions="Turn the supplied research into a concise competitive analysis.",
+)
+
+
+def data_preprocessor(step_input: StepInput) -> StepOutput:
+    research = step_input.previous_step_content or "No research was returned."
+    return StepOutput(content=f"Research to analyze:\n{research}")
+
+workflow = Workflow(
+    name="Mixed Execution Pipeline",
+    steps=[
+        research_team,
+        data_preprocessor,
+        content_agent,
+    ],
+)
+
+workflow.print_response(
+    "Analyze the competitive landscape for fintech startups",
+    markdown=True,
+)
+```
+
+## 安装
+
+```bash
+uv pip install -U agno openai
+```
+
+<Snippet file="set-openai-key.mdx" />
+
+## 下一步
+
+| 任务 | 指南 |
+|------|-------|
+| 执行 Workflow 并处理事件 | [运行 Workflow](/workflows/running-workflows) |
+| 选择控制流原语 | [Workflow 模式](/workflows/workflow-patterns/overview) |
+| 实现函数执行器 | [Workflow 中的自定义函数](/workflows/workflow-patterns/custom-function-step-workflow) |
+

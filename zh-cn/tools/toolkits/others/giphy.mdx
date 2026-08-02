@@ -1,0 +1,56 @@
+---
+title: Giphy
+description: GiphyTools 让 Agent 能够从 GIPHY 搜索和检索 GIF。
+---
+
+**GiphyTools** 让 Agent 能够在 GIPHY 上搜索 GIF。
+
+## 前提条件
+
+你需要安装 `openai` 库。
+
+```shell
+uv pip install openai
+```
+
+```shell
+export GIPHY_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将搜索 GIPHY 获取适合生日消息的 GIF。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.giphy import GiphyTools
+
+gif_agent = Agent(
+    name="Gif Generator Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[GiphyTools()],
+    description="You are an AI agent that can generate gifs using Giphy.",
+)
+
+gif_agent.print_response("I want a gif to send to a friend for their birthday.")
+```
+
+## 工具包参数
+
+| 参数 | 类型  | 默认值 | 描述                                       |
+| --------- | ----- | ------- | ------------------------------------------------- |
+| `api_key` | `str` | `None`  | 如果你想手动提供 GIPHY API 密钥。 |
+| `limit`   | `int` | `1`     | 一次搜索返回的 GIF 数量。         |
+| `enable_search_gifs` | `bool` | `True` | 启用 search_gifs 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数      | 描述                                         |
+| ------------- | --------------------------------------------------- |
+| `search_gifs` | 基于查询字符串在 GIPHY 上搜索 GIF。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/giphy.py)

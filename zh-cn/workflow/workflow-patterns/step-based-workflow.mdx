@@ -1,0 +1,48 @@
+---
+title: 基于步骤的 Workflow
+description: 命名步骤以获得更好的日志记录和 AgentOS 聊天页面支持
+---
+
+**你可以为步骤命名**，在 AgentOS 聊天页面上获得更好的日志记录和步骤跟踪。该名称也是该步骤输出在 `StepInput.previous_step_outputs` 中的键。
+
+## 示例
+
+```python
+from agno.workflow import Step, StepInput, StepOutput, Workflow
+
+
+def research(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Research for {step_input.input}")
+
+
+def analyze(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Analysis:\n{step_input.previous_step_content}")
+
+
+def write(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Draft:\n{step_input.previous_step_content}")
+
+workflow = Workflow(
+    name="Content Creation Pipeline",
+    steps=[
+        Step(name="Research Phase", executor=research),
+        Step(name="Analysis Phase", executor=analyze),
+        Step(name="Writing Phase", executor=write),
+    ],
+)
+
+workflow.print_response(
+    "AI trends in 2026",
+    markdown=True,
+)
+```
+
+## 开发者资源
+
+- [步骤序列](/workflows/usage/sequence-of-steps)
+- [带自定义函数的步骤](/workflows/usage/step-with-function)
+
+## 参考
+
+完整的 API 文档参见 [Step 参考](/reference/workflows/step)。
+

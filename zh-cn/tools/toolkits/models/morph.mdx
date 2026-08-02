@@ -1,0 +1,61 @@
+---
+title: Morph
+description: MorphTools 使用 Morph 的 Fast Apply API 提供高级代码编辑能力，用于智能代码修改。
+---
+
+## 前提条件
+
+以下示例需要 `openai` 库：
+
+```shell
+uv pip install -U openai
+```
+
+设置 `MORPH_API_KEY` 环境变量：
+
+```shell
+export MORPH_API_KEY="your-morph-api-key"
+```
+
+## 示例
+
+以下 Agent 可以使用 Morph 执行智能代码编辑：
+
+```python
+from agno.agent import Agent
+from agno.tools.models.morph import MorphTools
+
+agent = Agent(
+    instructions=[
+        "You are a code editing assistant using Morph's advanced AI capabilities",
+        "Help users modify, improve, and refactor their code intelligently",
+        "Apply code changes efficiently while maintaining code quality",
+        "Provide explanations for the modifications made",
+    ],
+    tools=[MorphTools()],
+)
+
+agent.print_response("Refactor this Python function to be more efficient and add type hints", stream=True)
+```
+
+## 工具包参数
+
+| 参数          | 类型                | 默认值                      | 描述                                                    |
+| ------------------ | ------------------- | ---------------------------- | -------------------------------------------------------------- |
+| `api_key`          | `Optional[str]`     | `None`                       | Morph API 密钥。如果未设置则使用 MORPH_API_KEY。                |
+| `base_url`         | `str`               | `"https://api.morphllm.com/v1"` | Morph API 基础 URL。                                        |
+| `model`            | `str`               | `"morph-v3-large"`           | 用于代码编辑的 Morph 模型。                         |
+| `instructions`     | `Optional[str]`     | `None`                       | 代码编辑行为的自定义指令。               |
+| `add_instructions` | `bool`              | `True`                       | 是否向 Agent 添加指令。                    |
+
+## 工具包函数
+
+| 函数      | 描述                                                      |
+| ------------- | ---------------------------------------------------------------- |
+| `edit_file`  | 使用 Morph 的 Fast Apply API 应用智能代码修改。 |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/models/morph.py)
+- [Morph API 文档](https://docs.morphllm.com/)
+- [Fast Apply API 参考](https://api.morphllm.com/docs)

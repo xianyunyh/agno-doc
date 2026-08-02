@@ -1,0 +1,46 @@
+---
+title: Agent with Tools
+description: Give a Cerebras agent web search tools.
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.cerebras import Cerebras
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Cerebras(id="gpt-oss-120b"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+agent.print_response("Whats happening in France?")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export CEREBRAS_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U cerebras-cloud-sdk ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

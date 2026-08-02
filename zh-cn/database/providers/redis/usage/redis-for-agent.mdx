@@ -1,0 +1,66 @@
+---
+title: 用于 Agent 的 Redis
+sidebarTitle: Agent
+description: 使用 RedisDb 在 Redis 中存储 Agent 会话和运行历史。
+---
+
+`RedisDb` 在 Redis 中存储 Agent 的会话和运行历史。
+
+## 用法
+
+安装依赖：
+
+```shell
+uv pip install agno redis openai ddgs
+```
+
+导出你的 OpenAI API 密钥：
+
+<CodeGroup>
+```bash Mac/Linux
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+```powershell Windows
+$Env:OPENAI_API_KEY="your_openai_api_key_here"
+```
+</CodeGroup>
+
+### 运行 Redis
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `6379` 上启动 Redis：
+
+```bash
+docker run -d \
+  --name my-redis \
+  -p 6379:6379 \
+  redis
+```
+
+```python redis_for_agent.py
+from agno.agent import Agent
+from agno.db.base import SessionType
+from agno.db.redis import RedisDb
+from agno.tools.websearch import WebSearchTools
+
+db = RedisDb(db_url="redis://localhost:6379")
+
+agent = Agent(
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+)
+
+agent.print_response("How many people live in Canada?")
+agent.print_response("What is their national anthem called?")
+
+all_sessions = db.get_sessions(session_type=SessionType.AGENT)
+print(f"Stored sessions: {len(all_sessions)}")
+
+if all_sessions:
+    print(all_sessions[0])
+```
+
+## 参数
+
+<Snippet file="db-redis-params.mdx" />

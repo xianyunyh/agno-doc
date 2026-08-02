@@ -1,0 +1,46 @@
+---
+title: Composio
+description: "ComposioTools 通过 Composio 将 Agent 连接到 GitHub、Gmail、Salesforce 和 1000 多个其他操作。"
+---
+
+[**ComposioTools**](https://pypi.org/project/composio-agno/) 让 Agent 能够使用 Gmail、Salesforce、Github 等工具。
+
+## 前提条件
+
+以下示例需要 `composio-agno` 和 `openai` 库。
+
+```shell
+uv pip install composio-agno openai
+composio add github # Login into Github
+```
+
+## 示例
+
+以下 Agent 将使用 Composio Toolkit 的 Github Tool 为仓库加星标。
+
+```python cookbook/91_tools/composio_tools.py
+from agno.agent import Agent
+from composio_agno import Action, ComposioToolSet
+
+toolset = ComposioToolSet()
+composio_tools = toolset.get_tools(
+    actions=[Action.GITHUB_STAR_A_REPOSITORY_FOR_THE_AUTHENTICATED_USER]
+)
+
+agent = Agent(tools=composio_tools)
+agent.print_response("Can you star agno-agi/agno repo?")
+```
+
+## 工具包参数
+
+调用 GitHub 加星标仓库操作时使用以下参数：
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `owner` | `str` | - | 要加星标的仓库所有者。 |
+| `repo` | `str` | - | 要加星标的仓库名称。 |
+
+## 工具包函数
+
+Composio Toolkit 提供 1000 多个函数来连接不同的软件工具。
+打开此[链接](https://docs.composio.dev/toolkits)查看完整函数列表。

@@ -1,0 +1,79 @@
+---
+title: MLX Transcribe
+description: MLXTranscribeTools 使用 Apple 的 MLX Whisper 模型转录音频文件，针对 Apple Silicon 优化。
+---
+
+**MLX Transcribe** 是使用 MLX Whisper 转录音频文件的工具。
+
+## 前提条件
+
+1. **安装 ffmpeg**
+
+   - macOS：`brew install ffmpeg`
+   - Ubuntu：`sudo apt-get install ffmpeg`
+   - Windows：从 https://ffmpeg.org/download.html 下载
+
+2. **安装 mlx-whisper 和 openai 库**
+
+   ```shell
+   uv pip install mlx-whisper openai
+   ```
+
+3. **准备音频文件**
+
+   - 创建 'storage/audio' 目录
+   - 将你的音频文件放入此目录
+   - 支持的格式：mp3、mp4、wav 等
+
+4. **下载示例音频**（可选）
+   - 访问 [audio-samples](https://audio-samples.github.io/)（作为示例）并将音频文件保存到 `storage/audio` 目录。
+
+## 示例
+
+以下 Agent 将使用 MLX Transcribe 转录音频文件。
+
+```python cookbook/91_tools/mlx_transcribe_tools.py
+
+from pathlib import Path
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.mlx_transcribe import MLXTranscribeTools
+
+# Get audio files from storage/audio directory
+agno_root_dir = Path(__file__).parent.parent.parent.resolve()
+audio_storage_dir = agno_root_dir.joinpath("storage/audio")
+if not audio_storage_dir.exists():
+    audio_storage_dir.mkdir(exist_ok=True, parents=True)
+
+agent = Agent(
+    name="Transcription Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[MLXTranscribeTools(base_dir=audio_storage_dir)],
+    instructions=[
+        "To transcribe an audio file, use the `transcribe` tool with the name of the audio file as the argument.",
+        "You can find all available audio files using the `read_files` tool.",
+    ],
+    markdown=True,
+)
+
+agent.print_response("Summarize the reid hoffman ted talk, split into sections", stream=True)
+```
+
+## 工具包参数
+
+| 参数                         | 类型                           | 默认值                                  | 描述                                 |
+| --------------------------------- | ------------------------------ | ---------------------------------------- | ------------------------------------------- |
+| `base_dir`                        | `Path`                         | `Path("storage/audio")`                 | 音频文件的基础目录。 |
+| `transcription_model`             | `str`                          | `"mlx-community/whisper-large-v3-turbo"` | 要使用的 Whisper 模型。 |
+| `enable_transcribe_audio`         | `bool`                         | `True`                                  | 启用音频转录功能。 |
+| `all`                             | `bool`                         | `False`                                 | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `transcribe_audio` | 使用 MLX Whisper 转录音频文件。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/mlx_transcribe.py)

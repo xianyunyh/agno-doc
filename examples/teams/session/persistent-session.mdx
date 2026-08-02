@@ -1,0 +1,92 @@
+---
+title: "Persistent Session"
+description: "Demonstrates persistent team sessions with optional history injection."
+source: cookbook/03_teams/07_session/persistent_session.py
+---
+
+```python persistent_session.py
+"""
+Persistent Session
+==================
+
+Demonstrates persistent team sessions with optional history injection.
+"""
+
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+db = PostgresDb(db_url=db_url, session_table="sessions")
+
+# ---------------------------------------------------------------------------
+# Create Members
+# ---------------------------------------------------------------------------
+agent = Agent(model=OpenAIResponses(id="gpt-5-mini"))
+
+# ---------------------------------------------------------------------------
+# Create Team
+# ---------------------------------------------------------------------------
+basic_team = Team(
+    model=OpenAIResponses(id="gpt-5-mini"),
+    members=[agent],
+    db=db,
+)
+
+history_team = Team(
+    model=OpenAIResponses(id="gpt-5-mini"),
+    members=[agent],
+    db=db,
+    add_history_to_context=True,
+    num_history_runs=3,
+)
+
+# ---------------------------------------------------------------------------
+# Run Team
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    basic_team.print_response("Tell me a new interesting fact about space")
+
+    history_team.print_response("Tell me a new interesting fact about space")
+    history_team.print_response("Tell me a new interesting fact about oceans")
+    history_team.print_response("What have we been talking about?")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "psycopg[binary]" openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the example">
+    Save the code above as `persistent_session.py`, then run:
+    ```bash
+    python persistent_session.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/03_teams/07_session/persistent_session.py](https://github.com/agno-agi/agno/blob/main/cookbook/03_teams/07_session/persistent_session.py)

@@ -1,0 +1,78 @@
+---
+title: "Weave Integration"
+description: "Wrap an Agno agent run in a @weave.op() decorator to log calls to a Weave project."
+source: cookbook/observability/weave_op.py
+---
+
+Demonstrates logging Agno model calls with Weave.
+
+```python weave_op.py
+"""
+Weave Integration
+=================
+
+Demonstrates logging Agno model calls with Weave.
+"""
+
+import weave
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+weave.init("agno")
+
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+agent = Agent(model=OpenAIChat(id="gpt-4o"), markdown=True, debug_mode=True)
+
+
+@weave.op()
+def run(content: str):
+    return agent.run(content)
+
+
+# ---------------------------------------------------------------------------
+# Run Example
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    run("Share a 2 sentence horror story")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai weave
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    export WANDB_API_KEY="your_wandb_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    $Env:WANDB_API_KEY="your_wandb_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `weave_op.py`, then run:
+    ```bash
+    python weave_op.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/observability/weave_op.py](https://github.com/agno-agi/agno/blob/main/cookbook/observability/weave_op.py)

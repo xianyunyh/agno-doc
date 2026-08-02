@@ -1,0 +1,128 @@
+---
+title: 数据库
+sidebarTitle: 概述
+description: "持久化会话，并将 Agno 功能连接到基于数据库的存储。"
+keywords: [database, storage, sessions]
+---
+
+在 Agent、团队或 Workflow 上设置 `db` 以持久化其会话和运行。数据库实现还可以支持记忆、学到的知识、评估、知识内容、追踪和调度。支持的表因提供商而异。
+
+- **聊天历史。** 在上下文中包含先前的消息以支持多轮对话。
+- **会话持久化。** 跨请求存储会话信息和对话历史。
+- **状态管理。** 跨运行存储会话状态。
+- **上下文控制。** 存储会话摘要以及用于构建模型上下文的运行。
+- **记忆和知识。** 存储用户记忆、学到的知识和知识内容元数据。
+- **追踪和评估。** 存储用于调试、监控和构建评估数据集的详细追踪。
+- **数据访问。** 查询你配置的数据库中的记录，并用于构建评估数据集或审查运行质量。
+
+## 快速开始
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    db=SqliteDb(db_file="agent.db"),
+    add_history_to_context=True,
+    num_history_runs=3,
+)
+
+# First message
+agent.print_response("I'm working on a Python API project", session_id="dev_session")
+
+# Later, the agent remembers the context
+agent.print_response("What testing framework should I use?", session_id="dev_session")
+```
+
+Agent 现在持久化会话，并在每个请求中包含最近 3 次运行。
+
+<img
+  className="block dark:hidden"
+  src="/images/storage-overview-light.png"
+  alt="Database storage overview"
+  style={{ maxWidth: '100%', transform: 'scale(1.1)' }}
+/>
+
+<img
+  className="hidden dark:block"
+  src="/images/storage-overview-dark.png"
+  alt="Database storage overview"
+  style={{ maxWidth: '100%', transform: 'scale(1.1)' }}
+/>
+
+## 指南
+
+<CardGroup cols={2}>
+  <Card
+    title="聊天历史"
+    icon="clock-rotate-left"
+    iconType="duotone"
+    href="/database/chat-history"
+  >
+    在上下文中包含先前的消息以支持多轮对话。
+  </Card>
+  <Card
+    title="会话存储"
+    icon="database"
+    iconType="duotone"
+    href="/database/session-storage"
+  >
+    从你的数据库存储和检索会话数据。
+  </Card>
+  <Card
+    title="会话摘要"
+    icon="compress"
+    iconType="duotone"
+    href="/sessions/session-summaries"
+  >
+    压缩长对话以管理 token 成本。
+  </Card>
+  <Card
+    title="存储控制"
+    icon="sliders"
+    iconType="duotone"
+    href="/sessions/persisting-sessions/storage-control"
+  >
+    选择持久化到数据库的内容。
+  </Card>
+</CardGroup>
+
+## 适用于团队和 Workflow
+
+Agent、团队和 Workflow 都接受 `db` 参数：
+```python
+from agno.team import Team
+from agno.workflow import Workflow
+from agno.db.postgres import PostgresDb
+
+db = PostgresDb(db_url="postgresql+psycopg://user:pass@localhost:5432/mydb")
+
+team = Team(db=db)
+workflow = Workflow(db=db)
+```
+
+## 支持的数据库
+
+本地开发使用 SQLite，或为部署的应用选择网络提供商。参见 [database 索引](/database/providers/overview)。
+
+## 异步支持
+
+对于异步应用，使用异步数据库类：
+
+```python
+from agno.agent import Agent
+from agno.db.postgres import AsyncPostgresDb
+
+agent = Agent(
+    db=AsyncPostgresDb(db_url="postgresql+psycopg_async://..."),
+)
+```
+
+## 故障排除
+
+<Accordion title="MissingGreenlet 异常">
+你在同步引擎上使用了异步数据库类。请从 `sqlalchemy.ext.asyncio` 使用 `create_async_engine`。
+</Accordion>
+
+<Accordion title="AsyncContextNotStarted 异常">
+你在异步引擎上使用了同步数据库类。请从 `sqlalchemy` 使用 `create_engine`。
+</Accordion>

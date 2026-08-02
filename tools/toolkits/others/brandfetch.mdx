@@ -1,0 +1,62 @@
+---
+title: Brandfetch
+description: BrandfetchTools provides access to brand data and logo information through the Brandfetch API.
+---
+
+## Prerequisites
+
+The following example requires the `openai` library and a Brandfetch API key.
+
+```shell
+uv pip install openai
+```
+
+```shell
+export BRANDFETCH_API_KEY="your_api_key"
+```
+
+## Example
+
+The following agent can search for brand information and retrieve brand data:
+
+```python
+from agno.agent import Agent
+from agno.tools.brandfetch import BrandfetchTools
+
+agent = Agent(
+    instructions=[
+        "You are a brand research assistant that helps find brand information",
+        "Use Brandfetch to retrieve logos, colors, and other brand assets",
+        "Provide comprehensive brand information when requested",
+    ],
+    tools=[BrandfetchTools()],
+)
+
+agent.print_response("Find brand information for Apple Inc.", stream=True)
+```
+
+## Toolkit Params
+
+| Parameter                     | Type                | Default                      | Description                                                    |
+| ----------------------------- | ------------------- | ---------------------------- | -------------------------------------------------------------- |
+| `api_key`                     | `Optional[str]`     | `None`                       | Brandfetch API key. Uses BRANDFETCH_API_KEY if not set.      |
+| `client_id`                   | `Optional[str]`     | `None`                       | Brandfetch Client ID for search. Uses BRANDFETCH_CLIENT_ID.  |
+| `base_url`                    | `str`               | `"https://api.brandfetch.io/v2"` | Brandfetch API base URL.                                  |
+| `timeout`                     | `Optional[float]`   | `20.0`                       | Request timeout in seconds.                                  |
+| `enable_search_by_identifier` | `bool`              | `True`                       | Enable searching brands by domain/identifier.                |
+| `enable_search_by_brand`      | `bool`              | `False`                      | Enable searching brands by name.                             |
+| `all`                         | `bool`              | `False`                      | Enable all tools.                                            |
+
+## Toolkit Functions
+
+| Function                  | Description                                                      |
+| ------------------------- | ---------------------------------------------------------------- |
+| `search_by_identifier`    | Search for brand data by domain, brand ID, ISIN, or stock ticker. |
+| `search_by_brand`         | Search for brands by name (requires client_id).                 |
+
+Async versions of both functions run automatically when you call `agent.arun()` or `agent.aprint_response()`.
+
+## Developer Resources
+
+- [Tools Source](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/brandfetch.py)
+- [Brandfetch API Documentation](https://docs.brandfetch.com/)

@@ -1,0 +1,8 @@
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `chunk_title` | `Optional[Union[str, List[str]]]` | `None` | Title added at the top of each entry. A list rotates through entries |
+| `field_names` | `Optional[List[str]]` | `None` | Custom labels for CSV fields. Column headers are used when not provided |
+| `format_headers` | `bool` | `True` | Format column headers by replacing underscores with spaces and applying title case |
+| `skip_empty_fields` | `bool` | `True` | Skip fields with empty values in the output |
+
+`FieldLabeledCSVReader` also accepts the base [Reader](/reference/knowledge/reader/base) constructor parameters, except `chunk` and `chunking_strategy`. Chunking is disabled; each CSV row becomes one document.

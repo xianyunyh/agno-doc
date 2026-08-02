@@ -1,0 +1,43 @@
+---
+title: 网站工具
+description: "WebsiteTools 公开 read_url 函数读取网站内容，或者在传入 Knowledge 实例时公开 add_website_to_knowledge 函数。"
+---
+
+**WebsiteTools** 让 Agent 能够读取网站内容，或者在提供知识库时将内容添加到知识库。
+
+## 前提条件
+
+以下示例需要 `beautifulsoup4` 库。
+
+```shell
+uv pip install -U beautifulsoup4 openai
+```
+
+## 示例
+
+以下 Agent 将读取网站内容。
+
+```python cookbook/91_tools/website_tools.py
+from agno.agent import Agent
+from agno.tools.website import WebsiteTools
+
+agent = Agent(tools=[WebsiteTools()])
+agent.print_response("Search web page: 'https://docs.agno.com/introduction'", markdown=True)
+```
+
+## 工具包参数
+
+| 参数        | 类型                   | 默认值 | 描述                                                                                                            |
+| ---------------- | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `knowledge`      | `Optional[Knowledge]` | `None`  | 要将网站内容添加到的知识库。提供时，注册 `add_website_to_knowledge` 而不是 `read_url`。 |
+
+## 工具包函数
+
+| 函数                   | 描述                                                                                                                                                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read_url`                 | 读取 URL 的内容。 |
+| `add_website_to_knowledge` | 将网站内容添加到知识库。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/website.py)

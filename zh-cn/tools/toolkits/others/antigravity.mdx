@@ -1,0 +1,98 @@
+---
+title: Antigravity
+description: 从任何 Agno Agent 将子任务委派给 Google 的 Managed Agents（Gemini API）沙箱。
+---
+
+**Antigravity** 包装了 [Gemini API 中的 Managed Agents](https://ai.google.dev/gemini-api/docs/managed-agents-quickstart)。`AntigravityTools`
+让常规 Agno Agent 将子任务委派给 Google 管理的沙箱 Agent，该 Agent 可以运行代码、搜索网页
+并读写文件。沙箱按需配置，并在同一会话内的调用之间复用。
+
+当你希望 Agno Agent（使用自己的模型）将 Antigravity 作为**一个工具**调用时使用此工具包。要
+将 Antigravity 本身作为 AgentOS Agent 提供服务，请改用 [`AntigravityAgent`](/agent-os/multi-framework/antigravity)。
+
+## 前提条件
+
+```shell
+uv pip install google-genai pyyaml
+export GEMINI_API_KEY=your_api_key
+```
+
+只有使用 `agent_directory` 时才需要 `pyyaml`。
+
+## 示例
+
+```python cookbook/91_tools/antigravity/antigravity_tools.py
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.antigravity import AntigravityTools
+
+agent = Agent(
+    name="Research Assistant",
+    model=Gemini(id="gemini-2.5-pro"),
+    tools=[AntigravityTools()],
+    markdown=True,
+    instructions=[
+        "When a task benefits from a sandboxed Linux environment with web search "
+        "and code execution, delegate it via run_antigravity_task.",
+        "Otherwise answer directly.",
+    ],
+)
+
+agent.print_response(
+    "Use the sandbox to find the latest stable Python release and summarize what changed."
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `api_key` | `str` | `None` | Gemini API 密钥。回退到 `GEMINI_API_KEY`。 |
+| `base_url` | `str` | Gemini v1beta | API 基础 URL。 |
+| `agent` | `str` | `"antigravity-preview-05-2026"` | 基础 Agent 标识符，或要调用的自定义 Agent 名称。 |
+| `default_sources` | `List[Dict]` | `None` | 首次使用时用于初始化沙箱的 GCS / 仓库 / 内联来源。 |
+| `persistent` | `bool` | `True` | 每个会话复用同一个沙箱（缓存在 `agent.session_state` 中）。 |
+| `timeout` | `int` | `600` | 每个请求的超时时间（秒）。 |
+| `instructions` | `str` | `None` | 自定义工具包指令。 |
+| `add_instructions` | `bool` | `False` | 是否添加默认指令。 |
+| `agent_directory` | `str` | `None` | Agent 目录（`agent.yaml` + `AGENTS.md` + `workspace/` + `skills/`）的路径。解析它，将 `agent` 设置为 yaml `id`，初始化 `default_sources`，并注册 Agent。 |
+| `register` | `bool` | `True` | 当设置 `agent_directory` 时，在构造时将 Agent 定义 POST 到 `/agents`（幂等）。 |
+
+`agent_directory` 与显式的 `agent=` 或 `default_sources=` 冲突时会抛出错误。
+
+### 工具
+
+| 函数 | 描述 |
+|----------|-------------|
+| `run_antigravity_task` | 将任务委派给沙箱；复用每个会话的沙箱。 |
+| `run_custom_antigravity_agent` | 按名称调用指定的自定义 Agent。 |
+| `create_custom_antigravity_agent` | 注册自定义 Agent（`sources` 或 `base_env_id`）。 |
+| `update_custom_antigravity_agent` | 修补自定义 Agent 的指令/描述。 |
+| `get_custom_antigravity_agent` | 获取单个自定义 Agent 定义。 |
+| `list_antigravity_agents` | 列出所有自定义 Agent。 |
+| `list_antigravity_agent_versions` | 列出自定义 Agent 的版本。 |
+| `delete_antigravity_agent` | 删除自定义 Agent。 |
+| `download_antigravity_environment_snapshot` | 将沙箱文件系统下载为 tar 文件（`environment_id="current"` 从会话状态解析）。 |
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 概念
+
+### 会话持久化
+
+`run_antigravity_task` 将沙箱的 `environment_id` 缓存在调用 Agent 的 `session_state` 中，因此
+同一会话内的重复调用会复用沙箱（文件和安装的包会持久化）。`AntigravityTools` 始终
+以非流式方式调用 API。
+
+### 自定义 Agent（Agents API）
+
+该工具包公开完整的 `/agents` CRUD 表面。注册一次命名 Agent，然后使用
+`run_custom_antigravity_agent` 按名称调用它。每个命名 Agent 都有自己的每会话沙箱。
+
+### Agent 目录
+
+传递 `agent_directory` 将本地文件夹（`agent.yaml` + `AGENTS.md` + `workspace/` + `skills/`）接入工具包。构造时它解析该文件夹、向 API 注册 Agent，并将后续 `run_antigravity_task` 调用路由到该命名 Agent。
+
+```python
+AntigravityTools(agent_directory="./my-agent")
+```

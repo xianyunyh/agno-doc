@@ -1,0 +1,68 @@
+---
+title: Fireworks
+sidebarTitle: Overview
+description: Use Fireworks AI models with Agno agents.
+---
+
+Fireworks provides hosted, OpenAI-compatible endpoints for open large language models.
+
+## Authentication
+
+Create a [Fireworks API key](https://fireworks.ai/account/api-keys), then set the `FIREWORKS_API_KEY` environment variable.
+
+<CodeGroup>
+
+```bash Mac
+export FIREWORKS_API_KEY=***
+```
+
+```bash Windows
+setx FIREWORKS_API_KEY ***
+```
+
+</CodeGroup>
+
+## Prompt caching
+
+Prompt caching happens automatically when you use the `Fireworks` model. Read more about how Fireworks handles caching in [their docs](https://docs.fireworks.ai/guides/prompt-caching#using-prompt-caching).
+
+## Example
+
+Install the `openai` package:
+
+```shell
+uv pip install -U openai agno
+```
+
+Use `Fireworks` with your `Agent`:
+
+<CodeGroup>
+
+```python agent.py
+from agno.agent import Agent
+from agno.models.fireworks import Fireworks
+
+agent = Agent(
+    model=Fireworks(id="accounts/fireworks/models/gpt-oss-120b"),
+    markdown=True
+)
+
+# Print the response in the terminal
+agent.print_response("Share a 2 sentence horror story.")
+```
+
+</CodeGroup>
+
+<Note>See [Fireworks usage examples](/models/providers/gateways/fireworks/usage/basic).</Note>
+
+## Parameters
+
+| Parameter    | Type               | Default                                                    | Description                                                           |
+| ------------ | ------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| `id`         | `str`              | `"accounts/fireworks/models/gpt-oss-120b"`               | The ID of the Fireworks model to use                                 |
+| `name`       | `str`              | `"Fireworks"`                                              | The name of the model                                                 |
+| `provider`   | `str`              | `"Fireworks"`                                              | The provider of the model                                             |
+| `api_key`    | `Optional[str]`    | `None`                                                     | The API key for Fireworks (defaults to FIREWORKS_API_KEY env var)    |
+| `base_url`   | `str`              | `"https://api.fireworks.ai/inference/v1"`                 | The base URL for the Fireworks API                                    |
+
+`Fireworks` extends the OpenAI-compatible interface and supports most parameters from the [OpenAI model](/models/providers/native/openai/completion/overview).

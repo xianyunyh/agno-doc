@@ -1,0 +1,79 @@
+---
+title: "Serpapi Tools"
+description: "Run Google and YouTube searches through SerpAPI with per-function enable flags."
+source: cookbook/91_tools/serpapi_tools.py
+---
+
+```python serpapi_tools.py
+"""
+Serpapi Tools
+=============================
+
+Demonstrates serpapi tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.serpapi import SerpApiTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+# Example 1: Enable specific SerpAPI functions
+agent = Agent(
+    tools=[SerpApiTools(enable_search_google=True, enable_search_youtube=False)]
+)
+
+# Example 2: Enable all SerpAPI functions
+agent_all = Agent(tools=[SerpApiTools(all=True)])
+
+# Example 3: Enable only YouTube search
+youtube_agent = Agent(
+    tools=[SerpApiTools(enable_search_google=False, enable_search_youtube=True)]
+)
+
+# Test the agents
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response("What's happening in the USA?", markdown=True)
+    youtube_agent.print_response("Search YouTube for 'python tutorial'", markdown=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-search-results openai
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    export SERP_API_KEY="your_serp_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    $Env:SERP_API_KEY="your_serp_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `serpapi_tools.py`, then run:
+    ```bash
+    python serpapi_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/serpapi_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/serpapi_tools.py)

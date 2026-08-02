@@ -1,0 +1,151 @@
+---
+title: 共享成员交互
+sidebarTitle: 共享成员交互
+description: 使用 share_member_interactions 让团队成员在同一运行期间看到彼此的交互。
+---
+
+通过设置 `share_member_interactions=True`，与其他成员共享当前运行中的成员交互。
+
+这让成员可以看到其他成员在同一运行期间做了什么，从而实现更好的协调并避免重复工作。
+
+## 工作原理
+
+当 `share_member_interactions=True` 时，交互详情会附加到发送给成员的任务中：
+
+```
+<member_interaction_context>
+See below interactions with other team members.
+Member: User Profile Agent
+Task: Get the user's profile information
+Response: {"name": "John Doe", "email": "john.doe@example.com", ...}
+
+Member: Technical Support Agent
+Task: Answer technical support questions
+Response: Here's how to change your billing address...
+
+</member_interaction_context>
+```
+
+这让 Billing Agent 可以看到 User Profile Agent 已经检索了用户信息，避免重复的工具调用。
+
+## 何时使用
+
+在以下情况使用 `share_member_interactions=True`：
+- 多个成员可能需要相同的信息
+- 你想避免重复的 API 调用或工具执行
+- 成员需要在单次运行期间协调他们的操作
+- 一个成员的工作在同一个请求中建立在另一个成员的工作之上
+
+
+## 代码
+
+```python share_member_interactions.py
+from uuid import uuid4
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team.team import Team
+
+
+def get_user_profile() -> dict:
+    """Get the user profile."""
+    return {
+        "name": "John Doe",
+        "email": "john.doe@example.com",
+        "phone": "1234567890",
+        "billing_address": "123 Main St, Anytown, USA",
+        "login_type": "email",
+        "mfa_enabled": True,
+    }
+
+
+user_profile_agent = Agent(
+    name="User Profile Agent",
+    role="You are a user profile agent that can retrieve information about the user and the user's account.",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[get_user_profile],
+)
+
+technical_support_agent = Agent(
+    name="Technical Support Agent",
+    role="You are a technical support agent that can answer questions about the technical support.",
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+billing_agent = Agent(
+    name="Billing Agent",
+    role="You are a billing agent that can answer questions about the billing.",
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+
+support_team = Team(
+    name="Technical Support Team",
+    model=OpenAIResponses(id="gpt-5-mini"),
+    members=[user_profile_agent, technical_support_agent, billing_agent],
+    instructions=[
+        "You are a technical support team for a Facebook account that can answer questions about the technical support and billing for Facebook.",
+        "Get the user's profile information first if the question is about the user's profile or account.",
+    ],
+    db=SqliteDb(
+        db_file="tmp/technical_support_team.db"
+    ),  # Add a database to store the conversation history.
+    share_member_interactions=True,  # Send member interactions DURING the current run to the other members.
+    show_members_responses=True,
+)
+
+
+session_id = f"conversation_{uuid4()}"
+
+## Ask question about technical support
+support_team.print_response(
+    "What is my billing address and how do I change it?",
+    stream=True,
+    session_id=session_id,
+)
+
+support_team.print_response(
+    "Do I have multi-factor enabled? How do I disable it?",
+    stream=True,
+    session_id=session_id,
+)
+```
+
+## 用法
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    使用上面的代码创建 `share_member_interactions.py`。
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python share_member_interactions.py
+    ```
+  </Step>
+
+</Steps>

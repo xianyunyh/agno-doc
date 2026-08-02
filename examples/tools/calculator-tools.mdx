@@ -1,0 +1,81 @@
+---
+title: "Calculator Tools"
+description: "Solve step-by-step arithmetic with CalculatorTools, filtering functions via include and exclude lists."
+source: cookbook/91_tools/calculator_tools.py
+---
+
+```python calculator_tools.py
+"""
+Calculator Tools
+=============================
+
+Demonstrates calculator tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.calculator import CalculatorTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+# Example 1: Include specific calculator functions for basic operations
+basic_calc_agent = Agent(
+    tools=[CalculatorTools(include_tools=["add", "subtract", "multiply", "divide"])],
+    markdown=True,
+)
+
+# Example 2: Exclude advanced functions for simple use cases
+simple_calc_agent = Agent(
+    tools=[CalculatorTools(exclude_tools=["factorial", "is_prime", "exponentiate"])],
+    markdown=True,
+)
+
+# Example 3: Full calculator functionality (default)
+agent = Agent(
+    tools=[CalculatorTools()],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    simple_calc_agent.print_response(
+        "What is 10*5 then to the power of 2, do it step by step"
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `calculator_tools.py`, then run:
+    ```bash
+    python calculator_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/calculator_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/calculator_tools.py)

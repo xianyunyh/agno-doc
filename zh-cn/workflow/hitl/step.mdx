@@ -1,0 +1,347 @@
+---
+title: 步骤级 HITL
+sidebarTitle: Step
+description: 暂停单个步骤以进行确认、用户输入或输出审查。
+keywords: [workflow, step, HITL, confirmation, user input, output review, pause, human review]
+---
+
+步骤支持三种 HITL 模式：确认（执行前批准/拒绝）、用户输入（执行前收集参数）和[输出审查](/workflows/hitl/output-review)（执行后审查/编辑/拒绝）。
+
+所有 HITL 设置都通过 [`HumanReview`](/workflows/hitl/human-review) 配置。
+
+## 确认
+
+在执行步骤前暂停。用户确认继续，或拒绝以跳过/取消。
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="data_pipeline",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(name="fetch_data", agent=fetch_agent),
+        Step(
+            name="process_data",
+            agent=process_agent,
+            human_review=HumanReview(
+                requires_confirmation=True,
+                confirmation_message="Process sensitive data?",
+                on_reject=OnReject.skip,
+            ),
+        ),
+        Step(name="save_results", agent=save_agent),
+    ],
+)
+
+run_output = workflow.run("Process user data")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_confirmation:
+        print(f"Step: {req.step_name}")
+        print(f"Message: {req.confirmation_message}")
+        
+        if input("Confirm? (y/n): ").lower() == "y":
+            req.confirm()
+        else:
+            req.reject()
+    
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+### 参数
+
+| 字段 | 类型 | 描述 |
+|-------|------|-------------|
+| `requires_confirmation` | `bool` | 执行前暂停等待用户确认 |
+| `confirmation_message` | `str` | 向用户显示的消息 |
+| `on_reject` | `OnReject` | 拒绝时的操作：`skip`（默认）、`cancel` |
+
+### OnReject 选项
+
+| 值 | 行为 |
+|-------|----------|
+| `OnReject.skip` | 跳过此步骤并继续下一步（默认） |
+| `OnReject.cancel` | 取消整个 Workflow |
+| `OnReject.retry` | 重新执行步骤。与[输出审查](/workflows/hitl/output-review#reject-with-retry)一起使用 |
+
+## 用户输入
+
+在步骤执行前从用户收集参数。输入值通过 `step_input.additional_data["user_input"]` 传递给步骤。
+
+```python
+from agno.workflow import Workflow
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview, StepInput, StepOutput, UserInputField
+from agno.db.sqlite import SqliteDb
+
+def process_with_params(step_input: StepInput) -> StepOutput:
+    user_input = step_input.additional_data.get("user_input", {})
+    threshold = user_input.get("threshold", 0.5)
+    mode = user_input.get("mode", "fast")
+    
+    return StepOutput(content=f"Processed with threshold={threshold}, mode={mode}")
+
+workflow = Workflow(
+    name="configurable_pipeline",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(name="analyze", agent=analyze_agent),
+        Step(
+            name="process",
+            executor=process_with_params,
+            human_review=HumanReview(
+                requires_user_input=True,
+                user_input_message="Configure processing:",
+                user_input_schema=[
+                    UserInputField(
+                        name="threshold",
+                        field_type="float",
+                        description="Processing threshold (0.0-1.0)",
+                        required=True,
+                    ),
+                    UserInputField(
+                        name="mode",
+                        field_type="str",
+                        description="Mode: 'fast' or 'accurate'",
+                        required=True,
+                    ),
+                    UserInputField(
+                        name="batch_size",
+                        field_type="int",
+                        description="Records per batch",
+                        required=False,
+                    ),
+                ],
+            ),
+        ),
+        Step(name="report", agent=report_agent),
+    ],
+)
+
+run_output = workflow.run("Process Q4 data")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_user_input:
+        print(f"Step: {req.step_name}")
+        print(f"Message: {req.user_input_message}")
+        
+        values = {}
+        for field in req.user_input_schema:
+            marker = "*" if field.required else ""
+            prompt = f"{field.name}{marker} ({field.field_type}): "
+            value = input(prompt)
+            
+            if value:
+                if field.field_type == "int":
+                    values[field.name] = int(value)
+                elif field.field_type == "float":
+                    values[field.name] = float(value)
+                elif field.field_type == "bool":
+                    values[field.name] = value.lower() in ("true", "yes", "1")
+                else:
+                    values[field.name] = value
+        
+        req.set_user_input(**values)
+    
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+### 参数
+
+| 字段 | 类型 | 描述 |
+|-------|------|-------------|
+| `requires_user_input` | `bool` | 执行前暂停收集用户输入 |
+| `user_input_message` | `str` | 向用户显示的消息 |
+| `user_input_schema` | `List[UserInputField]` | 定义预期输入字段的模式 |
+
+### UserInputField
+
+| 字段 | 类型 | 描述 |
+|-------|------|-------------|
+| `name` | `str` | 字段名（用户输入字典中的键） |
+| `field_type` | `str` | 类型：`str`、`int`、`float`、`bool`、`list`、`dict` |
+| `description` | `str` | 向用户显示的描述 |
+| `required` | `bool` | 字段是否必填（默认：`True`） |
+| `allowed_values` | `List[Any]` | 可选的有效值列表 |
+
+### 访问用户输入
+
+用户输入可以通过步骤函数中的 `step_input.additional_data["user_input"]` 获取：
+
+```python
+def my_step(step_input: StepInput) -> StepOutput:
+    user_input = step_input.additional_data.get("user_input", {})
+    
+    threshold = user_input.get("threshold")
+    mode = user_input.get("mode")
+    
+    return StepOutput(content=f"Done with {threshold}, {mode}")
+```
+
+对于基于 Agent 的步骤，用户输入会自动追加到消息中。
+
+## 输出审查
+
+在步骤执行后暂停，让用户审查输出，然后 Workflow 继续。使用 `on_reject=OnReject.retry` 时，拒绝会重新执行步骤（最多 `max_retries` 次）。完整细节（包括编辑输出和带反馈拒绝）参见专门的[输出审查](/workflows/hitl/output-review)页面。
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="content_pipeline",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(name="research", agent=research_agent),
+        Step(
+            name="draft",
+            agent=draft_agent,
+            human_review=HumanReview(
+                requires_output_review=True,
+                output_review_message="Review the draft. Approve to continue or reject to regenerate.",
+                on_reject=OnReject.retry,
+                max_retries=3,
+            ),
+        ),
+        Step(name="publish", agent=publish_agent),
+    ],
+)
+
+run_output = workflow.run("Write a blog post about AI agents")
+
+while run_output.is_paused:
+    for req in run_output.steps_requiring_output_review:
+        print(f"Output: {req.step_output.content}")
+        print(f"Message: {req.output_review_message}")
+        
+        if input("Approve? (y/n): ").lower() == "y":
+            req.confirm()
+        else:
+            feedback = input("Feedback (optional): ").strip()
+            if feedback:
+                req.reject(feedback=feedback)
+            else:
+                req.reject()
+    
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+### 参数
+
+| 字段 | 类型 | 描述 |
+|-------|------|-------------|
+| `requires_output_review` | `bool` | 执行后暂停等待用户审查 |
+| `output_review_message` | `str` | 审查期间显示的消息 |
+| `on_reject` | `OnReject` | 拒绝时的操作。使用 `OnReject.retry` 重新执行 |
+| `max_retries` | `int` | 拒绝时的最大重新执行次数（默认：`3`） |
+
+### 超时
+
+为用户响应设置截止时间。截止时间过后，调用 `continue_run()` 或 `acontinue_run()`。继续过程会检查超时并应用 `on_timeout`。在两次继续调用之间，Workflow 保持暂停。完整细节参见专门的[超时](/workflows/hitl/timeout)页面。
+
+```python
+from agno.workflow import OnTimeout
+
+Step(
+    name="review_report",
+    agent=report_agent,
+    human_review=HumanReview(
+        requires_output_review=True,
+        output_review_message="Review the report.",
+        on_reject=OnReject.retry,
+        max_retries=2,
+        timeout=120,  # 2 minutes
+        on_timeout=OnTimeout.approve,
+    ),
+)
+```
+
+| `OnTimeout` 值 | 行为 |
+|-------------------|----------|
+| `OnTimeout.approve` | 继续过程中批准需求 |
+| `OnTimeout.skip` | 继续过程中跳过步骤 |
+| `OnTimeout.cancel` | 继续过程中取消 Workflow |
+
+## @pause 装饰器
+
+使用 `@pause` 装饰器直接在函数上配置 HITL：
+
+```python
+from agno.workflow.decorators import pause
+from agno.workflow.types import StepInput, StepOutput, UserInputField
+
+@pause(
+    requires_confirmation=True,
+    confirmation_message="Execute this step?",
+)
+def step_with_confirmation(step_input: StepInput) -> StepOutput:
+    return StepOutput(content="Executed after confirmation")
+
+@pause(
+    requires_user_input=True,
+    user_input_message="Enter parameters:",
+    user_input_schema=[
+        UserInputField(name="value", field_type="str", required=True),
+    ],
+)
+def step_with_input(step_input: StepInput) -> StepOutput:
+    value = step_input.additional_data["user_input"]["value"]
+    return StepOutput(content=f"Received: {value}")
+
+# Decorator config is auto-detected when used in a Step
+workflow = Workflow(
+    steps=[
+        Step(name="confirm_step", executor=step_with_confirmation),
+        Step(name="input_step", executor=step_with_input),
+    ]
+)
+```
+
+## 流式传输
+
+在流式 Workflow 中处理 HITL：
+
+```python
+from agno.run.workflow import StepPausedEvent
+
+for event in workflow.run("input", stream=True, stream_events=True):
+    if isinstance(event, StepPausedEvent):
+        print(f"Paused at: {event.step_name}")
+
+session = workflow.get_session()
+run_output = session.runs[-1]
+
+while run_output.is_paused:
+    for req in run_output.steps_requiring_confirmation:
+        req.confirm()
+    
+    for event in workflow.continue_run(run_output, stream=True, stream_events=True):
+        pass
+    
+    session = workflow.get_session()
+    run_output = session.runs[-1]
+```
+
+## 开发者资源
+
+- [HumanReview 配置](/workflows/hitl/human-review)
+- [输出审查](/workflows/hitl/output-review)
+- [超时](/workflows/hitl/timeout)
+- [Workflow HITL 概览](/workflows/hitl/overview)
+- [Step 参考](/reference/workflows/step)
+- [确认 Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/confirmation)
+- [用户输入 Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/user_input)
+- [输出审查 Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/output_review)
+

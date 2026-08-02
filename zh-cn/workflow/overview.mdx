@@ -1,0 +1,131 @@
+---
+title: 什么是 Workflow？
+description: "Workflow 通过定义的步骤编排 Agent、团队和函数，用于执行可重复的任务。"
+mode: wide
+---
+
+Workflow 通过定义的控制流编排 Agent、团队和函数。步骤可以顺序运行、并行运行、循环运行，或根据结果条件化运行。函数步骤可以通过 `StepInput` 访问所有先前的输出。Agent、团队和嵌套 Workflow 步骤接收最近的输出作为输入。
+
+<img
+  className="block dark:hidden"
+  src="/images/workflows-flow-light.png"
+  alt="Workflow 流程图"
+/>
+
+<img
+  className="hidden dark:block"
+  src="/images/workflows-flow.png"
+  alt="Workflow 流程图"
+/>
+
+## 你的第一个 Workflow
+
+这个 Workflow 接收一个主题，收集相关的 HackerNews 故事，并撰写一篇文章：
+
+```python
+from agno.agent import Agent
+from agno.workflow import Workflow
+from agno.tools.hackernews import HackerNewsTools
+
+researcher = Agent(
+    name="Researcher",
+    instructions="Find relevant information about the topic",
+    tools=[HackerNewsTools()]
+)
+
+writer = Agent(
+    name="Writer",
+    instructions="Write a clear, engaging article based on the research"
+)
+
+content_workflow = Workflow(
+    name="Content Creation",
+    steps=[researcher, writer]
+)
+
+content_workflow.print_response("Write an article about AI trends", stream=True)
+```
+
+这些 Agent 使用 Agno 默认的 OpenAI 模型。运行示例前先安装依赖并导出你的 API 密钥：
+
+<Steps>
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```powershell Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## 何时使用 Workflow
+
+| 需求 | 使用 |
+|-------------|-----|
+| 固定顺序、分支、循环或并行组 | Workflow |
+| 模型驱动成员之间的动态委派 | [Team](/teams/overview) |
+
+Workflow 的控制流是可重复的。Agent 和团队的输出在每次运行之间仍可能不同。需要持久化运行记录时，配置一个数据库。
+
+## 步骤执行器
+
+一个 `Step` 只包装一个执行器：
+
+| 执行器 | 描述 |
+|-----------|-------------|
+| **Agent** | 带有特定工具和指令的单个 AI 执行器 |
+| **Team** | 为复杂子任务协调的 Agent 组 |
+| **Function** | 用于专门逻辑的自定义 Python 函数 |
+| **Workflow** | 用于可组合、可复用的子管道的嵌套 Workflow |
+
+Workflow 的 `steps` 列表也接受 `Steps`、`Parallel`、`Loop`、`Condition` 和 `Router` 容器。直接传入 Agent、团队、函数和嵌套 Workflow 时，它们会被自动包装。
+
+## 控制 Workflow
+
+Workflow 支持条件逻辑、并行执行、循环和对话交互。参见 [Workflow 模式](/workflows/workflow-patterns/overview) 和下面的指南。
+
+## 指南
+
+<CardGroup cols={3}>
+  <Card
+    title="构建 Workflow"
+    icon="wrench"
+    iconType="duotone"
+    href="/workflows/building-workflows"
+  >
+    定义步骤、输入和输出。
+  </Card>
+  <Card
+    title="运行 Workflow"
+    icon="user-robot"
+    iconType="duotone"
+    href="/workflows/running-workflows"
+  >
+    执行 Workflow 并处理响应。
+  </Card>
+  <Card
+    title="对话式 Workflow"
+    icon="comments"
+    iconType="duotone"
+    href="/workflows/conversational-workflows"
+  >
+    在你的 Workflow 上启用聊天交互。
+  </Card>
+</CardGroup>
+
+## 开发者资源
+
+- [Workflow 模式](/workflows/workflow-patterns/overview)
+- [Workflow 示例](/examples/workflows/overview)
+- [Workflow 参考](/reference/workflows/workflow)
+

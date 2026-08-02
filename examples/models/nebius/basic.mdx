@@ -1,0 +1,79 @@
+---
+title: "Nebius Basic"
+description: "Prompt a Nebius agent synchronously, asynchronously, and with streaming."
+source: cookbook/90_models/nebius/basic.py
+---
+
+```python basic.py
+"""
+Nebius Basic
+============
+
+Cookbook example for `nebius/basic.py`.
+"""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Nebius(),
+    markdown=True,
+)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("write a two sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("write a two sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("write a two sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("write a two sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your Nebius API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export NEBIUS_API_KEY="your_nebius_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:NEBIUS_API_KEY="your_nebius_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/nebius/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/nebius/basic.py)

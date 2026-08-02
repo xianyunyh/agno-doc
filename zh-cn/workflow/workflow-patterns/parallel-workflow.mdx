@@ -1,0 +1,73 @@
+---
+title: 并行 Workflow
+description: 使用 Parallel 并发运行独立步骤，并把它们的组合输出传递给下一步。
+---
+
+**示例使用场景**：多源研究、并行分析、并发数据处理
+
+`Parallel` 块内的步骤并发运行。它们的输出按配置的步骤顺序聚合，并传递给 Workflow 中的下一步。
+
+<img
+  className="block dark:hidden"
+  src="/images/workflows-parallel-steps-light.png"
+  alt="Workflow 并行步骤示意图"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/workflows-parallel-steps.png"
+  alt="Workflow 并行步骤示意图"
+/>
+
+## 示例
+
+```python parallel_workflow.py
+from agno.workflow import Parallel, Step, StepInput, StepOutput, Workflow
+
+
+def research_hackernews(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"HackerNews notes for {step_input.input}")
+
+
+def research_web(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Web notes for {step_input.input}")
+
+
+def research_papers(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Paper notes for {step_input.input}")
+
+
+def synthesize(step_input: StepInput) -> StepOutput:
+    combined = step_input.previous_step_content or "No research returned"
+    return StepOutput(content=f"Synthesis:\n{combined}")
+
+workflow = Workflow(
+    name="Parallel Research Pipeline",
+    steps=[
+        Parallel(
+            Step(name="HackerNews Research", executor=research_hackernews),
+            Step(name="Web Research", executor=research_web),
+            Step(name="Academic Research", executor=research_papers),
+            name="Research Step",
+        ),
+        Step(name="Synthesis", executor=synthesize),
+    ],
+)
+
+workflow.print_response("Write about the latest AI developments", markdown=True)
+```
+
+## 在并行步骤中处理会话状态数据
+
+自定义 Python 函数可以接受 `run_context` 参数并更新 `run_context.session_state`。
+
+并行分支共享这个会话状态字典。协调对相同键的写入，或给每个分支分配独立的键，以避免竞争。
+
+## 开发者资源
+
+- [并行步骤 Workflow](/workflows/usage/parallel-steps-workflow)
+- [函数中的会话状态](/examples/workflows/advanced-concepts/session-state/state-in-function)
+
+## 参考
+
+完整的 API 文档参见 [并行步骤参考](/reference/workflows/parallel-steps)。
+

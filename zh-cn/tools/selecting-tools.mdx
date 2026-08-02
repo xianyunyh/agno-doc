@@ -1,0 +1,50 @@
+---
+title: 包含和排除工具
+sidebarTitle: 包含和排除工具
+description: 从 Toolkit 中包括和排除特定工具。
+mode: wide
+---
+
+你可以使用 `include_tools` 和 `exclude_tools` 参数指定要从 `Toolkit` 中包含或排除哪些工具。这对于限制 Agent 可用的工具数量非常有用。
+
+例如，以下是如何在 `GmailTools` 工具包中只包含 `get_latest_emails` 工具：
+
+```python
+agent = Agent(
+    tools=[GmailTools(include_tools=["get_latest_emails"])],
+)
+```
+
+类似地，以下是如何从 `GmailTools` 工具包中排除 `create_draft_email` 工具：
+
+```python
+agent = Agent(
+    tools=[GmailTools(exclude_tools=["create_draft_email"])],
+)
+```
+
+## 示例
+
+以下示例演示如何使用 `include_tools` 和 `exclude_tools` 参数限制 Agent 可用的工具数量：
+
+```python include_exclude_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.calculator import CalculatorTools
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[
+        CalculatorTools(
+            exclude_tools=["exponentiate", "factorial", "is_prime", "square_root"],
+        ),
+        YFinanceTools(include_tools=["get_current_stock_price"]),
+    ],
+    markdown=True,
+)
+
+agent.print_response(
+    "Get the stock price of AAPL and NVDA, then calculate the sum of both prices.",
+)
+```

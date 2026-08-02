@@ -1,0 +1,213 @@
+---
+title: 错误处理 HITL
+sidebarTitle: 错误处理
+description: 在 Step 或 Condition 失败时暂停，让用户重试或跳过。
+keywords: [workflow, error, HITL, retry, skip, pause, exception]
+---
+
+`Step` 和 `Condition` 可以在执行失败时暂停，让用户决定重试或跳过失败的组件。
+
+## 错误暂停模式
+
+设置 `on_error=OnError.pause`，在步骤失败时暂停：
+
+```python
+import random
+
+from agno.db.sqlite import SqliteDb
+from agno.workflow import Workflow, OnError
+from agno.workflow.step import Step
+from agno.workflow.types import StepInput, StepOutput
+
+
+def unreliable_api_call(step_input: StepInput) -> StepOutput:
+    if random.random() < 0.7:  # 70% failure rate
+        raise Exception("API call failed: Connection timeout")
+    return StepOutput(content="API call succeeded")
+
+
+def process_data(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Processed: {step_input.previous_step_content}")
+
+workflow = Workflow(
+    name="api_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="fetch_data",
+            executor=unreliable_api_call,
+            max_retries=0,
+            on_error=OnError.pause,
+        ),
+        Step(name="process", executor=process_data),
+    ],
+)
+
+run_output = workflow.run("Fetch and process")
+
+while run_output.is_paused:
+    for req in run_output.steps_with_errors:
+        print(f"Step '{req.step_name}' failed")
+        print(f"Error: {req.error_message}")
+        
+        choice = input("Retry or skip? (r/s): ").lower()
+        if choice == "r":
+            req.retry()
+        else:
+            req.skip()
+    
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+`Step` 在应用 `on_error` 之前最多重试执行器失败 `max_retries` 次。默认的 `max_retries=3` 允许总共四次执行尝试。设置 `max_retries=0` 在第一次失败尝试后立即应用错误策略。
+
+## OnError 选项
+
+| 值 | 行为 |
+|-------|----------|
+| `OnError.fail` | 自动重试后重新抛出错误 |
+| `OnError.skip` | 自动重试后跳过组件并继续（默认） |
+| `OnError.pause` | 自动重试后暂停，等待重试或跳过决策 |
+
+## ErrorRequirement 属性
+
+当 `Step` 或 `Condition` 以 `on_error=OnError.pause` 失败时，会创建 `ErrorRequirement`：
+
+| 属性 | 类型 | 描述 |
+|----------|------|-------------|
+| `step_name` | `str` | 失败步骤的名称 |
+| `error_message` | `str` | 异常消息 |
+| `error_type` | `str` | 异常类名（例如 "ValueError"） |
+| `retry_count` | `int` | 目前始终为 `0`。在你的解决循环中跟踪尝试次数 |
+
+## ErrorRequirement 方法
+
+| 方法 | 描述 |
+|--------|-------------|
+| `req.retry()` | 重试失败的步骤 |
+| `req.skip()` | 跳过失败的组件并继续 |
+
+## 重试行为
+
+调用 `req.retry()` 时：
+
+1. 组件使用相同的输入再次执行，包括其配置的自动重试。
+2. 如果仍然失败，Workflow 再次暂停。
+3. 你可以再次重试或跳过。
+
+在你的解决循环中跟踪尝试次数以限制重试：
+
+```python
+attempts = 0
+while run_output.is_paused:
+    for req in run_output.steps_with_errors:
+        if attempts < 3:
+            attempts += 1
+            print(f"Retrying (attempt {attempts}/3)")
+            req.retry()
+        else:
+            print("Max retries reached, skipping")
+            req.skip()
+
+    run_output = workflow.continue_run(run_output)
+```
+
+## 跳过行为
+
+调用 `req.skip()` 时：
+
+1. 失败的组件不会重新执行。
+2. Workflow 继续执行下一个顶层步骤。
+3. 下一步的 `step_input.previous_step_content` 来自最后一个成功的顶层步骤，如果没有则为 `None`。
+
+## 与确认组合
+
+一个步骤可以同时具有错误处理和确认：
+
+```python
+Step(
+    name="risky_operation",
+    executor=risky_function,
+    requires_confirmation=True,
+    confirmation_message="Execute risky operation?",
+    on_error=OnError.pause,
+)
+```
+
+确认先发生。如果确认后步骤失败，错误暂停激活。
+
+## Condition 错误
+
+在 `Condition` 上设置 `on_error` 以控制其所选分支引发的失败。`OnError.pause` 在失败的内部 Step 用完自己的 `max_retries` 后为 Condition 创建 `ErrorRequirement`。
+
+```python
+from agno.workflow.condition import Condition
+
+Condition(
+    name="validate_if_needed",
+    evaluator=should_validate,
+    steps=[Step(name="validate", executor=validate_data, max_retries=0)],
+    on_error=OnError.pause,
+)
+```
+
+## 流式传输
+
+在流式 Workflow 中处理错误 HITL：
+
+```python
+from agno.run.workflow import StepErrorEvent
+
+for event in workflow.run("input", stream=True, stream_events=True):
+    if isinstance(event, StepErrorEvent):
+        print(f"Failed at: {event.step_name} ({event.error})")
+
+session = workflow.get_session()
+run_output = session.runs[-1]
+
+while run_output.is_paused:
+    for req in run_output.steps_with_errors:
+        print(f"Error: {req.error_message}")
+        req.retry()  # or req.skip()
+    
+    for event in workflow.continue_run(run_output, stream=True, stream_events=True):
+        pass
+    
+    session = workflow.get_session()
+    run_output = session.runs[-1]
+```
+
+## 错误类型
+
+常见错误场景和处理：
+
+| 场景 | 建议操作 |
+|----------|-------------------|
+| 网络超时 | 重试几次，然后跳过 |
+| 速率限制 | 延迟后重试 |
+| 无效输入 | 跳过（重试没有帮助） |
+| 资源不可用 | 根据关键性重试或跳过 |
+
+```python
+for req in run_output.steps_with_errors:
+    if "timeout" in req.error_message.lower():
+        if timeout_attempts < 3:  # counter tracked in your resolution loop
+            timeout_attempts += 1
+            req.retry()
+        else:
+            req.skip()
+    elif "rate limit" in req.error_message.lower():
+        import time
+        time.sleep(5)  # Wait before retry
+        req.retry()
+    else:
+        req.skip()  # Unknown error, skip
+```
+
+## 开发者资源
+
+- [Workflow HITL 概览](/workflows/hitl/overview)
+- [Step 参考](/reference/workflows/step)
+

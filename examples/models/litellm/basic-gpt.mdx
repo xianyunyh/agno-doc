@@ -1,0 +1,71 @@
+---
+title: "LiteLLM Basic GPT"
+description: "Call OpenAI's gpt-4o through the LiteLLM model class for a basic agent response."
+source: cookbook/90_models/litellm/basic_gpt.py
+---
+
+```python basic_gpt.py
+"""
+Litellm Basic Gpt
+=================
+
+Cookbook example for `litellm/basic_gpt.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.litellm import LiteLLM
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+openai_agent = Agent(
+    model=LiteLLM(
+        id="gpt-4o",
+        name="LiteLLM",
+    ),
+    markdown=True,
+)
+
+openai_agent.print_response("Share a 2 sentence horror story")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno litellm
+    ```
+  </Step>
+
+  <Step title="Export your LiteLLM API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export LITELLM_API_KEY="your_litellm_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:LITELLM_API_KEY="your_litellm_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic_gpt.py`, then run:
+    ```bash
+    python basic_gpt.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/litellm/basic_gpt.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/litellm/basic_gpt.py)

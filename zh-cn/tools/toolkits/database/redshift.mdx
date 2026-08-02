@@ -1,0 +1,82 @@
+---
+title: Redshift
+description: RedshiftTools 工具包让 Agent 能够与 Amazon Redshift 数据仓库交互。
+sidebarTitle: Redshift
+keywords: [redshift, database]
+---
+
+**RedshiftTools** 让 Agent 能够与 Amazon Redshift 数据仓库交互。
+
+## 前提条件
+
+以下示例需要 `redshift_connector` 和 `openai` 库。
+
+```shell
+uv pip install -U redshift-connector openai
+```
+
+你还需要一个 Amazon Redshift 集群或 Redshift Serverless 端点。对于 IAM 认证，确保已配置你的 AWS 凭据。
+
+## 示例
+
+以下 Agent 将列出数据库中的所有表。
+
+```python cookbook/91_tools/redshift_tools.py
+from agno.agent import Agent
+from agno.tools.redshift import RedshiftTools
+
+# Initialize RedshiftTools with connection details
+redshift_tools = RedshiftTools(
+    host="your-cluster.abc123.us-east-1.redshift.amazonaws.com",
+    database="dev",
+    user="your-username",
+    password="your-password",
+    table_schema="public",
+)
+
+# Create an agent with the RedshiftTools
+agent = Agent(tools=[redshift_tools])
+
+# Example: Ask the agent to list tables
+agent.print_response(
+    "List the tables in the database and describe the sales table"
+)
+```
+
+## 工具包参数
+
+| 参数            | 类型            | 默认值  | 描述                                                    |
+| -------------------- | --------------- | -------- | -------------------------------------------------------------- |
+| `host`               | `Optional[str]` | `None`   | Redshift 集群端点。使用 `REDSHIFT_HOST`。               |
+| `port`               | `int`           | `5439`   | 数据库连接的端口。                              |
+| `database`           | `Optional[str]` | `None`   | 数据库名称。使用 `REDSHIFT_DATABASE`。                       |
+| `user`               | `Optional[str]` | `None`   | 标准认证的用户名。                          |
+| `password`           | `Optional[str]` | `None`   | 标准认证的密码。                          |
+| `iam`                | `bool`          | `False`  | 启用 IAM 认证。                                     |
+| `cluster_identifier` | `Optional[str]` | `None`   | IAM 认证的集群标识符。使用 `REDSHIFT_CLUSTER_IDENTIFIER`。 |
+| `region`             | `Optional[str]` | `None`   | IAM 认证的 AWS 区域。使用 `AWS_REGION` 或 `AWS_DEFAULT_REGION`。 |
+| `db_user`            | `Optional[str]` | `None`   | IAM 认证的数据库用户。使用 `REDSHIFT_DB_USER`。           |
+| `access_key_id`      | `Optional[str]` | `None`   | IAM 认证的 AWS 访问密钥。使用 `AWS_ACCESS_KEY_ID`。         |
+| `secret_access_key`  | `Optional[str]` | `None`   | IAM 认证的 AWS 秘密密钥。使用 `AWS_SECRET_ACCESS_KEY`。     |
+| `session_token`      | `Optional[str]` | `None`   | IAM 认证的 AWS 会话令牌。使用 `AWS_SESSION_TOKEN`。      |
+| `profile`            | `Optional[str]` | `None`   | IAM 认证的 AWS 配置文件。使用 `AWS_PROFILE`。                  |
+| `ssl`                | `bool`          | `True`   | 为连接启用 SSL。                                 |
+| `table_schema`       | `str`           | `public` | 搜索表的模式名称。                              |
+
+## 工具包函数
+
+| 函数               | 描述                                                                                                                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `show_tables`          | 检索并显示配置模式中的表列表。返回表列表。                                                                                                                                                                                          |
+| `describe_table`       | 通过返回列、数据类型和可空性来描述指定表的结构。参数包括 `table`（str）以指定表名。返回表描述。                                                                                         |
+| `summarize_table`      | 通过计算聚合来总结表，例如数值列的 min、max、平均值、标准差和非空计数，或文本列的唯一值和平均长度。参数包括 `table`（str）以指定表名。返回表的摘要。 |
+| `inspect_query`        | 使用 EXPLAIN 返回查询计划来检查 SQL 查询。参数包括 `query`（str）以指定 SQL 查询。返回查询计划。                                                                                                                                    |
+| `run_query`            | 执行 SQL 查询并返回结果（不限于只读）。参数包括 `query`（str）以指定 SQL 查询。返回查询执行的结果。                                                                                                       |
+| `export_table_to_path` | 将指定表以 CSV 格式导出到给定路径。参数包括 `table`（str）以指定表名和 `path`（str）以指定保存位置。返回导出操作的结果。                                                                    |
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/redshift.py)
+- [示例](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/redshift_tools.py)

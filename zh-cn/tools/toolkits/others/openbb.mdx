@@ -1,0 +1,75 @@
+---
+title: OpenBB
+description: "使用 OpenBBTools 和 OpenBB Platform 检索股价、公司概况、目标价和新闻。"
+---
+
+**OpenBBTools** 让 Agent 能够提供关于股票和公司的信息。
+
+## 前提条件
+
+以下示例需要 `openbb` 和 `openai` 库。
+
+```shell
+uv pip install -U openbb openai
+```
+
+## 示例
+
+```python cookbook/91_tools/openbb_tools.py
+from agno.agent import Agent
+from agno.tools.openbb import OpenBBTools
+
+agent = Agent(
+    tools=[
+        OpenBBTools(
+            enable_get_stock_price=True,
+            enable_search_company_symbol=True,
+            enable_get_company_news=False,
+            enable_get_company_profile=False,
+            enable_get_price_targets=False,
+        )
+    ],
+    markdown=True,
+)
+
+# Example usage showing stock analysis
+agent.print_response(
+    "Get me the current stock price and key information for Apple (AAPL)"
+)
+
+# Example showing market analysis
+agent.print_response(
+    "What are the top gainers in the market today?"
+)
+
+# Example showing economic indicators
+agent.print_response(
+    "Show me the latest GDP growth rate and inflation numbers for the US"
+)
+```
+
+## 工具包参数
+
+| 参数                      | 类型      | 默认值              | 描述                                                                                |
+| ------------------------------ | --------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| `obb`                          | `Any`     | `None`               | OpenBB 应用实例。如果未提供，则使用默认实例。                                       |
+| `openbb_pat`                   | `str`     | `None`               | OpenBB API 认证的个人访问令牌。如果未提供，则使用 OPENBB_PAT 环境变量。 |
+| `provider`                     | `str`     | `"yfinance"`         | 金融信息的数据提供商。选项："benzinga"、"fmp"、"intrinio"、"polygon"、"tiingo"、"tmx"、"yfinance"。 |
+| `enable_get_stock_price`       | `bool`    | `True`               | 启用获取股价。 |
+| `enable_get_stock_news`        | `bool`    | `True`               | 启用获取股票新闻。 |
+| `enable_get_company_profile`   | `bool`    | `True`               | 启用获取公司概况。 |
+| `enable_get_price_targets`     | `bool`    | `True`               | 启用获取目标价。 |
+| `all`                          | `bool`    | `False`              | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `get_stock_price` | 获取股价。 |
+| `get_stock_news` | 获取股票新闻。 |
+| `get_company_profile` | 获取公司概况。 |
+| `get_price_targets` | 获取目标价。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/openbb.py)

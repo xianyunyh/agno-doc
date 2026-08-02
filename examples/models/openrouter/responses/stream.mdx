@@ -1,0 +1,68 @@
+---
+title: "Streaming"
+description: "Stream an OpenRouter Responses agent's output with print_response(stream=True)."
+source: cookbook/90_models/openrouter/responses/stream.py
+---
+
+```python stream.py
+"""Streaming example using OpenRouter with the Responses API.
+
+Requirements:
+- Set OPENROUTER_API_KEY environment variable
+"""
+
+from agno.agent import Agent
+from agno.models.openrouter import OpenRouterResponses
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=OpenRouterResponses(id="openai/gpt-oss-20b", reasoning={"enabled": True}),
+    markdown=True,
+)
+
+# Stream the response
+agent.print_response("Write a short poem about the moon", stream=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenRouter API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENROUTER_API_KEY="your_openrouter_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENROUTER_API_KEY="your_openrouter_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `stream.py`, then run:
+    ```bash
+    python stream.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/openrouter/responses/stream.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/openrouter/responses/stream.py)

@@ -1,0 +1,167 @@
+---
+title: Condition HITL
+sidebarTitle: Condition
+description: 让用户决定在条件 Workflow 中执行哪个分支。
+keywords: [workflow, condition, HITL, confirmation, branching, decision, human review]
+---
+
+Condition 支持确认型 HITL，允许用户在运行时决定执行哪个分支。
+
+所有 HITL 设置都通过 [`HumanReview`](/workflows/hitl/human-review) 配置。Condition 只支持 `requires_confirmation`。传入不支持的字段（如 `requires_output_review`）会抛出 `ValueError`。
+
+## 用户控制的分支
+
+当 `requires_confirmation=True` 时，条件会暂停等待用户决策：
+- **确认**：执行 `steps` 分支（if 分支）
+- **拒绝**：行为取决于 `on_reject` 设置
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.condition import Condition
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview, StepInput, StepOutput
+from agno.db.sqlite import SqliteDb
+
+def analyze_data(step_input: StepInput) -> StepOutput:
+    return StepOutput(content="Analysis complete: potential issues found")
+
+def detailed_analysis(step_input: StepInput) -> StepOutput:
+    return StepOutput(content="Detailed analysis: Full review completed")
+
+def quick_summary(step_input: StepInput) -> StepOutput:
+    return StepOutput(content="Quick summary: Key highlights identified")
+
+def generate_report(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Report: {step_input.previous_step_content}")
+
+workflow = Workflow(
+    name="analysis_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(name="analyze", executor=analyze_data),
+        Condition(
+            name="analysis_depth",
+            steps=[Step(name="detailed", executor=detailed_analysis)],
+            else_steps=[Step(name="quick", executor=quick_summary)],
+            human_review=HumanReview(
+                requires_confirmation=True,
+                confirmation_message="Perform detailed analysis?",
+                on_reject=OnReject.else_branch,
+            ),
+        ),
+        Step(name="report", executor=generate_report),
+    ],
+)
+
+run_output = workflow.run("Analyze Q4 data")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_confirmation:
+        print(f"Decision: {req.step_name}")
+        print(f"Message: {req.confirmation_message}")
+        
+        if input("Confirm? (y/n): ").lower() == "y":
+            req.confirm()
+            print("Executing 'if' branch")
+        else:
+            req.reject()
+            print("Executing 'else' branch")
+    
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+## 参数
+
+| 参数 | 类型 | 描述 |
+|-----------|------|-------------|
+| `requires_confirmation` | `bool` | 暂停等待用户决策 |
+| `confirmation_message` | `str` | 向用户显示的消息 |
+| `on_reject` | `OnReject` | 拒绝时执行的操作 |
+
+## OnReject 选项
+
+| 值 | 行为 |
+|-------|----------|
+| `OnReject.else_branch` | 执行 `else_steps`。Condition 上平面参数的默认值 |
+| `OnReject.skip` | 跳过整个条件。`HumanReview` 内部的默认值 |
+| `OnReject.cancel` | 取消 Workflow |
+
+## 分支执行
+
+| 用户操作 | on_reject | 结果 |
+|-------------|-----------|--------|
+| 确认 | 任意 | 执行 `steps` |
+| 拒绝 | `else_branch` | 执行 `else_steps` |
+| 拒绝 | `skip` | 跳过条件，继续 Workflow |
+| 拒绝 | `cancel` | 取消 Workflow |
+
+## 没有 else_steps
+
+如果没有定义 `else_steps`，且用户以 `on_reject=OnReject.else_branch` 拒绝，则跳过条件：
+
+```python
+Condition(
+    name="optional_processing",
+    steps=[Step(name="process", executor=process)],
+    # No else_steps defined
+    human_review=HumanReview(
+        requires_confirmation=True,
+        confirmation_message="Run optional processing?",
+        on_reject=OnReject.else_branch,  # Will skip if rejected
+    ),
+)
+```
+
+## 与求值器组合
+
+`evaluator` 默认为 `True`。在 `requires_confirmation=True` 时保持不设置，仅由用户决策选择分支：
+
+```python
+Condition(
+    name="user_controlled",
+    # evaluator defaults to True, so confirming runs `steps`
+    steps=[Step(name="if_branch", executor=detailed_analysis)],
+    else_steps=[Step(name="else_branch", executor=quick_summary)],
+    human_review=HumanReview(
+        requires_confirmation=True,
+        confirmation_message="Proceed with if branch?",
+    ),
+)
+```
+
+确认后恢复正常执行，`evaluator` 仍然会运行。返回 `False` 的自定义求值器会把已确认的条件路由到 `else_steps`。以 `on_reject=OnReject.else_branch` 拒绝会跳过求值并强制走 else 分支。
+
+## 流式传输
+
+在流式 Workflow 中处理条件 HITL：
+
+```python
+from agno.run.workflow import StepPausedEvent
+
+for event in workflow.run("input", stream=True, stream_events=True):
+    if isinstance(event, StepPausedEvent):
+        print(f"Paused at: {event.step_name}")
+
+session = workflow.get_session()
+run_output = session.runs[-1]
+
+while run_output.is_paused:
+    for req in run_output.steps_requiring_confirmation:
+        req.confirm()  # or req.reject()
+    
+    for event in workflow.continue_run(run_output, stream=True, stream_events=True):
+        pass
+    
+    session = workflow.get_session()
+    run_output = session.runs[-1]
+```
+
+## 开发者资源
+
+- [HumanReview 配置](/workflows/hitl/human-review)
+- [Workflow HITL 概览](/workflows/hitl/overview)
+- [Condition 参考](/reference/workflows/conditional-steps)
+- [条件 Workflow 模式](/workflows/workflow-patterns/conditional-workflow)
+

@@ -1,0 +1,36 @@
+---
+title: Firestore
+description: 使用 Firestore 进行 Agent 会话存储和持久化。
+sidebarTitle: 概述
+---
+
+Agno 支持使用 `FirestoreDb` 类将 [Firestore](https://cloud.google.com/firestore) 用作数据库。
+
+你可以按照他们的 [Get Started 指南](https://firebase.google.com/docs/firestore/quickstart) 开始使用 Firestore。
+
+## 用法
+
+你需要向 `FirestoreDb` 类提供 `project_id` 或 `db_client`。Firestore 将使用你的 Google Cloud 凭据自动连接。
+
+```python firestore_for_agent.py
+from agno.agent import Agent
+from agno.db.firestore import FirestoreDb
+
+PROJECT_ID = "agno-os-test"  # Use your project ID here
+
+# Setup the Firestore database
+db = FirestoreDb(project_id=PROJECT_ID)
+
+# Setup your Agent with the Database
+agent = Agent(db=db)
+```
+
+## 前提条件
+
+1. 确保你的 gcloud 项目已启用 Firestore。参见 [Firestore 文档](https://cloud.google.com/firestore/docs/create-database-server-client-library)
+2. 安装依赖：`uv pip install openai google-cloud-firestore agno`
+3. 确保你的 gcloud 项目已设置，并且你拥有访问 Firestore 的必要权限
+
+## 参数
+
+<Snippet file="db-firestore-params.mdx" />

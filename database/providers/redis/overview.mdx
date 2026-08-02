@@ -1,0 +1,38 @@
+---
+title: Redis
+description: Persist Agno sessions and other data in Redis.
+sidebarTitle: Overview
+---
+
+`RedisDb` stores Agent, Team, and Workflow sessions, memories, knowledge, evaluations, and traces in [Redis](https://redis.io/).
+
+## Usage
+
+Install the `redis` and `openai` packages:
+
+```shell
+uv pip install redis openai
+```
+
+### Run Redis
+
+Install [Docker Desktop](https://docs.docker.com/get-started/get-docker/), then start Redis on port `6379`:
+
+```bash
+docker run -d \
+  --name my-redis \
+  -p 6379:6379 \
+  redis
+```
+
+```python redis_for_agent.py
+from agno.agent import Agent
+from agno.db.redis import RedisDb
+
+db = RedisDb(db_url="redis://localhost:6379")
+agent = Agent(db=db)
+```
+
+## Parameters
+
+<Snippet file="db-redis-params.mdx" />

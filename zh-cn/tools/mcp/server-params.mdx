@@ -1,0 +1,38 @@
+---
+title: 理解服务器参数
+description: 了解如何为 MCPTools 和 MultiMCPTools 类配置服务器参数
+---
+
+
+配置 `MCPTools` 的推荐方式是使用 `command` 或 `url` 参数。
+
+或者，你可以使用 `MCPTools` 的 `server_params` 参数更详细地配置与 MCP 服务器的连接。
+
+使用 **stdio** 传输时，`server_params` 参数应该是 `StdioServerParameters` 的实例。它包含以下键：
+- `command`：运行 MCP 服务器的命令。
+    - 对于可以通过 npm 安装的 MCP 服务器，使用 `npx`。
+    - 对于可以通过 uvx 安装的 MCP 服务器，使用 `uvx`。
+    - 使用自定义二进制可执行文件（例如 `./my-server`、`../usr/local/bin/my-server` 或 PATH 中的二进制文件）。
+- `args`：传递给 MCP 服务器的参数。
+- `env`：传递给 MCP 服务器的可选环境变量。当你自己构建 `StdioServerParameters` 并将其作为 `server_params` 传递时，只有你提供的变量会发送给服务器，因此如果服务器需要 `PATH` 和 `HOME`，请自行包含它们。当你直接将 `command` 传递给 `MCPTools` 时，Agno 只会将你的 `env` 与一组默认的安全变量（如 `PATH` 和 `HOME`）合并。
+例如
+```python
+{
+    "GOOGLE_MAPS_API_KEY": os.getenv("GOOGLE_MAPS_API_KEY"),
+}
+```
+
+使用 **SSE** 传输时，`server_params` 参数应该是 `SSEClientParams` 的实例。它包含以下字段：
+- `url`：MCP 服务器的 URL。
+- `headers`：传递给 MCP 服务器的请求头（可选）。
+- `timeout`：与 MCP 服务器连接的超时时间（可选）。
+- `sse_read_timeout`：SSE 连接本身的超时时间（可选）。
+
+使用 **Streamable HTTP** 传输时，`server_params` 参数应该是 `StreamableHTTPClientParams` 的实例。它包含以下字段：
+- `url`：MCP 服务器的 URL。
+- `headers`：传递给 MCP 服务器的请求头（可选）。
+- `timeout`：与 MCP 服务器连接的超时时间（可选）。
+- `sse_read_timeout`：客户端在断开连接前等待新事件的时间（秒）。所有其他 HTTP 操作由 `timeout` 控制（可选）。
+- `terminate_on_close`：客户端关闭时是否终止连接（可选）。
+
+

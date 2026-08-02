@@ -1,0 +1,70 @@
+---
+title: "Perplexity Web Search"
+description: "Use Perplexity sonar-pro's native web search to answer a current news question."
+source: cookbook/90_models/perplexity/web_search.py
+---
+
+```python web_search.py
+"""
+Perplexity Web Search
+=====================
+
+Cookbook example for `perplexity/web_search.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.perplexity import Perplexity
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Perplexity(id="sonar-pro"), markdown=True)
+
+# Print the response in the terminal
+agent.print_response("Show me top 2 news stories from USA?")
+
+# Get the response in a variable
+# run: RunOutput = agent.run("What is happening in the world today?")
+# print(run.content)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your Perplexity API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export PERPLEXITY_API_KEY="your_perplexity_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:PERPLEXITY_API_KEY="your_perplexity_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `web_search.py`, then run:
+    ```bash
+    python web_search.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/perplexity/web_search.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/perplexity/web_search.py)

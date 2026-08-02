@@ -1,0 +1,62 @@
+---
+title: Azure AI Foundry
+description: "配置 Agno Agent 使用 Azure AI Foundry 的 DeepSeek-R1 作为推理模型，gpt-5.2 作为主模型。"
+---
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python azure_ai_foundry.py
+    import os
+
+    from agno.agent import Agent
+    from agno.models.azure import AzureAIFoundry
+
+    agent = Agent(
+        model=AzureAIFoundry(id="gpt-5.2"),
+        reasoning_model=AzureAIFoundry(
+            id="DeepSeek-R1",
+            azure_endpoint=os.getenv("AZURE_ENDPOINT"),
+            api_key=os.getenv("AZURE_API_KEY"),
+        ),
+    )
+
+    agent.print_response(
+        "Solve the trolley problem. Evaluate multiple ethical frameworks. "
+        "Include an ASCII diagram of your solution.",
+        stream=True,
+    )
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U azure-ai-inference aiohttp agno
+    ```
+  </Step>
+
+  <Step title="设置你的 Azure API 凭据">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export AZURE_API_KEY="xxx"
+      export AZURE_ENDPOINT="xxx"
+    ```
+
+    ```bash Windows
+      $Env:AZURE_API_KEY="xxx"
+      $Env:AZURE_ENDPOINT="xxx"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python azure_ai_foundry.py
+    ```
+  </Step>
+
+  
+</Steps>

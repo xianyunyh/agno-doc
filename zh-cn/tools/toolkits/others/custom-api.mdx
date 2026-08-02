@@ -1,0 +1,62 @@
+---
+title: 自定义 API
+description: "使用 CustomApiTools 向任何外部 API 发起带认证的 HTTP 请求。"
+---
+
+**CustomApiTools** 让 Agent 能够使用可自定义的认证和参数向任何外部 API 发起 HTTP 请求。
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库。
+
+```shell
+uv pip install requests openai
+```
+
+## 示例
+
+以下 Agent 将使用 CustomApiTools 向 Dog CEO API 发起 API 调用。
+
+```python cookbook/91_tools/custom_api_tools.py
+from agno.agent import Agent
+from agno.tools.api import CustomApiTools
+
+agent = Agent(
+    tools=[CustomApiTools(base_url="https://dog.ceo/api", enable_make_request=True)],
+    markdown=True,
+)
+
+agent.print_response(
+    'Make api calls to the following two different endpoints- /breeds/image/random and /breeds/list/all to get a random dog image and list of dog breeds respectively. Make sure that the method is "GET" for both the api calls.'
+)
+```
+
+## 工具包参数
+
+| 参数              | 类型                | 默认值 | 描述                                                |
+| ---------------------- | ------------------- | ------- | ---------------------------------------------------------- |
+| `base_url`             | `Optional[str]`     | `None`  | API 调用的基础 URL                                     |
+| `username`             | `Optional[str]`     | `None`  | 基本认证的用户名                          |
+| `password`             | `Optional[str]`     | `None`  | 基本认证的密码                          |
+| `api_key`              | `Optional[str]`     | `None`  | Bearer 令牌认证的 API 密钥                    |
+| `headers`              | `Optional[Dict[str, str]]` | `None`  | 请求中包含的默认请求头              |
+| `verify_ssl`           | `bool`              | `True`  | 是否验证 SSL 证书                         |
+| `timeout`              | `int`               | `30`    | 请求超时时间（秒） |
+| `enable_make_get_request` | `bool` | `True` | 启用 GET 请求。 |
+| `enable_make_post_request` | `bool` | `True` | 启用 POST 请求。 |
+| `enable_make_put_request` | `bool` | `True` | 启用 PUT 请求。 |
+| `enable_make_delete_request` | `bool` | `True` | 启用 DELETE 请求。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `make_get_request` | 向指定端点发起 GET 请求。 |
+| `make_post_request` | 向指定端点发起 POST 请求。 |
+| `make_put_request` | 向指定端点发起 PUT 请求。 |
+| `make_delete_request` | 向指定端点发起 DELETE 请求。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/custom_api.py)

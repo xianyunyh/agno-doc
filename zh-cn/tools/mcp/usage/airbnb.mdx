@@ -1,0 +1,81 @@
+---
+title: Airbnb MCP Agent
+description: "使用通过 stdio 连接到 Airbnb MCP 服务器的 Agno Agent 搜索 Airbnb 房源。"
+---
+
+将 Agent 连接到 [Airbnb MCP 服务器](https://github.com/openbnb-org/mcp-server-airbnb)，搜索当前房源。
+
+```python airbnb.py
+"""Search for Airbnb listings with MCP and Gemini 3.1 Pro Preview.
+
+Run: `uv pip install google-genai "agno[mcp]"` to install the dependencies.
+"""
+
+import asyncio
+from datetime import date, timedelta
+
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.mcp import MCPTools
+from agno.utils.pprint import apprint_run_response
+
+
+async def run_agent(message: str) -> None:
+    async with MCPTools(
+        "npx -y @openbnb/mcp-server-airbnb --ignore-robots-txt"
+    ) as mcp_tools:
+        agent = Agent(
+            model=Gemini(id="gemini-3.1-pro-preview"),
+            tools=[mcp_tools],
+            markdown=True,
+        )
+
+        response_stream = agent.arun(message, stream=True)
+        await apprint_run_response(response_stream, markdown=True)
+
+
+if __name__ == "__main__":
+    check_in = date.today() + timedelta(days=30)
+    check_out = check_in + timedelta(days=3)
+    asyncio.run(
+        run_agent(
+            f"What listings are available in San Francisco for 2 people "
+            f"from {check_in.isoformat()} to {check_out.isoformat()}?"
+        )
+    )
+```
+
+## 运行示例
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装 Node.js">
+    安装 [Node.js](https://nodejs.org/en/download)，然后验证 `node` 和 `npx` 可用：
+
+    ```bash
+    node --version
+    npx --version
+    ```
+  </Step>
+
+  <Step title="安装 Python 依赖">
+    ```bash
+    uv pip install -U google-genai "agno[mcp]"
+    ```
+  </Step>
+
+  <Step title="导出你的 Google API 密钥">
+    ```bash
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+  </Step>
+
+  <Step title="运行示例">
+    将上面的代码保存为 `airbnb.py`，然后运行：
+
+    ```bash
+    python airbnb.py
+    ```
+  </Step>
+</Steps>

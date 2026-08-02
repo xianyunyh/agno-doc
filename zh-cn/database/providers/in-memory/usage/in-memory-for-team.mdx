@@ -1,0 +1,45 @@
+---
+title: 用于团队的 In-Memory 存储
+sidebarTitle: 团队
+description: 使用 InMemoryDb 在当前 Python 进程中存储团队会话和运行历史。
+---
+
+`InMemoryDb` 在当前 Python 进程中存储团队的会话和运行历史。进程退出时数据会丢失。
+
+## 用法
+
+安装依赖：
+
+```shell
+uv pip install agno openai ddgs
+```
+
+```python
+from agno.agent import Agent
+from agno.db.in_memory import InMemoryDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+
+hn_researcher = Agent(
+    name="HackerNews Researcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+)
+
+web_searcher = Agent(
+    name="Web Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[WebSearchTools()],
+)
+
+db = InMemoryDb()
+team = Team(
+    name="Research Team",
+    members=[hn_researcher, web_searcher],
+    db=db,
+)
+
+team.print_response("Find top AI news")
+```

@@ -1,0 +1,74 @@
+---
+title: Fixed Size Chunking
+description: Split text into character-limited chunks with optional overlap.
+---
+
+`FixedSizeChunking` creates chunks up to `chunk_size` characters and avoids splitting a word when a boundary is available.
+
+<Steps>
+
+  <Step title="Create a Python file">
+    ```python fixed_size_chunking.py
+    from agno.agent import Agent
+    from agno.knowledge.chunking.fixed import FixedSizeChunking
+    from agno.knowledge.knowledge import Knowledge
+    from agno.knowledge.reader.pdf_reader import PDFReader
+    from agno.vectordb.pgvector import PgVector
+
+    db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+    knowledge = Knowledge(
+        vector_db=PgVector(table_name="recipes_fixed_size_chunking", db_url=db_url),
+    )
+
+    knowledge.insert(
+        url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf",
+        reader=PDFReader(
+            name="Fixed Size Chunking Reader",
+            split_on_pages=False,
+            chunking_strategy=FixedSizeChunking(),
+        ),
+    )
+
+    agent = Agent(
+        knowledge=knowledge,
+        search_knowledge=True,
+    )
+
+    agent.print_response("How do I make Thai curry?", markdown=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno sqlalchemy psycopg pgvector pypdf openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the script">
+    ```bash
+    python fixed_size_chunking.py
+    ```
+  </Step>
+
+</Steps>
+
+The example sets `split_on_pages=False` so `PDFReader` combines the pages before applying `FixedSizeChunking`. Keep the default value of `True` to chunk each page independently.
+
+## Fixed Size Chunking Params
+
+<Snippet file="chunking-fixed-size.mdx" />
+
+## Developer Resources
+
+- [Chunking overview](/knowledge/concepts/chunking/overview)
+- [Chunking strategies examples](/examples/knowledge/building-blocks/chunking-strategies)
+- [PDF reader](/knowledge/concepts/readers/pdf-reader)

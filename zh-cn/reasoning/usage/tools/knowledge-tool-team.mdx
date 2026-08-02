@@ -1,0 +1,119 @@
+---
+title: 带知识工具的团队
+description: "为团队领导者提供由 LanceDB 知识库支持的 KnowledgeTools，在委派前进行搜索和推理。"
+---
+这是一个使用知识工具的团队推理示例。
+<Tip>
+在团队领导者上启用知识选项有助于优化委派，并在需要时选择性调用更深层的知识，从而增强多 Agent 协作。
+</Tip>
+
+
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python knowledge_tool_team.py
+    from agno.agent import Agent
+    from agno.knowledge.knowledge import Knowledge
+    from agno.models.openai import OpenAIResponses
+    from agno.team.team import Team
+    from agno.tools.hackernews import HackerNewsTools
+    from agno.tools.knowledge import KnowledgeTools
+    from agno.tools.websearch import WebSearchTools
+    from agno.vectordb.lancedb import LanceDb, SearchType
+
+    agno_docs = Knowledge(
+        # Use LanceDB as the vector database and store embeddings in the `agno_docs` table
+        vector_db=LanceDb(
+            uri="tmp/lancedb",
+            table_name="agno_docs",
+            search_type=SearchType.hybrid,
+        ),
+    )
+    # Add content to the knowledge
+    agno_docs.insert(url="https://www.paulgraham.com/read.html")
+
+    knowledge_tools = KnowledgeTools(
+        knowledge=agno_docs,
+        enable_think=True,
+        enable_search=True,
+        enable_analyze=True,
+        add_few_shot=True,
+    )
+
+    web_agent = Agent(
+        name="Web Search Agent",
+        role="Handle web search requests",
+        model=OpenAIResponses(id="gpt-5.2"),
+        tools=[HackerNewsTools()],
+        instructions="Always include sources",
+        add_datetime_to_context=True,
+    )
+
+    finance_agent = Agent(
+        name="Finance Agent",
+        role="Handle financial data requests",
+        model=OpenAIResponses(id="gpt-5.2"),
+        tools=[WebSearchTools(enable_news=False)],
+        add_datetime_to_context=True,
+    )
+
+    team_leader = Team(
+        name="Reasoning Finance Team",
+        model=OpenAIResponses(id="gpt-5.2"),
+        members=[
+            web_agent,
+            finance_agent,
+        ],
+        tools=[knowledge_tools],
+        instructions=[
+            "Only output the final answer, no other text.",
+            "Use tables to display data",
+        ],
+        markdown=True,
+        show_members_responses=True,
+        add_datetime_to_context=True,
+    )
+
+
+    def run_team(task: str):
+        team_leader.print_response(
+            task,
+            stream=True,
+            show_full_reasoning=True,
+        )
+
+
+    if __name__ == "__main__":
+        run_team("What does Paul Graham talk about the need to read in this essay?")
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai lancedb ddgs
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+      $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python knowledge_tool_team.py
+    ```
+  </Step>
+
+</Steps>

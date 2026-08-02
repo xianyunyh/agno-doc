@@ -1,0 +1,67 @@
+---
+title: Agent 指标
+sidebarTitle: 概述
+description: 从 Agent 运行中访问 RunMetrics、MessageMetrics 和 SessionMetrics。
+keywords: [metrics, agent metrics, run metrics, session metrics]
+---
+
+Agent 运行的 **RunOutput** 包含关于 token 使用量、成本、耗时和按模型细分的详细指标。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.hackernews import HackerNewsTools
+from agno.db.sqlite import SqliteDb
+from rich.pretty import pprint
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    db=SqliteDb(db_file="tmp/agents.db"),
+    markdown=True,
+)
+
+run_response = agent.run("What are the top stories on HackerNews?")
+
+# Message metrics (MessageMetrics)
+for message in run_response.messages:
+    if message.role == "assistant":
+        pprint(message.metrics.to_dict())
+
+# Run metrics (RunMetrics)
+pprint(run_response.metrics.to_dict())
+
+# Per-model breakdown
+if run_response.metrics.details:
+    for model_type, model_metrics_list in run_response.metrics.details.items():
+        for m in model_metrics_list:
+            print(f"{model_type}: {m.provider}/{m.id} - {m.total_tokens} tokens")
+
+# Session metrics (SessionMetrics)
+pprint(agent.get_session_metrics().to_dict())
+```
+
+指标在多个层级可用：
+- **每条消息**：每条助手消息都有 `MessageMetrics`，包含每次 API 调用的 token 计数和耗时。
+- **每次运行**：每个 `RunOutput` 都有 `RunMetrics`，包含聚合总数和按模型类型的 `details` 细分。
+- **每个会话**：`agent.get_session_metrics()` 返回跨所有运行聚合的 `SessionMetrics`。
+
+| 层级 | 类型 | 访问方式 |
+|-------|------|--------|
+| 每条消息 | `MessageMetrics` | `message.metrics` |
+| 每次运行 | `RunMetrics` | `run_response.metrics` |
+| 每个会话 | `SessionMetrics` | `agent.get_session_metrics()` |
+
+### 运行字段（`RunMetrics`）
+
+<Snippet file="run-metrics-fields.mdx" />
+
+### 消息字段（`MessageMetrics`）
+
+<Snippet file="message-metrics-fields.mdx" />
+
+## 开发资源
+
+- [RunOutput schema](/reference/agents/run-response)
+- [Metrics reference](/reference/run/metrics)
+- [Cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/02_agents/14_advanced/metrics.py)

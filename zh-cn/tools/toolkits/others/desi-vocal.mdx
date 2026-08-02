@@ -1,0 +1,62 @@
+---
+title: Desi Vocal
+description: 参考已停用的 DesiVocalTools 适配器，并将文本转语音 Agent 迁移到活跃提供商。
+---
+
+**DesiVocalTools** 是通过 DesiVocal API 使用印度语音将文本转换为语音的旧版适配器。
+
+<Warning>
+  DesiVocal 于 2026 年 6 月 30 日停止了其公共服务，并禁用了新购买。不要使用此工具包开始新集成。迁移到 [ElevenLabsTools](/tools/toolkits/others/eleven-labs) 或 [CartesiaTools](/tools/toolkits/others/cartesia)。参见 [DesiVocal 停服通知](https://www.desivocal.com/pricing)。
+</Warning>
+
+## 旧版前提条件
+
+以下参考仅适用于 DesiVocal 已安排继续 API 支持的账户。它需要 `openai` 和 `requests` 库、一个 DesiVocal API 密钥，以及用于 Agent 默认模型的 OpenAI API 密钥。
+
+```shell
+uv pip install openai requests
+```
+
+```shell
+export DESI_VOCAL_API_KEY=***
+export OPENAI_API_KEY=***
+```
+
+## 旧版示例
+
+以下 Agent 可以使用印度语音将文本转换为语音：
+
+```python
+from agno.agent import Agent
+from agno.tools.desi_vocal import DesiVocalTools
+
+agent = Agent(
+    instructions=[
+        "You are a text-to-speech assistant that converts text to natural Indian voices",
+        "Help users generate audio from text using various Indian accents and languages",
+        "Provide information about available voices and their characteristics",
+        "Create high-quality audio content for users",
+    ],
+    tools=[DesiVocalTools()],
+)
+
+agent.print_response("Convert this text to speech: 'Namaste, welcome to our service'", stream=True)
+```
+
+## 工具包参数
+
+| 参数              | 类型                | 默认值                                  | 描述                                                    |
+| ---------------------- | ------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| `api_key`              | `Optional[str]`     | `None`                                   | DesiVocal API 密钥。如果未设置则使用 DESIVOCAL_API_KEY。 |
+| `enable_text_to_speech` | `bool`              | `True`                                   | 启用文本转语音功能。 |
+| `all`                   | `bool`              | `False`                                  | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `text_to_speech` | 使用印度语音将文本转换为语音。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/desi_vocal.py)

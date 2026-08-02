@@ -1,0 +1,299 @@
+---
+title: 执行器级 HITL
+sidebarTitle: Executor
+description: 当步骤内的 Agent 或 Team 调用需要人工批准或输入的工具时，暂停 Workflow 执行。
+keywords: [workflow, HITL, executor, agent, team, tool, requires_confirmation, requires_user_input, external_execution, pause]
+mode: wide
+---
+
+执行器级 HITL 会在步骤*执行期间*暂停 Workflow，即步骤内运行的 Agent 或 Team 调用带有 `requires_confirmation`、`requires_user_input` 或 `external_execution` 标记的工具时。暂停从 Agent/Team 向上传播到 Workflow。暂停的工具调用以序列化的需求字典形式到达；通过修改这些字典来解决问题，然后继续运行。
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.tools import tool
+from agno.workflow.step import Step
+from agno.workflow.workflow import Workflow
+
+
+@tool(requires_confirmation=True)
+def get_the_weather(city: str) -> str:
+    return f"It is 70 degrees and cloudy in {city}"
+
+
+weather_agent = Agent(
+    name="WeatherAgent",
+    model=OpenAIResponses(id="gpt-5.4"),
+    tools=[get_the_weather],
+    db=SqliteDb(db_file="workflow.db"),
+)
+
+workflow = Workflow(
+    name="WeatherWorkflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[Step(name="get_weather", agent=weather_agent)],
+)
+
+response = workflow.run("What is the weather in Tokyo?")
+
+if response.is_paused:
+    for step_req in response.step_requirements or []:
+        if step_req.requires_executor_input:
+            for executor_req in step_req.executor_requirements or []:
+                executor_req["confirmation"] = True  # False to reject
+                executor_req["tool_execution"]["confirmed"] = True
+
+    response = workflow.continue_run(response)
+
+print(response.content)
+```
+
+## 何时使用
+
+| 使用场景 | 层级 |
+|----------|-------|
+| 批准特定的工具调用（数据库写入、支付、发送邮件） | 执行器级 |
+| 为工具参数收集用户提供的值 | 执行器级 |
+| 将工具执行推迟到外部系统 | 执行器级 |
+| 在 Agent 运行前为整个步骤设置闸门 | [步骤级](/workflows/hitl/step) |
+| 审查步骤的最终输出 | [输出审查](/workflows/hitl/output-review) |
+| 选择 Router 走哪个分支 | [Router HITL](/workflows/hitl/router) |
+
+当闸门在*工具*上而不是步骤上时，使用执行器级 HITL。Agent 可以自由调用其他工具；只有被标记的工具会暂停执行。
+
+## 工具装饰器
+
+三个装饰器标志会触发执行器级暂停。它们与独立 Agent 上的行为相同。
+
+| 装饰器 | 暂停等待 | 解决方式 |
+|-----------|------------|--------------|
+| `@tool(requires_confirmation=True)` | 用户批准 | 设置 `["confirmation"]` 和 `["tool_execution"]["confirmed"]` |
+| `@tool(requires_user_input=True, user_input_fields=[...])` | 用户提供的参数值 | 填充 `["tool_execution"]["user_input_schema"]` 中每个字段的 `value` |
+| `@tool(external_execution=True)` | 进程外执行；用户提供结果 | 设置 `["external_execution_result"]` 和 `["tool_execution"]["result"]` |
+
+```python
+from agno.tools import tool
+
+
+@tool(requires_confirmation=True)
+def delete_user(user_id: str) -> str:
+    ...
+
+
+@tool(requires_user_input=True, user_input_fields=["recipient"])
+def send_money(amount: float, recipient: str, note: str) -> str:
+    ...
+
+
+@tool(external_execution=True)
+def run_query(sql: str) -> str:
+    ...
+```
+
+## 暂停对象
+
+执行器暂停会设置 `run_output.pause_kind == "executor"`。对应的 `StepRequirement` 的 `requires_executor_input == True`，并在 `executor_requirements` 中保存暂停的工具调用。每个条目都是 Agent 的 `RunRequirement` 序列化成的字典：
+
+```python
+step_req.executor_name                                         # "WeatherAgent"
+step_req.executor_type                                         # "agent" | "team"
+executor_req = step_req.executor_requirements[0]               # a dict
+executor_req["tool_execution"]["tool_name"]                    # "get_the_weather"
+executor_req["tool_execution"]["tool_args"]                    # {"city": "Tokyo"}
+executor_req["tool_execution"]["requires_confirmation"]        # True for requires_confirmation
+executor_req["tool_execution"]["requires_user_input"]          # True for requires_user_input
+executor_req["tool_execution"]["external_execution_required"]  # True for external_execution
+```
+
+通过原地修改这些字典，然后调用 `continue_run` 来解决暂停。
+
+每个暂停对象及其字段的完整结构参见 [暂停剖析](/workflows/hitl/pause-anatomy)。
+
+## 解决每种类型
+
+### 确认
+
+```python
+for step_req in response.step_requirements or []:
+    if step_req.requires_executor_input:
+        for executor_req in step_req.executor_requirements or []:
+            tool_exec = executor_req["tool_execution"]
+            if tool_exec.get("requires_confirmation"):
+                approved = user_approves()
+                executor_req["confirmation"] = approved
+                tool_exec["confirmed"] = approved
+                if not approved:
+                    tool_exec["confirmation_note"] = "User declined"
+
+response = workflow.continue_run(response)
+```
+
+被拒绝时，Agent 会收到拒绝说明并决定下一步做什么（它可能尝试另一个工具，或在响应中显示拒绝）。
+
+### 用户输入
+
+```python
+for step_req in response.step_requirements or []:
+    if step_req.requires_executor_input:
+        for executor_req in step_req.executor_requirements or []:
+            tool_exec = executor_req["tool_execution"]
+            if tool_exec.get("requires_user_input"):
+                values = {
+                    field["name"]: prompt(field["name"])
+                    for field in executor_req.get("user_input_schema") or []
+                }
+                for schema in (
+                    executor_req.get("user_input_schema"),
+                    tool_exec.get("user_input_schema"),
+                ):
+                    for field in schema or []:
+                        if field["name"] in values:
+                            field["value"] = values[field["name"]]
+
+response = workflow.continue_run(response)
+```
+
+这些值会在工具运行前覆盖对应的工具参数。
+
+### 外部执行
+
+`@tool(external_execution=True)` 意味着 Agent 永远不会自己运行该工具。Workflow 暂停，把工具名称和参数交给你，你可以用任何方式运行它：调用后端服务、派发作业、访问特权 API。在需求上设置结果，Agent 会带着该结果继续执行。
+
+```python
+for step_req in response.step_requirements or []:
+    if step_req.requires_executor_input:
+        for executor_req in step_req.executor_requirements or []:
+            tool_exec = executor_req["tool_execution"]
+            if tool_exec.get("external_execution_required"):
+                tool_name = tool_exec["tool_name"]
+                tool_args = tool_exec["tool_args"]
+
+                # Replace this with your own dispatch logic, for example:
+                #   result = my_backend.run(tool_name, **tool_args)
+                #   result = subprocess.run(...).stdout
+                #   result = await microservice.call(tool_name, tool_args)
+                result = my_dispatcher(tool_name, tool_args)
+
+                executor_req["external_execution_result"] = result
+                tool_exec["result"] = result
+
+response = workflow.continue_run(response)
+```
+
+## 流式传输
+
+在流式模式下，Agent 的工具调用暂停时 Workflow 会产出 `StepExecutorPausedEvent`，执行恢复时产出 `StepExecutorContinuedEvent`。
+
+```python
+from agno.run.workflow import (
+    StepExecutorPausedEvent,
+    StepExecutorContinuedEvent,
+    WorkflowCompletedEvent,
+)
+
+for event in workflow.run("What is the weather in Tokyo?", stream=True):
+    if isinstance(event, StepExecutorPausedEvent):
+        print(f"Paused: {event.executor_name} ({event.executor_type})")
+    elif isinstance(event, StepExecutorContinuedEvent):
+        print(f"Resumed: {event.executor_name}")
+    elif isinstance(event, WorkflowCompletedEvent):
+        print("Done")
+
+# The full WorkflowRunOutput is persisted to the session, not yielded in the stream.
+session = workflow.get_session()
+run_output = session.runs[-1] if session and session.runs else None
+
+if run_output and run_output.is_paused:
+    for step_req in run_output.step_requirements or []:
+        for executor_req in step_req.executor_requirements or []:
+            executor_req["confirmation"] = True
+            executor_req["tool_execution"]["confirmed"] = True
+
+    for event in workflow.continue_run(run_output, stream=True):
+        if hasattr(event, "content") and event.content:
+            print(event.content, end="", flush=True)
+```
+
+<Note>
+流式运行暂停后，从 `workflow.get_session().runs[-1]` 读取暂停的运行。`step_requirements` 会持久化到数据库，不会作为流事件发出。
+</Note>
+
+## 复合步骤
+
+执行器 HITL 适用于任何包含带 Agent 或 Team 的 `Step` 的复合步骤。暂停会通过包装原语向上传播。
+
+| 原语 | 行为 |
+|-----------|----------|
+| `Step` | 步骤内的 Agent/Team 调用 HITL 工具时暂停 |
+| `Steps` | 在内部的 `Step`（其 Agent/Team 调用 HITL 工具）上暂停 |
+| `Condition` | 所选分支包含调用 HITL 工具的 `Step` 时暂停 |
+| `Loop` | 在内部的 `Step` 的 Agent/Team 调用 HITL 工具的迭代上暂停 |
+| `Router` | 所选分支包含调用 HITL 工具的 `Step` 时暂停 |
+
+```python
+from agno.workflow.condition import Condition
+from agno.workflow.step import Step
+
+workflow = Workflow(
+    name="ConditionExecutorHITL",
+    db=db,
+    steps=[
+        Step(name="gather_data", executor=gather_data),
+        Condition(
+            name="analysis_decision",
+            evaluator=lambda step_input: True,
+            steps=[Step(name="detailed_analysis", agent=analysis_agent)],
+            else_steps=[Step(name="quick_summary", executor=quick_summary)],
+        ),
+        Step(name="report", executor=generate_report),
+    ],
+)
+```
+
+解决代码不变：遍历 `step_requirements`，找到 `requires_executor_input` 为真的条目，并解决其 `executor_requirements`。
+
+## 同步、异步和继续
+
+| 方法 | 同步 | 异步 |
+|--------|------|-------|
+| 运行 | `workflow.run(input)` | `await workflow.arun(input)` |
+| 流式运行 | `workflow.run(input, stream=True)` | `workflow.arun(input, stream=True)` |
+| 继续 | `workflow.continue_run(run_output)` | `await workflow.acontinue_run(run_output)` |
+| 流式继续 | `workflow.continue_run(run_output, stream=True)` | `workflow.acontinue_run(run_output, stream=True)` |
+
+## 事件
+
+| 事件 | 发出时机 |
+|-------|--------------|
+| `StepStartedEvent` | 步骤开始执行 |
+| `StepExecutorPausedEvent` | Agent/Team 在 HITL 工具调用上暂停 |
+| `StepExecutorContinuedEvent` | 需求解决后 Agent/Team 恢复 |
+| `StepCompletedEvent` | 步骤完成（恢复和任何后续工具调用之后） |
+| `WorkflowCompletedEvent` | Workflow 完成 |
+
+## Cookbooks
+
+[cookbook/04_workflows/08_human_in_the_loop/executor_hitl/](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/executor_hitl) 中的可运行示例：
+
+| 文件 | 演示内容 |
+|------|-------------|
+| `01_agent_confirmation.py` | 带 `requires_confirmation` 的 Agent 工具 |
+| `02_agent_confirmation_stream.py` | 同上，流式 |
+| `03_team_in_step.py` | 带 HITL 工具的 Team 执行器 |
+| `04_agent_confirmation_in_condition_step.py` | `Condition` 内部的执行器 HITL |
+| `05_agent_confirmation_in_loop_step.py` | `Loop` 内部的执行器 HITL |
+| `06_agent_confirmation_in_steps_container.py` | `Steps` 内部的执行器 HITL |
+| `07_agent_confirmation_in_router_step.py` | `Router` 分支内的执行器 HITL |
+| `08_agent_user_input_step.py` | 带 `requires_user_input` 的工具 |
+| `09_executor_continued_event.py` | `StepExecutorContinuedEvent` 生命周期 |
+
+## 开发者资源
+
+- [HITL 概览](/workflows/hitl/overview)
+- [暂停剖析](/workflows/hitl/pause-anatomy)
+- [嵌套 HITL](/workflows/hitl/nested)
+- [步骤级 HITL](/workflows/hitl/step)
+- [Agent HITL](/hitl/overview)
+- [Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/executor_hitl)
+

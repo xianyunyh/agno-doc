@@ -1,0 +1,203 @@
+---
+title: Workflow 中的自定义函数
+sidebarTitle: Workflow 中的自定义函数
+description: 把自定义 Python 函数作为 Step 的执行器传入，作为 Workflow 步骤运行。
+---
+
+自定义函数让你完全控制步骤的逻辑。可以用它们预处理输入、编排 Agent 和团队，以及后处理输出。
+
+**关键能力**
+
+- **自定义逻辑**：实现复杂的业务规则和数据转换
+- **Agent 集成**：在自定义处理逻辑中调用 Agent 和团队
+- **数据流控制**：在步骤之间转换输出
+
+**实现模式**
+
+定义一个以自定义函数为 `executor` 的 `Step`。标准函数接受 `StepInput` 并返回 `StepOutput`。生成器函数可以在产出最终的 `StepOutput` 之前产出执行器事件。
+
+<img
+  className="block dark:hidden"
+  src="/images/custom-function-steps-light.png"
+  alt="自定义函数步骤 Workflow 示意图"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/custom-function-steps-dark.png"
+  alt="自定义函数步骤 Workflow 示意图"
+/>
+
+## 示例
+
+```python
+from agno.workflow import Step, StepInput, StepOutput, Workflow
+
+
+def collect_research(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Research notes for {step_input.input}")
+
+
+def create_content_plan(step_input: StepInput) -> StepOutput:
+    research = step_input.previous_step_content or "No research available"
+    return StepOutput(
+        content=f"Content plan based on:\n{research}",
+    )
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    executor=create_content_plan,
+)
+
+workflow = Workflow(
+    name="Content Planning Workflow",
+    steps=[collect_research, content_planning_step],
+)
+
+workflow.print_response("Agent architecture", markdown=True)
+```
+
+**标准模式**
+
+同步函数步骤遵循以下结构：
+
+```python
+def custom_content_planning_function(step_input: StepInput) -> StepOutput:
+    content = step_input.previous_step_content or str(step_input.input)
+    return StepOutput(content=f"Processed:\n{content}")
+```
+
+## 基于类的执行器
+
+你也可以通过定义实现 `__call__` 方法的类来使用基于类的执行器。
+
+```python
+class CustomExecutor:
+    def __call__(self, step_input: StepInput) -> StepOutput:
+        content = step_input.previous_step_content or str(step_input.input)
+        return StepOutput(content=f"Processed:\n{content}")
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    executor=CustomExecutor(),
+)
+```
+
+**什么时候有用？**
+
+- **初始化时配置**：创建执行器时传入设置、API 密钥或行为标志
+- **有状态执行**：在复用同一个执行器实例时维护状态
+- **可复用组件**：创建可在多个 Workflow 之间共享的已配置执行器实例
+
+当 Workflow 运行可能重叠时，保护可变的执行器状态。
+
+```python
+class CustomExecutor:
+    def __init__(self, prefix: str = "Processed"):
+        self.prefix = prefix
+        self.call_count = 0
+
+    def __call__(self, step_input: StepInput) -> StepOutput:
+        self.call_count += 1
+        content = step_input.previous_step_content or str(step_input.input)
+        return StepOutput(
+            content=f"{self.prefix} call {self.call_count}:\n{content}"
+        )
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    executor=CustomExecutor(prefix="Content plan"),
+)
+```
+
+基于类的执行器也支持异步执行。把 `__call__` 方法定义为异步函数。
+
+```python
+class CustomExecutor:
+    async def __call__(self, step_input: StepInput) -> StepOutput:
+        content = step_input.previous_step_content or str(step_input.input)
+        return StepOutput(content=f"Processed:\n{content}")
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    executor=CustomExecutor(),
+)
+```
+
+详细示例参见 [基于类的执行器](/workflows/usage/class-based-executor)。
+
+## 从自定义函数流式传输
+
+异步生成器函数可以产出 Agent 或团队事件，然后产出最终的 `StepOutput`。AgentOS 随后可以通过 Workflow 流暴露这些事件。
+
+<Note>
+从异步函数执行器中调用 Agent 或团队时，使用 `.arun()`。
+</Note>
+
+```python custom_function_step_async_stream.py
+from typing import AsyncIterator, Union
+
+from agno.agent import Agent
+from agno.db.in_memory import InMemoryDb
+from agno.models.openai import OpenAIResponses
+from agno.run.agent import RunOutputEvent
+from agno.workflow import Step, StepInput, StepOutput
+
+content_planner = Agent(
+    name="Content Planner",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions="Create a concise content plan from the supplied research.",
+    db=InMemoryDb(),
+)
+
+
+async def custom_content_planning_function(
+    step_input: StepInput,
+) -> AsyncIterator[Union[RunOutputEvent, StepOutput]]:
+    message = step_input.input
+    previous_step_content = step_input.previous_step_content
+    planning_prompt = f"""
+    Topic: {message}
+    Research: {previous_step_content or "No research results"}
+    Create a four-week content plan with three posts per week.
+    """
+
+    try:
+        events = content_planner.arun(
+            planning_prompt, stream=True, stream_events=True
+        )
+        async for event in events:
+            yield event
+
+        response = content_planner.get_last_run_output()
+        yield StepOutput(content=response.content if response else "")
+    except Exception as exc:
+        yield StepOutput(
+            content=f"Custom content planning failed: {exc}",
+            success=False,
+        )
+
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    executor=custom_content_planning_function,
+)
+```
+
+<Note>
+基于类的执行器以相同方式支持流式传输。定义 `__call__` 方法以产出事件。
+</Note>
+
+## 安装流式传输依赖
+
+```bash
+uv pip install -U agno openai
+```
+
+<Snippet file="set-openai-key.mdx" />
+
+## 开发者资源
+
+- [带自定义函数的步骤](/workflows/usage/step-with-function)
+- [在 AgentOS 上带流式传输的自定义函数步骤](/workflows/usage/step-with-function-streaming-agentos)
+- [并行步骤 Workflow](/workflows/usage/parallel-steps-workflow)
+

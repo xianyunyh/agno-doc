@@ -1,0 +1,83 @@
+---
+title: "IBM Basic"
+description: "Run a watsonx Mistral Small agent in sync, async, and streaming modes."
+source: cookbook/90_models/ibm/watsonx/basic.py
+---
+
+```python basic.py
+"""
+Ibm Basic
+=========
+
+Cookbook example for `ibm/watsonx/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.ibm import WatsonX
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=WatsonX(id="mistralai/mistral-small-3-1-24b-instruct-2503"), markdown=True
+)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ibm-watsonx-ai
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export IBM_WATSONX_API_KEY="your_ibm_watsonx_api_key_here"
+    export IBM_WATSONX_PROJECT_ID="your_ibm_watsonx_project_id_here"
+    ```
+
+    ```bash Windows
+    $Env:IBM_WATSONX_API_KEY="your_ibm_watsonx_api_key_here"
+    $Env:IBM_WATSONX_PROJECT_ID="your_ibm_watsonx_project_id_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/ibm/watsonx/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/ibm/watsonx/basic.py)

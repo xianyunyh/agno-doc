@@ -1,0 +1,137 @@
+---
+title: Groq
+description: "GroqTools 为 Agent 提供 Groq 的 Whisper 转录、翻译和 TTS API 访问权限。"
+---
+
+`GroqTools` 允许 Agent 与 Groq API 交互，执行快速音频转录、翻译和文本转语音（TTS）。
+
+## 前提条件
+
+使用 `GroqTools` 之前，确保已安装 `groq` 和 `openai` 库并配置好你的 Groq API 密钥。
+
+1.  **安装依赖：**
+    ```bash
+    uv pip install -U groq openai
+    ```
+
+2.  **设置你的 API 密钥：** 从 [Groq Console](https://console.groq.com/keys) 获取你的 API 密钥并将其设置为环境变量。
+
+    <CodeGroup>
+    ```bash Mac
+    export GROQ_API_KEY="your-groq-api-key"
+    ```
+    ```bash Windows
+    setx GROQ_API_KEY "your-groq-api-key"
+    ```
+    </CodeGroup>
+
+## 初始化
+
+导入 `GroqTools` 并将其添加到 Agent 的工具列表。
+
+```python
+from agno.agent import Agent
+from agno.tools.models.groq import GroqTools
+
+agent = Agent(
+    instructions=[
+        "You are a helpful assistant that can transcribe audio, translate text and generate speech."
+    ],
+    tools=[GroqTools()],
+    )
+```
+
+## 使用示例
+
+### 1. 转录音频
+
+转录托管在 URL 的音频文件：
+
+```python transcription_agent.py
+import os
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.models.groq import GroqTools
+
+audio_url = "https://agno-public.s3.amazonaws.com/demo_data/sample_conversation.wav"
+
+agent = Agent(
+    name="Groq Transcription Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[GroqTools()],
+    )
+
+agent.print_response(f"Please transcribe the audio file located at '{audio_url}'")
+```
+
+### 2. 翻译音频和生成语音
+
+将音频文件（例如法语）翻译为英语，然后从翻译后的文本生成新的音频文件。
+
+```python translation_agent.py
+import base64
+from pathlib import Path
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.models.groq import GroqTools
+from agno.utils.media import save_base64_data
+
+local_audio_path = "tmp/sample-fr.mp3"
+output_path = Path("tmp/sample-en.wav")
+output_path.parent.mkdir(parents=True, exist_ok=True)
+
+agent = Agent(
+    name="Groq Translation Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[GroqTools()],
+)
+
+instruction = (
+    f"Translate the audio file at '{local_audio_path}' to English. "
+    f"Then, generate a new audio file using the translated English text."
+)
+response = agent.run(instruction)
+if response and response.audio:
+    base64_audio = base64.b64encode(response.audio[0].content).decode("utf-8")
+    save_base64_data(base64_audio, str(output_path))
+```
+你可以在初始化期间自定义用于转录、翻译和 TTS 的底层 Groq 模型：
+
+```python
+groq_tools = GroqTools(
+    transcription_model="whisper-large-v3",
+    translation_model="whisper-large-v3",
+    tts_model="playai-tts",
+    tts_voice="Chip-PlayAI"
+)
+```
+
+## 工具包参数
+
+| 参数                | 类型           | 默认值                | 描述                                                                                   |
+| ------------------------ | -------------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| `api_key`                | `Optional[str]`| `None`                 | 用于认证的 Groq API 密钥。如果未提供，则使用 GROQ_API_KEY 环境变量。   |
+| `transcription_model`    | `str`          | `"whisper-large-v3"`   | 用于音频转录的模型。                                                        |
+| `translation_model`      | `str`          | `"whisper-large-v3"`   | 用于音频翻译为英语的模型。                                               |
+| `tts_model`              | `str`          | `"playai-tts"`         | 用于文本转语音生成的模型。                                                  |
+| `tts_voice`              | `str`          | `"Chip-PlayAI"`        | 用于文本转语音生成的声音。                                                  |
+| `enable_transcribe_audio`| `bool`         | `True`                 | 启用音频转录功能。                                                     |
+| `enable_translate_audio` | `bool`         | `True`                 | 启用音频翻译功能。                                                       |
+| `enable_generate_speech` | `bool`         | `True`                 | 启用文本转语音生成功能。                                               |
+| `all`                    | `bool`         | `False`                | 启用所有可用函数。为 True 时，忽略所有启用标志。                     |
+
+## 工具包函数
+
+`GroqTools` 工具包提供以下函数：
+
+| 函数           | 描述                                                                   |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `transcribe_audio` | 使用 Groq Whisper 从本地文件路径或公共 URL 转录音频。  |
+| `translate_audio`  | 使用 Groq 将本地文件路径或公共 URL 的音频翻译为英语。 |
+| `generate_speech`  | 使用 Groq TTS 从文本生成语音。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/models/groq.py)
+- [转录示例](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/groq/transcription_agent.py)
+- [翻译示例](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/groq/translation_agent.py)

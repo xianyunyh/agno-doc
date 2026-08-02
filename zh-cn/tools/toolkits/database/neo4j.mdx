@@ -1,0 +1,93 @@
+---
+title: Neo4j
+description: Neo4jTools 工具包让 Agent 能够与 Neo4j 图数据库交互，查询和管理图数据。
+sidebarTitle: Neo4j
+keywords: [neo4j, database]
+---
+
+**Neo4jTools** 让 Agent 能够与 Neo4j 图数据库交互，查询和管理图数据。
+
+## 前提条件
+
+以下示例需要 `neo4j` 库。
+
+```shell
+uv pip install -U neo4j
+```
+
+你还需要一个 Neo4j 数据库。以下示例使用运行在 Docker 容器中的 Neo4j 数据库。
+
+```shell
+docker run -d -p 7474:7474 -p 7687:7687 --name neo4j -e NEO4J_AUTH=neo4j/password neo4j
+```
+
+确保将 `NEO4J_URI` 环境变量设置为 Neo4j 数据库的 URI。
+
+```shell
+    export NEO4J_URI=bolt://localhost:7687
+    export NEO4J_USERNAME=neo4j
+    export NEO4J_PASSWORD=password
+    export OPENAI_API_KEY=xxx
+```
+
+安装依赖
+
+```shell
+uv pip install -U neo4j openai agno
+```
+
+## 示例
+
+以下 Agent 可以与 Neo4j 图数据库交互：
+
+```python neo4j_tools.py
+from agno.agent import Agent
+from agno.tools.neo4j import Neo4jTools
+
+agent = Agent(
+    instructions=[
+        "You are a graph database assistant that helps with Neo4j operations",
+        "Execute Cypher queries to analyze graph data and relationships",
+        "Provide insights about graph structure and patterns",
+        "Help with graph data modeling and optimization",
+    ],
+    tools=[Neo4jTools()],
+)
+
+agent.print_response("Show me the schema of the graph database", stream=True)
+```
+
+将上面的代码保存为 `neo4j_tools.py`，然后运行：
+
+```shell
+python neo4j_tools.py
+```
+
+## 工具包参数
+
+| 参数               | 类型                | 默认值                 | 描述                                                    |
+| ----------------------- | ------------------- | ----------------------- | -------------------------------------------------------------- |
+| `uri`                   | `Optional[str]`     | `None`                  | Neo4j 连接 URI。如果未设置则使用 NEO4J_URI，然后是 `bolt://localhost:7687`。 |
+| `user`                  | `Optional[str]`     | `None`                  | Neo4j 用户名。如果未设置则使用 NEO4J_USERNAME。              |
+| `password`              | `Optional[str]`     | `None`                  | Neo4j 密码。如果未设置则使用 NEO4J_PASSWORD。              |
+| `database`              | `Optional[str]`     | `None`                  | 要连接的数据库名称。默认为 `neo4j`。            |
+| `enable_list_labels`    | `bool`              | `True`                  | 启用列出节点标签。                                  |
+| `enable_list_relationships` | `bool`          | `True`                  | 启用列出关系类型。                           |
+| `enable_get_schema`     | `bool`              | `True`                  | 启用模式信息检索。                         |
+| `enable_run_cypher`     | `bool`              | `True`                  | 启用 Cypher 查询执行。                               |
+| `all`                   | `bool`              | `False`                 | 为 True 时启用所有功能。                  |
+
+## 工具包函数
+
+| 函数              | 描述                                                      |
+| --------------------- | ---------------------------------------------------------------- |
+| `list_labels`         | 列出图数据库中的所有节点标签。                     |
+| `list_relationship_types` | 列出图数据库中的所有关系类型。          |
+| `get_schema`          | 获取关于图的全面模式信息。           |
+| `run_cypher_query`    | 在图数据库上执行 Cypher 查询。                   |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/neo4j.py)
+- [Neo4j 文档](https://neo4j.com/docs/)
+- [Cypher 查询语言](https://neo4j.com/docs/cypher-manual/current/)

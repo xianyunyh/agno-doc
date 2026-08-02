@@ -1,0 +1,64 @@
+---
+title: Nebius
+description: NebiusTools 提供对 Nebius Token Factory 文本转图像生成能力的访问，支持高级 AI 模型。
+---
+
+## 前提条件
+
+以下示例需要 `openai` 库：
+
+```shell
+uv pip install -U openai
+```
+
+设置 `NEBIUS_API_KEY` 环境变量：
+
+```shell
+export NEBIUS_API_KEY="your-nebius-api-key"
+```
+
+## 示例
+
+以下 Agent 可以使用 Nebius Token Factory 生成图像：
+
+```python
+from agno.agent import Agent
+from agno.tools.models.nebius import NebiusTools
+
+agent = Agent(
+    instructions=[
+        "You are an AI image generation assistant using Nebius Token Factory",
+        "Create high-quality images based on user descriptions",
+        "Provide detailed information about the generated images",
+        "Help users refine their prompts for better results",
+    ],
+    tools=[NebiusTools()],
+)
+
+agent.print_response("Generate an image of a futuristic city with flying cars at sunset", stream=True)
+```
+
+## 工具包参数
+
+| 参数            | 类型                | 默认值                           | 描述                                                    |
+| -------------------- | ------------------- | --------------------------------- | -------------------------------------------------------------- |
+| `api_key`            | `Optional[str]`     | `None`                            | Nebius API 密钥。如果未设置则使用 NEBIUS_API_KEY。              |
+| `base_url`           | `str`               | `"https://api.tokenfactory.nebius.com/v1"` | Nebius API 基础 URL。                                       |
+| `image_model`        | `str`               | `"black-forest-labs/flux-schnell"` | 默认图像生成模型。                              |
+| `image_quality`      | `Optional[str]`     | `"standard"`                      | 图像质量设置。                                        |
+| `image_size`         | `Optional[str]`     | `"1024x1024"`                     | 默认图像尺寸。                                     |
+| `image_style`        | `Optional[str]`     | `None`                            | 图像风格偏好。                                       |
+| `enable_generate_image` | `bool`           | `True`                            | 启用图像生成功能。                        |
+| `all`                | `bool`              | `False`                           | 启用所有可用函数。                               |
+
+## 工具包函数
+
+| 函数         | 描述                                                      |
+| ---------------- | ---------------------------------------------------------------- |
+| `generate_image` | 使用 Nebius Token Factory AI 模型从文本描述生成图像。  |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/models/nebius.py)
+- [Nebius Token Factory 文档](https://docs.tokenfactory.nebius.com/)
+- [Nebius API 参考](https://api.tokenfactory.nebius.com/docs)

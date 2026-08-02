@@ -1,0 +1,87 @@
+---
+title: "Aimlapi Basic"
+description: "Run an AIMLAPI agent four ways: sync, async, and streaming variants of each."
+source: cookbook/90_models/aimlapi/basic.py
+---
+
+<Warning>
+  This example uses `gpt-5.2`, but AIMLAPI's current GPT-5.2 model ID is `openai/gpt-5-2`. Apply the migration below before running. See [AIMLAPI's GPT-5.2 reference](https://docs.aimlapi.com/api-references/text-models-llm/openai/gpt-5.2).
+</Warning>
+
+```python basic.py
+"""
+Aimlapi Basic
+=============
+
+Cookbook example for `aimlapi/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.aimlapi import AIMLAPI
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=AIMLAPI(id="gpt-5.2"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your AI/ML API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export AIMLAPI_API_KEY="your_aimlapi_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:AIMLAPI_API_KEY="your_aimlapi_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Update the AIMLAPI model ID">
+    Replace `AIMLAPI(id="gpt-5.2")` with `AIMLAPI(id="openai/gpt-5-2")` in the saved file.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/aimlapi/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/aimlapi/basic.py)

@@ -1,0 +1,39 @@
+---
+title: 休眠
+description: "使用 SleepTools.sleep() 暂停 Agent 执行指定的秒数。"
+---
+
+## 示例
+
+以下 Agent 将使用 `sleep` 工具暂停执行给定的秒数。
+
+```python cookbook/91_tools/sleep_tools.py
+from agno.agent import Agent
+from agno.tools.sleep import SleepTools
+
+# Create an Agent with the Sleep tool
+agent = Agent(tools=[SleepTools()], name="Sleep Agent")
+
+# Example 1: Sleep for 2 seconds
+agent.print_response("Sleep for 2 seconds")
+
+# Example 2: Sleep for a longer duration
+agent.print_response("Sleep for 5 seconds")
+```
+
+## 工具包参数
+
+| 参数      | 类型   | 默认值 | 描述                                |
+| -------------- | ------ | ------- | ------------------------------------------ |
+| `enable_sleep` | `bool` | `True`  | 启用休眠功能                |
+| `all`          | `bool` | `False` | 为 True 时启用所有功能 |
+
+## 工具包函数
+
+| 函数 | 描述                                        |
+| -------- | -------------------------------------------------- |
+| `sleep`  | 暂停执行指定的秒数 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/sleep.py)

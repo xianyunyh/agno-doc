@@ -1,0 +1,65 @@
+---
+title: Yfinance
+description: "YFinanceTools 为 Agent 提供来自 Yahoo Finance 的股价、基本面和分析师数据。"
+---
+
+**YFinanceTools** 让 Agent 能够访问来自 Yahoo Finance 的股票数据、金融信息等。
+
+## 前提条件
+
+以下示例需要 `yfinance` 和 `openai` 库。
+
+```shell
+uv pip install -U yfinance openai
+```
+
+## 示例
+
+以下 Agent 将提供 NVDA（Nvidia Corporation）的股价和分析师推荐信息。
+
+```python cookbook/91_tools/yfinance_tools.py
+from agno.agent import Agent
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    tools=[YFinanceTools(all=True)],
+    description="You are an investment analyst that researches stock prices, analyst recommendations, and stock fundamentals.",
+    instructions=["Format your response using markdown and use tables to display data where possible."],
+)
+agent.print_response("Share the NVDA stock price and analyst recommendations", markdown=True)
+```
+
+## 工具包参数
+
+默认只启用 `get_current_stock_price`。单独启用其余功能或传入 `all=True`。
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --------- | ---- | ------- | ----------- |
+| `enable_stock_price` | `bool` | `True` | 启用 get_current_stock_price 函数 |
+| `enable_company_info` | `bool` | `False` | 启用 get_company_info 函数 |
+| `enable_stock_fundamentals` | `bool` | `False` | 启用 get_stock_fundamentals 函数 |
+| `enable_income_statements` | `bool` | `False` | 启用 get_income_statements 函数 |
+| `enable_key_financial_ratios` | `bool` | `False` | 启用 get_key_financial_ratios 函数 |
+| `enable_analyst_recommendations` | `bool` | `False` | 启用 get_analyst_recommendations 函数 |
+| `enable_company_news` | `bool` | `False` | 启用 get_company_news 函数 |
+| `enable_technical_indicators` | `bool` | `False` | 启用 get_technical_indicators 函数 |
+| `enable_historical_prices` | `bool` | `False` | 启用 get_historical_prices 函数 |
+| `all` | `bool` | `False` | 启用所有函数。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `get_current_stock_price` | 获取当前股价。 |
+| `get_company_info` | 获取公司信息。 |
+| `get_stock_fundamentals` | 获取股票基本面。 |
+| `get_income_statements` | 获取利润表。 |
+| `get_key_financial_ratios` | 获取关键财务比率。 |
+| `get_analyst_recommendations` | 获取分析师推荐。 |
+| `get_company_news` | 获取公司新闻。 |
+| `get_technical_indicators` | 获取技术指标。 |
+| `get_historical_prices` | 获取历史价格。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/yfinance.py)

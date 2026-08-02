@@ -1,0 +1,49 @@
+---
+title: 聊天历史
+sidebarTitle: 概述
+description: 持久化并访问对话历史以支持多轮交互。
+keywords: [chat history, conversation history, session history, multi-turn conversations]
+---
+
+聊天历史让你的 Agent、团队和 Workflow 记住并引用先前的对话，创造智能且感知上下文的交互。
+
+每次交互不必从零开始，聊天历史让你可以：
+
+- **保持对话连续性** - 在会话中基于先前的交流继续
+- **提供个性化响应** - 引用过去的交互来定制输出
+- **避免重复提问** - 访问之前提供的信息
+- **支持长时间运行的对话** - 通过持久化记忆支持多轮对话
+
+<Note>
+所有历史功能都要求在 Agent、团队或 Workflow 上配置数据库。设置详情参见 [Database](/database/overview)。
+</Note>
+
+
+## 了解更多
+
+<CardGroup cols={3}>
+  <Card
+    title="Agent 中的聊天历史"
+    icon="robot"
+    iconType="duotone"
+    href="/history/agent/overview"
+  >
+    为 Agent 配置历史存储和检索。
+  </Card>
+  <Card
+    title="团队中的聊天历史"
+    icon="users"
+    iconType="duotone"
+    href="/history/team/overview"
+  >
+    在团队成员之间共享对话上下文。
+  </Card>
+  <Card
+    title="Workflow 中的聊天历史"
+    icon="diagram-project"
+    iconType="duotone"
+    href="/history/workflow/overview"
+  >
+    为 Workflow 步骤启用历史。
+  </Card>
+</CardGroup>

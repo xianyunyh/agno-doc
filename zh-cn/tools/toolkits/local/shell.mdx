@@ -1,0 +1,44 @@
+---
+title: Shell
+description: "使用 ShellTools.run_shell_command() 从 Agent 运行 shell 命令。"
+---
+
+**ShellTools** 让 Agent 能够与 shell 交互以运行命令。
+
+## 示例
+
+以下 Agent 将运行一个 shell 命令并显示当前目录的内容。
+
+<Note>
+  向 Agent 提及你的操作系统，确保它运行正确的命令。
+</Note>
+
+```python cookbook/91_tools/shell_tools.py
+from agno.agent import Agent
+from agno.tools.shell import ShellTools
+
+agent = Agent(tools=[ShellTools()])
+agent.print_response("Show me the contents of the current directory", markdown=True)
+```
+
+<Warning>
+`ShellTools` 运行模型构造的任何命令，没有白名单或确认门。设置 `base_dir` 只设置命令的工作目录；它不限制命令可以访问的内容。对于不可信的提示词保持人工监督，并在沙箱（容器、VM 或 [Daytona](/tools/toolkits/others/daytona)）中运行不可信的代码执行。
+</Warning>
+
+## 工具包参数
+
+| 参数                  | 类型                       | 默认值 | 描述                                          |
+| -------------------------- | -------------------------- | ------- | ---------------------------------------------------- |
+| `base_dir`                 | `Optional[Union[Path, str]]` | `None`  | shell 命令执行的基础目录          |
+| `enable_run_shell_command` | `bool`       | `True`  | 启用运行 shell 命令的功能         |
+| `all`                      | `bool`       | `False` | 为 True 时启用所有功能          |
+
+## 工具包函数
+
+| 函数            | 描述                                           |
+| ------------------- | ----------------------------------------------------- |
+| `run_shell_command` | 运行 shell 命令并返回输出或错误。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/shell.py)

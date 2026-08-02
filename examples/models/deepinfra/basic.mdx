@@ -1,0 +1,92 @@
+---
+title: "DeepInfra Basic"
+description: "Run DeepSeek V3 on DeepInfra with synchronous, asynchronous, and streaming responses."
+source: cookbook/90_models/deepinfra/basic.py
+---
+
+Run DeepSeek V3 through DeepInfra with synchronous, asynchronous, and streaming agent responses.
+
+<Warning>
+  DeepInfra marks the pinned `meta-llama/Llama-2-70b-chat-hf` model as deprecated, and its model page is unavailable. Replace it with the current `deepseek-ai/DeepSeek-V3` model before running.
+</Warning>
+
+```python basic.py
+"""
+Deepinfra Basic
+===============
+
+Cookbook example for `deepinfra/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.deepinfra import DeepInfra  # noqa
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=DeepInfra(id="meta-llama/Llama-2-70b-chat-hf"),
+    markdown=True,
+)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your DeepInfra API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export DEEPINFRA_API_KEY="your_deepinfra_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:DEEPINFRA_API_KEY="your_deepinfra_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Use a current DeepInfra model">
+    Replace `meta-llama/Llama-2-70b-chat-hf` with `deepseek-ai/DeepSeek-V3` in the saved file.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/deepinfra/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/deepinfra/basic.py)

@@ -1,0 +1,27 @@
+---
+title: 用于 Agent 的 In-Memory 存储
+sidebarTitle: Agent
+description: 使用 InMemoryDb 在当前 Python 进程中存储 Agent 会话和运行历史。
+---
+
+`InMemoryDb` 在当前 Python 进程中存储 Agent 的会话和运行历史。进程退出时数据会丢失。
+
+## 用法
+
+安装依赖：
+
+```shell
+uv pip install agno openai
+```
+
+```python
+from agno.agent import Agent
+from agno.db.in_memory import InMemoryDb
+
+db = InMemoryDb()
+
+agent = Agent(db=db, add_history_to_context=True)
+
+agent.print_response("Give me an easy dinner recipe")
+agent.print_response("Which ingredients did you just recommend?")
+```

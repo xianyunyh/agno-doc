@@ -1,0 +1,160 @@
+---
+title: Streamable HTTP 传输
+sidebarTitle: Streamable HTTP
+description: "使用 url 和 transport 参数通过 Streamable HTTP 将 MCPTools 连接到 MCP 服务器。"
+---
+
+新的 [Streamable HTTP 传输](https://modelcontextprotocol.io/specification/draft/basic/transports#streamable-http) 取代了协议版本 `2024-11-05` 的 HTTP+SSE 传输。
+
+这种传输方式让 MCP 服务器可以处理多个客户端连接，也可以使用 SSE 进行服务器到客户端的流式传输。
+
+要使用它，初始化 `MCPTools`，传入 MCP 服务器的 URL 并将 transport 设置为 `streamable-http`：
+
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.mcp import MCPTools
+
+# Initialize and connect to the Streamable HTTP MCP server
+mcp_tools = MCPTools(url="https://docs.agno.com/mcp", transport="streamable-http")
+await mcp_tools.connect()
+
+try:
+    agent = Agent(model=OpenAIResponses(id="gpt-5.2"), tools=[mcp_tools])
+    await agent.aprint_response("What can you tell me about MCP support in Agno?", stream=True)
+finally:
+    # Always close the connection when done
+    await mcp_tools.close()
+```
+
+
+你也可以使用 `server_params` 参数定义 MCP 连接。这样你可以指定每次请求发送给 MCP 服务器的请求头，以及超时值：
+
+```python
+from agno.tools.mcp import MCPTools, StreamableHTTPClientParams
+
+server_params = StreamableHTTPClientParams(
+    url=...,
+    headers=...,
+    timeout=...,
+    sse_read_timeout=...,
+    terminate_on_close=...,
+)
+
+# Initialize and connect using server parameters
+mcp_tools = MCPTools(server_params=server_params, transport="streamable-http")
+await mcp_tools.connect()
+
+try:
+    # Use mcp_tools with your agent
+    pass
+finally:
+    await mcp_tools.close()
+```
+
+
+## 完整示例
+
+设置一个简单的本地服务器，并使用 Streamable HTTP 传输连接到它：
+
+<Note>
+下面的示例还展示了 `MultiMCPTools`，它已弃用，将在未来的版本中移除。请改用多个 `MCPTools` 实例。
+</Note>
+
+
+<Steps>
+    <Step title="设置服务器">
+        ```python streamable_http_server.py
+        from mcp.server.fastmcp import FastMCP
+
+        mcp = FastMCP("calendar_assistant")
+
+
+        @mcp.tool()
+        def get_events(day: str) -> str:
+            return f"There are no events scheduled for {day}."
+
+
+        @mcp.tool()
+        def get_birthdays_this_week() -> str:
+            return "It is your mom's birthday tomorrow"
+
+
+        if __name__ == "__main__":
+            mcp.run(transport="streamable-http")
+        ```
+    </Step>
+
+    <Step title="设置客户端">
+        ```python streamable_http_client.py
+        import asyncio
+
+        from agno.agent import Agent
+        from agno.models.openai import OpenAIResponses
+        from agno.tools.mcp import MCPTools, MultiMCPTools
+
+        # This is the URL of the MCP server we want to use.
+        server_url = "http://localhost:8000/mcp"
+
+
+        async def run_agent(message: str) -> None:
+            # Initialize and connect to the Streamable HTTP MCP server
+            mcp_tools = MCPTools(transport="streamable-http", url=server_url)
+            await mcp_tools.connect()
+
+            try:
+                agent = Agent(
+                    model=OpenAIResponses(id="gpt-5.2"),
+                    tools=[mcp_tools],
+                    markdown=True,
+                )
+                await agent.aprint_response(input=message, stream=True, markdown=True)
+            finally:
+                await mcp_tools.close()
+
+
+        # Using MultiMCPTools, we can connect to multiple MCP servers at once, even if they use different transports.
+        # In this example we connect to both our example server (Streamable HTTP transport), and a different server (stdio transport).
+        async def run_agent_with_multimcp(message: str) -> None:
+            # Initialize and connect to multiple MCP servers with different transports
+            mcp_tools = MultiMCPTools(
+                commands=["npx -y @openbnb/mcp-server-airbnb --ignore-robots-txt"],
+                urls=[server_url],
+                urls_transports=["streamable-http"],
+            )
+            await mcp_tools.connect()
+
+            try:
+                agent = Agent(
+                    model=OpenAIResponses(id="gpt-5.2"),
+                    tools=[mcp_tools],
+                    markdown=True,
+                )
+                await agent.aprint_response(input=message, stream=True, markdown=True)
+            finally:
+                await mcp_tools.close()
+
+
+        if __name__ == "__main__":
+            asyncio.run(run_agent("Do I have any birthdays this week?"))
+            asyncio.run(
+                run_agent_with_multimcp(
+                    "Can you check when is my mom's birthday, and if there are any AirBnb listings in SF for two people for that day?"
+                )
+            )
+        ```
+    </Step>
+
+    <Step title="运行服务器">
+        ```bash
+        python streamable_http_server.py
+        ```
+    </Step>
+
+    <Step title="运行客户端">
+        ```bash
+        python streamable_http_client.py
+        ```
+    </Step>
+</Steps>

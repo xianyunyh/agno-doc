@@ -1,0 +1,47 @@
+---
+title: Agent with Tools
+description: "Give a local LM Studio agent WebSearchTools and stream its response to a web-search query."
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.lmstudio import LMStudio
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=LMStudio(id="qwen2.5-7b-instruct-1m"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+agent.print_response("Whats happening in France?", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install LM Studio">
+
+    Install LM Studio from [here](https://lmstudio.ai/download) and download the
+    model you want to use.
+
+  </Step>
+
+  <Step title="Install dependencies">
+
+    ```bash
+    uv pip install -U ddgs openai agno
+    ```
+
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

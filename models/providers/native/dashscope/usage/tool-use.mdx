@@ -1,0 +1,44 @@
+---
+title: Agent with Tools
+description: Give a DashScope qwen-plus agent web search tools and stream the response.
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.dashscope import DashScope
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=DashScope(id="qwen-plus"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+agent.print_response("What's happening in AI today?", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export DASHSCOPE_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

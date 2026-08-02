@@ -1,0 +1,74 @@
+---
+title: "Google Maps"
+description: "GoogleMapTools 通过 Google Maps API 搜索地点、获取路线、对地址进行地理编码，并检查海拔、时区和距离数据。"
+---
+
+**GoogleMapTools** 让 Agent 能够与各种 Google Maps 服务交互，进行基于位置的操作，包括地点搜索、路线、地理编码等。
+
+## 前提条件
+
+以下示例需要 `googlemaps` 和 `google-maps-places` 库，以及可以从 [Google Cloud Console](https://console.cloud.google.com/projectselector2/google/maps-apis/credentials) 获取的 API 密钥。
+
+```shell
+uv pip install googlemaps google-maps-places openai
+```
+
+```shell
+export GOOGLE_MAPS_API_KEY=your_api_key_here
+```
+
+你需要在 Google Cloud Console 中启用以下 API：
+
+- Places API
+- Directions API
+- Geocoding API
+- Address Validation API
+- Distance Matrix API
+- Elevation API
+- Time Zone API
+
+## 示例
+
+Google Maps 工具包的基本用法：
+
+```python
+from agno.agent import Agent
+from agno.tools.google.maps import GoogleMapTools
+
+agent = Agent(tools=[GoogleMapTools()])
+agent.print_response("Find coffee shops in San Francisco")
+```
+
+更多示例参见 [Google Maps Tools 示例](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/google_maps_tools.py)。
+
+## 工具包参数
+
+| 参数             | 类型            | 默认值 | 描述                                                                      |
+| --------------------- | --------------- | ------- | ------------------------------------------------------------------------- |
+| `api_key`             | `Optional[str]` | `None`  | Google Maps API 密钥。如果未设置则使用 GOOGLE_MAPS_API_KEY。 |
+| `enable_search_places` | `bool`          | `True`  | 启用地点搜索功能。 |
+| `enable_get_directions` | `bool`         | `True`  | 启用获取路线功能。 |
+| `enable_geocode`       | `bool`          | `True`  | 启用地理编码功能。 |
+| `enable_reverse_geocode` | `bool`        | `True`  | 启用反向地理编码功能。 |
+| `enable_validate_address` | `bool`       | `True`  | 启用地址验证功能。 |
+| `enable_get_distance_matrix` | `bool`    | `True`  | 启用距离矩阵功能。 |
+| `enable_get_elevation` | `bool`          | `True`  | 启用海拔功能。 |
+| `enable_get_timezone`  | `bool`          | `True`  | 启用时区功能。 |
+| `all`                  | `bool`          | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `search_places` | 搜索地点。 |
+| `get_directions` | 获取路线。 |
+| `geocode` | 对地址进行地理编码。 |
+| `reverse_geocode` | 反向地理编码坐标。 |
+| `validate_address` | 验证地址。 |
+| `get_distance_matrix` | 获取距离矩阵。 |
+| `get_elevation` | 获取海拔。 |
+| `get_timezone` | 获取时区。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/google_maps.py)

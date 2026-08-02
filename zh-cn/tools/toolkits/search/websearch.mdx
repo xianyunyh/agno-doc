@@ -1,0 +1,59 @@
+---
+title: 网页搜索
+description: "使用 WebSearchTools 通过 DDGS 元搜索库跨 Google、Bing、DuckDuckGo、Brave、Yandex 和 Yahoo 等后端搜索网页。"
+---
+
+**WebSearchTools** 是一个多功能工具包，让 Agent 能够使用多个搜索后端搜索网页。它使用 DDGS 元搜索库，支持 Google、Bing、DuckDuckGo、Brave、Yandex、Yahoo 等后端。
+
+这是通用网页搜索功能的推荐工具包。DuckDuckGo 特定用法参见 [DuckDuckGoTools](/tools/toolkits/search/duckduckgo)。
+
+## 前提条件
+
+以下示例需要 `ddgs` 和 `openai` 库。
+
+```shell
+uv pip install -U ddgs openai
+```
+
+## 示例
+
+```python
+from agno.agent import Agent
+from agno.tools.websearch import WebSearchTools
+
+# Basic usage with auto backend selection
+agent = Agent(tools=[WebSearchTools()])
+agent.print_response("What's happening in France?", markdown=True)
+
+# Use a specific backend (e.g., google, bing, brave, yandex)
+agent_google = Agent(
+    tools=[WebSearchTools(backend="google")]
+)
+agent_google.print_response("Latest AI news", markdown=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型              | 默认值  | 描述                                                                                          |
+| ------------------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `enable_search`     | `bool`            | `True`   | 启用网页搜索函数。                                                                          |
+| `enable_news`       | `bool`            | `True`   | 启用新闻搜索函数。                                                                         |
+| `backend`           | `str`             | `"auto"` | 用于搜索的后端。选项：`"auto"`、`"duckduckgo"`、`"google"`、`"bing"`、`"brave"`、`"yandex"`、`"yahoo"` 等。 |
+| `modifier`          | `Optional[str]`   | `None`   | 要前置到搜索查询的修饰符。                                                             |
+| `fixed_max_results` | `Optional[int]`   | `None`   | 固定的最大结果数。                                                                   |
+| `proxy`             | `Optional[str]`   | `None`   | 请求使用的代理。                                                                           |
+| `timeout`           | `Optional[int]`   | `10`     | 等待响应的最大秒数。                                                              |
+| `verify_ssl`        | `bool`            | `True`   | 是否验证 SSL 证书。                                                                 |
+| `timelimit`         | `Optional[str]`   | `None`   | 结果的时间限制。`"d"`（天）、`"w"`（周）、`"m"`（月）、`"y"`（年）。                    |
+| `region`            | `Optional[str]`   | `None`   | 结果的区域（例如 `"us-en"`、`"uk-en"`、`"ru-ru"`）。                                        |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `web_search` | 使用配置的后端搜索网页。 |
+| `web_search_news` | 使用配置的后端搜索新闻。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/websearch.py)

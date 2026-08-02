@@ -1,0 +1,57 @@
+---
+title: Linear
+description: "LinearTools 让 Agent 通过其 GraphQL API 创建、更新和查询 Linear 中的 issue 和用户。"
+---
+
+**LinearTools** 让 Agent 能够执行 [Linear](https://linear.app/) 任务。
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库，以及可以从[这里](https://linear.app/settings/account/security)获取的 Linear API 密钥。
+
+```shell
+uv pip install requests openai
+```
+
+```shell
+export LINEAR_API_KEY="LINEAR_API_KEY"
+```
+
+## 示例
+
+以下 Agent 将使用 Linear API 为特定用户搜索项目中的 issue。
+
+```python cookbook/91_tools/linear_tools.py
+from agno.agent import Agent
+from agno.tools.linear import LinearTools
+
+agent = Agent(
+    name="Linear Tool Agent",
+    tools=[LinearTools()],
+    markdown=True,
+)
+
+agent.print_response("Show all the issues assigned to user id: 12021")
+```
+
+## 工具包参数
+
+| 参数 | 类型  | 默认值 | 描述         |
+| --------- | ----- | ------- | ------------------- |
+| `api_key` | `str` | `None`  | 添加 Linear API 密钥。 |
+
+## 工具包函数
+
+| 函数                   | 描述                                                      |
+| -------------------------- | ---------------------------------------------------------------- |
+| `get_user_details`         | 获取认证用户的详情。                                |
+| `get_teams_details`        | 获取带 ID 和名称的团队列表。                |
+| `get_issue_details`        | 按 issue ID 检索特定 issue 的详情。                |
+| `create_issue`             | 创建新 issue。 |
+| `update_issue`             | 更新 issue。 |
+| `search_issues`            | 搜索 issue。 |
+| `list_users`               | 列出用户。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/linear.py)

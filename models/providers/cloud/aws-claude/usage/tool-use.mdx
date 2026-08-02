@@ -1,0 +1,45 @@
+---
+title: Agent with Tools
+description: Give an AWS Claude agent web search tools.
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.aws import Claude
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Claude(id="global.anthropic.claude-sonnet-4-5-20250929-v1:0"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+agent.print_response("Whats happening in France?", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your AWS Credentials">
+    ```bash
+    export AWS_ACCESS_KEY_ID=***
+    export AWS_SECRET_ACCESS_KEY=***
+    export AWS_REGION=***
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U 'anthropic[bedrock]' ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

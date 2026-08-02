@@ -1,0 +1,173 @@
+---
+title: OpenAI
+description: "OpenAITools gives an agent access to OpenAI's audio transcription, image generation, and text-to-speech APIs."
+---
+
+OpenAITools allow an Agent to interact with OpenAI models for performing audio transcription, image generation, and text-to-speech.
+
+<Warning>
+In Agno v2.7.2, `image_model` still defaults to the deprecated `dall-e-3`. Set `image_model="gpt-image-2"` for the current OpenAI image model.
+</Warning>
+
+## Prerequisites
+
+Before using `OpenAITools`, ensure you have the `openai` library installed and your OpenAI API key configured.
+
+1. **Install dependencies:**
+   ```bash
+   uv pip install -U openai
+   ```
+
+2. **Set your API key:** Obtain your API key from [OpenAI](https://platform.openai.com/account/api-keys) and set it as an environment variable.
+
+   <CodeGroup>
+   ```bash Mac
+   export OPENAI_API_KEY=xxx
+   ```
+   ```bash Windows
+   setx OPENAI_API_KEY xxx
+   ```
+   </CodeGroup>
+
+## Initialization
+
+Import `OpenAITools` and add it to your Agent's tool list.
+
+```python
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+
+agent = Agent(
+    name="OpenAI Agent",
+    tools=[OpenAITools()],
+    markdown=True,
+)
+```
+
+## Usage Examples
+
+### 1. Transcribing Audio
+
+The agent transcribes an audio file:
+
+```python transcription_agent.py
+from pathlib import Path
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import download_file
+
+audio_url = "https://agno-public.s3.amazonaws.com/demo_data/sample_conversation.wav"
+
+local_audio_path = Path("tmp/sample_conversation.wav")
+download_file(audio_url, local_audio_path)
+
+agent = Agent(
+    name="OpenAI Transcription Agent",
+    tools=[OpenAITools(transcription_model="whisper-1")],
+    markdown=True,
+)
+
+agent.print_response(f"Transcribe the audio file located at '{local_audio_path}'")
+```
+
+### 2. Generating Images
+
+The agent generates an image from a text prompt:
+
+```python image_generation_agent.py
+import base64
+
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import save_base64_data
+
+agent = Agent(
+    name="OpenAI Image Generation Agent",
+    tools=[OpenAITools(image_model="gpt-image-2")],
+    markdown=True,
+)
+
+response = agent.run("Generate a photorealistic image of a cozy coffee shop interior")
+
+if response.images:
+    image_base64 = base64.b64encode(response.images[0].content).decode("utf-8")
+    save_base64_data(image_base64, "tmp/coffee_shop.png")
+```
+
+### 3. Generating Speech
+
+The agent generates speech from text:
+
+```python speech_synthesis_agent.py
+import base64
+
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import save_base64_data
+
+agent = Agent(
+    name="OpenAI Speech Agent",
+    tools=[OpenAITools(
+        text_to_speech_model="tts-1",
+        text_to_speech_voice="alloy",
+        text_to_speech_format="mp3"
+    )],
+    markdown=True,
+)
+
+response = agent.run("Generate audio for the text: 'Hello, this is a synthesized voice example.'")
+if response and response.audio:
+    audio_base64 = base64.b64encode(response.audio[0].content).decode("utf-8")
+    save_base64_data(audio_base64, "tmp/hello.mp3")
+```
+
+<Note> View more examples [here](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/models/openai_tools.py). </Note>
+
+## Customization
+
+You can customize the underlying OpenAI models used for transcription, image generation, and TTS:
+
+```python
+OpenAITools(
+    transcription_model="whisper-1",
+    image_model="gpt-image-2",
+    text_to_speech_model="tts-1-hd",
+    text_to_speech_voice="nova",
+    text_to_speech_format="wav"
+)
+```
+
+## Toolkit Params
+
+| Parameter                   | Type           | Default    | Description                                           |
+| --------------------------- | -------------- | ---------- | ----------------------------------------------------- |
+| `api_key`                   | `Optional[str]`| `None`     | OpenAI API key. Uses OPENAI_API_KEY env var if not provided |
+| `enable_transcription`      | `bool`         | `True`     | Enable audio transcription functionality              |
+| `enable_image_generation`   | `bool`         | `True`     | Enable image generation functionality                 |
+| `enable_speech_generation`  | `bool`         | `True`     | Enable speech generation functionality                |
+| `all`                       | `bool`         | `False`    | Enable all tools when set to True                     |
+| `transcription_model`       | `str`          | `whisper-1`| Model to use for audio transcription                 |
+| `text_to_speech_voice`      | `str`          | `alloy`    | Voice to use for text-to-speech (alloy, echo, fable, onyx, nova, shimmer) |
+| `text_to_speech_model`      | `str`          | `tts-1`    | Model to use for text-to-speech (tts-1, tts-1-hd)    |
+| `text_to_speech_format`     | `str`          | `mp3`      | Audio format for TTS output (mp3, opus, aac, flac, wav, pcm) |
+| `image_model`               | `str`          | `dall-e-3` | Model to use for image generation                     |
+| `image_quality`             | `Optional[str]`| `None`     | Quality setting for image generation                  |
+| `image_size`                | `Optional[str]`| `None`     | Size setting for image generation                     |
+| `image_style`               | `Optional[str]`| `None`     | Style setting for image generation (vivid, natural)  |
+
+## Toolkit Functions
+
+The `OpenAITools` toolkit provides the following functions:
+
+| Function           | Description                                                                 |
+| ------------------ | --------------------------------------------------------------------------- |
+| `transcribe_audio` | Transcribes audio from a local file path |
+| `generate_image`   | Generates images based on a text prompt |
+| `generate_speech`  | Synthesizes speech from text |
+
+## Developer Resources
+
+- [Tools](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/openai.py)
+- [OpenAI Transcription Guide](https://platform.openai.com/docs/guides/speech-to-text)
+- [OpenAI Image Generation Guide](https://platform.openai.com/docs/guides/image-generation?image-generation-model=gpt-image-2)
+- [OpenAI Text-to-Speech Guide](https://platform.openai.com/docs/guides/text-to-speech)

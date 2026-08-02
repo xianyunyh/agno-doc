@@ -1,0 +1,144 @@
+---
+title: X（Twitter）
+description: "使用 XTools 和 consumer key/secret 以及访问令牌凭据发布、回复、私信和搜索 X（Twitter）。"
+---
+
+**XTools** 允许 Agent 与 X 交互，提供发布、私信和搜索推文的功能。
+
+## 前提条件
+
+安装依赖：
+
+```shell
+uv pip install -U agno openai tweepy
+```
+
+<Info>Tweepy 是一个用于与 X API 交互的 Python 库。</Info>
+
+## 设置
+
+1. **创建 X 开发者账户**
+
+   - 访问 [developer.x.com](https://developer.x.com) 并申请开发者访问权限
+   - 在你的开发者门户中创建新项目和应用
+
+2. **配置应用权限**
+
+   - 选择**读取和写入**以创建帖子和回复
+   - 如果 Agent 将发送私信，选择**读取、写入和私信**
+   - 更改应用权限后重新生成访问令牌和密钥
+
+3. **生成 API 凭据**
+
+   - 导航到应用部分的"Keys and tokens"
+   - 生成并复制这些凭据：
+     - API Key & Secret
+     - Bearer Token
+     - Access Token & Secret
+
+4. **配置环境**
+
+   <CodeGroup>
+   ```bash Mac/Linux
+   export X_CONSUMER_KEY=your_api_key
+   export X_CONSUMER_SECRET=your_api_secret
+   export X_ACCESS_TOKEN=your_access_token
+   export X_ACCESS_TOKEN_SECRET=your_access_token_secret
+   export X_BEARER_TOKEN=your_bearer_token
+   export OPENAI_API_KEY=your_openai_api_key
+   ```
+
+   ```bash Windows
+   $Env:X_CONSUMER_KEY="your_api_key"
+   $Env:X_CONSUMER_SECRET="your_api_secret"
+   $Env:X_ACCESS_TOKEN="your_access_token"
+   $Env:X_ACCESS_TOKEN_SECRET="your_access_token_secret"
+   $Env:X_BEARER_TOKEN="your_bearer_token"
+   $Env:OPENAI_API_KEY="your_openai_api_key"
+   ```
+   </CodeGroup>
+
+## 示例
+
+将 `@AgnoAgi` 替换为与你的访问令牌关联的 X 用户名。
+
+```python cookbook/91_tools/x_tools.py
+from agno.agent import Agent
+from agno.tools.x import XTools
+
+# Initialize the X toolkit
+x_tools = XTools()
+
+# Create an agent with the X toolkit
+agent = Agent(
+    instructions=[
+        "Use your tools to interact with X (Twitter) as the authorized user @AgnoAgi",
+        "When asked to create a post, generate appropriate content based on the request",
+        "Do not actually post content unless explicitly instructed to do so",
+        "Provide informative responses about the user's timeline and posts",
+        "Respect X's usage policies and rate limits",
+    ],
+    tools=[x_tools],
+)
+
+# Get your home timeline
+agent.print_response(
+    "Can you return my x profile with my home timeline?", markdown=True
+)
+
+# # Get information about a user
+# agent.print_response(
+#     "Can you retrieve information about this user https://x.com/AgnoAgi ",
+#     markdown=True,
+# )
+
+# # Reply to a post
+# agent.print_response(
+#     "Can you reply to this [post ID] post as a general message as to how great this project is: https://x.com/AgnoAgi",
+#     markdown=True,
+# )
+
+# # Send a direct message
+# agent.print_response(
+#     "Send direct message to the user @AgnoAgi telling them I want to learn more about them and a link to their community.",
+#     markdown=True,
+# )
+
+# # Create a new post
+# agent.print_response(
+#     "Create & post content about how 2025 is the year of the AI agent", markdown=True
+# )
+```
+
+<Note>
+  参见[完整的 XTools cookbook 示例](/examples/tools/x-tools)。
+</Note>
+
+## 工具包参数
+
+| 参数              | 类型            | 默认值 | 描述                                                    |
+| ---------------------- | --------------- | ------- | -------------------------------------------------------------- |
+| `bearer_token`         | `Optional[str]` | `None`  | 用于认证的 Bearer 令牌                                |
+| `consumer_key`         | `Optional[str]` | `None`  | 用于认证的 Consumer key                              |
+| `consumer_secret`      | `Optional[str]` | `None`  | 用于认证的 Consumer secret                           |
+| `access_token`         | `Optional[str]` | `None`  | 用于认证的 Access token                              |
+| `access_token_secret`  | `Optional[str]` | `None`  | 用于认证的 Access token secret                       |
+| `enable_post_tweet`    | `bool`          | `True`  | 启用发布推文功能                                        |
+| `enable_reply_tweet`   | `bool`          | `True`  | 启用回复推文功能                                        |
+| `enable_send_dm`       | `bool`          | `True`  | 启用发送私信功能                                        |
+| `enable_search_tweets` | `bool`          | `True`  | 启用搜索推文功能                                        |
+| `all`                  | `bool`          | `False` | 启用所有功能。为 True 时覆盖单个标志。                  |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `post_tweet` | 发布新推文。 |
+| `reply_tweet` | 回复现有推文。 |
+| `send_dm` | 发送私信。 |
+| `search_tweets` | 搜索推文。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/x.py)
+- [Tweepy 文档](https://docs.tweepy.org/)

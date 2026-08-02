@@ -1,0 +1,82 @@
+---
+title: "Imagen Tool"
+description: "Generate an image with the GeminiTools Imagen toolkit driven by a GPT-4o agent and save the result as a PNG."
+source: cookbook/90_models/google/gemini/imagen_tool.py
+---
+
+```python imagen_tool.py
+"""Example: Using the GeminiTools Toolkit for Image Generation
+
+Make sure you have set the GOOGLE_API_KEY environment variable.
+Example prompts to try:
+- "Create a surreal painting of a floating city in the clouds at sunset"
+- "Generate a photorealistic image of a cozy coffee shop interior"
+- "Design a cute cartoon mascot for a tech startup, vector style"
+- "Create an artistic portrait of a cyberpunk samurai in a rainy city"
+
+Run `uv pip install google-genai agno` to install the necessary dependencies.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.models.gemini import GeminiTools
+from agno.utils.media import save_base64_data
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    tools=[GeminiTools()],
+)
+
+agent.print_response(
+    "Create an artistic portrait of a cyberpunk samurai in a rainy city",
+)
+response = agent.run_response
+if response and response.images:
+    save_base64_data(str(response.images[0].content), "tmp/cyberpunk_samurai.png")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai openai
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `imagen_tool.py`, then run:
+    ```bash
+    python imagen_tool.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/imagen_tool.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/imagen_tool.py)

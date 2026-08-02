@@ -1,0 +1,88 @@
+---
+title: Zep
+description: ZepTools 工具包让 Agent 能够与 Zep 记忆系统交互，提供存储、检索和搜索与用户会话关联的记忆数据的能力。
+sidebarTitle: Zep
+keywords: [zep, database]
+---
+
+**ZepTools** 让 Agent 能够与 Zep 记忆系统交互，提供存储、检索和搜索与用户会话关联的记忆数据的能力。
+
+## 前提条件
+
+以下示例需要 `zep-cloud` 和 `openai` Python 包以及一个 Zep API 密钥。
+
+```shell
+uv pip install zep-cloud openai
+```
+
+```shell
+export ZEP_API_KEY=your_api_key
+```
+
+## 示例
+
+以下示例演示如何创建一个可以访问 Zep 记忆的 Agent：
+
+```python cookbook/91_tools/zep_tools.py
+import time
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.zep import ZepTools
+
+# Initialize the ZepTools
+zep_tools = ZepTools(user_id="agno", session_id="agno-session", add_instructions=True)
+
+# Initialize the Agent
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[zep_tools],
+    dependencies={"memory": zep_tools.get_zep_memory(memory_type="context")},
+    add_dependencies_to_context=True,
+)
+
+# Interact with the Agent so that it can learn about the user
+agent.print_response("My name is John Billings")
+agent.print_response("I live in NYC")
+agent.print_response("I'm going to a concert tomorrow")
+
+# Allow the memories to sync with Zep database
+time.sleep(10)
+
+# Refresh the context
+agent.dependencies["memory"] = zep_tools.get_zep_memory(memory_type="context")
+
+# Ask the Agent about the user
+agent.print_response("What do you know about me?")
+```
+
+## 工具包参数
+
+| 参数                | 类型     | 默认值 | 描述                                           |
+| ------------------------ | -------- | ------- | ----------------------------------------------------- |
+| `session_id`             | `Optional[str]`    | `None`  | 可选的会话 ID。如果未提供则自动生成。  |
+| `user_id`                | `Optional[str]`    | `None`  | 可选的用户 ID。如果未提供则自动生成。     |
+| `api_key`                | `Optional[str]`    | `None`  | Zep API 密钥。如果未提供，则使用 ZEP_API_KEY 环境变量。 |
+| `ignore_assistant_messages` | `bool` | `False` | 添加到记忆时是否忽略助手消息。 |
+| `enable_add_zep_message`        | `bool`   | `True`  | 启用 `add_zep_message` 工具。        |
+| `enable_get_zep_memory`         | `bool`   | `True`  | 启用 `get_zep_memory` 工具。       |
+| `enable_search_zep_memory`      | `bool`   | `True`  | 启用 `search_zep_memory` 工具。   |
+| `instructions`           | `Optional[str]`    | `None`  | 使用 Zep 工具的自定义指令。          |
+| `add_instructions`       | `bool`   | `False` | 是否添加默认指令。                  |
+| `all`                    | `bool`   | `False` | 为 True 时启用所有工具。                   |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| -------- | ----------- |
+| `add_zep_message` | 向当前 Zep 会话记忆添加消息。接受 `role`（str）表示消息发送者，`content`（str）表示消息文本。返回确认或错误消息。 |
+| `get_zep_memory` | 检索当前 Zep 会话的记忆。接受可选 `memory_type`（str）参数，选项为 "context"（默认）或 "messages"。返回请求的记忆内容或错误。 |
+| `search_zep_memory` | 在 Zep 知识图谱中搜索相关事实或节点。接受 `query`（str）查找相关结果，以及可选 `search_scope`（str）参数，选项为 "edges"（默认，用于事实）或 "nodes"。返回搜索结果或错误消息。 |
+
+## 异步工具包
+
+`ZepAsyncTools` 类提供工具包函数的异步版本。其构造函数接受普通布尔值 `add_zep_message`、`get_zep_memory` 和 `search_zep_memory`，而不是上面的 `enable_*` 名称，并且没有 `all` 参数。其 `search_zep_memory` 也接受 `scope` 和 `limit` 而不是 `search_scope`。
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/zep.py)

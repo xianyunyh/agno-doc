@@ -1,0 +1,70 @@
+---
+title: 上下文中的状态
+sidebarTitle: 上下文中的状态
+description: "在会话状态中设置用户的姓名和年龄，并在不同的会话和用户之间加载这些值。"
+mode: wide
+---
+
+使用会话状态在会话之间携带用户上下文。状态持久化，并且可以按用户和会话检索。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python session_state_in_context.py
+    from agno.agent import Agent
+    from agno.db.sqlite import SqliteDb
+    from agno.models.openai import OpenAIResponses
+
+    db = SqliteDb(db_file="tmp/agent.db")
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        instructions="Users name is {user_name} and age is {age}",
+        db=db,
+    )
+
+    # Sets the session state for the session with the id "user_1_session_1"
+    agent.print_response(
+        "What is my name?",
+        session_id="user_1_session_1",
+        user_id="user_1",
+        session_state={"user_name": "John", "age": 30},
+        stream=True,
+    )
+
+    # Will load the session state from the session with the id "user_1_session_1"
+    agent.print_response("How old am I?", session_id="user_1_session_1", user_id="user_1", stream=True)
+
+    # Sets the session state for the session with the id "user_2_session_1"
+    agent.print_response(
+        "What is my name?",
+        session_id="user_2_session_1",
+        user_id="user_2",
+        session_state={"user_name": "Jane", "age": 25},
+        stream=True,
+    )
+
+    # Will load the session state from the session with the id "user_2_session_1"
+    agent.print_response("How old am I?", session_id="user_2_session_1", user_id="user_2", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python session_state_in_context.py
+    ```
+  </Step>
+
+</Steps>

@@ -1,0 +1,43 @@
+---
+title: Newspaper
+description: "NewspaperTools 使用 newspaper3k 库的 Article 类，公开 get_article_text 函数，从 URL 下载并解析文章文本。"
+---
+
+**NewspaperTools** 让 Agent 能够使用 newspaper3k 库阅读新闻文章。
+
+## 前提条件
+
+以下示例需要 `newspaper3k` 和 `lxml_html_clean` 库。
+
+```shell
+uv pip install -U newspaper3k lxml_html_clean openai
+```
+
+## 示例
+
+以下 Agent 将总结关于语言模型的 Wikipedia 文章。
+
+```python cookbook/91_tools/newspaper_tools.py
+from agno.agent import Agent
+from agno.tools.newspaper import NewspaperTools
+
+agent = Agent(tools=[NewspaperTools()])
+agent.print_response("Please summarize https://en.wikipedia.org/wiki/Language_model")
+```
+
+## 工具包参数
+
+| 参数          | 类型   | 默认值 | 描述                                                   |
+| ------------------ | ------ | ------- | ------------------------------------------------------------- |
+| `enable_get_article_text` | `bool` | `True`  | 启用检索文章文本的功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数           | 描述                                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_article_text` | 从指定 URL 检索文章文本。参数包括 `url` 文章的 URL。返回文章文本，如果检索失败则返回错误消息。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/newspaper.py)

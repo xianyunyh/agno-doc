@@ -1,0 +1,65 @@
+---
+title: "Newspaper4K Tools"
+description: "Summarize a blog post from its URL with the Newspaper4kTools article reader."
+source: cookbook/91_tools/newspaper4k_tools.py
+---
+
+```python newspaper4k_tools.py
+"""
+Newspaper4K Tools
+=============================
+
+Demonstrates newspaper4k tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.newspaper4k import Newspaper4kTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(tools=[Newspaper4kTools(enable_read_article=True)])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Please summarize https://www.rockymountaineer.com/blog/experience-icefields-parkway-scenic-drive-lifetime"
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno lxml-html-clean newspaper4k openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `newspaper4k_tools.py`, then run:
+    ```bash
+    python newspaper4k_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/newspaper4k_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/newspaper4k_tools.py)

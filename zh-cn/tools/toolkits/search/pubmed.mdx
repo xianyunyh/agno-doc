@@ -1,0 +1,46 @@
+---
+title: Pubmed
+description: "使用 PubmedTools 的 search_pubmed 函数搜索 PubMed 文章，当设置 results_expanded 时返回扩展的文章详情。"
+---
+
+**PubmedTools** 让 Agent 能够搜索 PubMed 文章。
+
+## 前提条件
+
+以下示例需要 `openai` 库。
+
+```shell
+uv pip install -U openai
+```
+
+## 示例
+
+以下 Agent 将搜索与 "ulcerative colitis" 相关的 PubMed 文章。
+
+```python cookbook/91_tools/pubmed_tools.py
+from agno.agent import Agent
+from agno.tools.pubmed import PubmedTools
+
+agent = Agent(tools=[PubmedTools()])
+agent.print_response("Tell me about ulcerative colitis.")
+```
+
+## 工具包参数
+
+| 参数     | 类型  | 默认值                    | 描述                                                            |
+| ------------- | ----- | -------------------------- | ---------------------------------------------------------------------- |
+| `email`       | `str` | `"your_email@example.com"` | 指定要使用的电子邮件地址。                                    |
+| `max_results` | `Optional[int]` | `None`                     | 可选参数，指定返回的最大结果数。 |
+| `results_expanded` | `bool` | `False` | 返回扩展的文章详情，包括作者、期刊、DOI、URL、关键词和 MeSH 术语。 |
+| `enable_search_pubmed` | `bool` | `True` | 启用 search_pubmed 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数        | 描述                                                                                                                                                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_pubmed` | 基于指定查询搜索 PubMed 文章。参数包括 `query` 搜索词和 `max_results` 返回的最大结果数（默认 10）。返回包含搜索结果（包括发布日期、标题和摘要）的 JSON 字符串。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/pubmed.py)

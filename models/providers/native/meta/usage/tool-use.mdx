@@ -1,0 +1,45 @@
+---
+title: Agent with Tools
+description: Give a Llama agent a stock price tool with YFinanceTools.
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.meta import Llama
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    model=Llama(id="Llama-4-Maverick-17B-128E-Instruct-FP8"),
+    tools=[YFinanceTools()],
+)
+
+if __name__ == "__main__":
+    agent.print_response("What is the price of AAPL stock?")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your LLAMA API key">
+    ```bash
+    export LLAMA_API_KEY=YOUR_API_KEY
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install llama-api-client yfinance agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

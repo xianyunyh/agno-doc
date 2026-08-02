@@ -1,0 +1,82 @@
+---
+title: BrightData
+description: "BrightDataTools 让 Agent 能够将网页抓取为 markdown、捕获截图、运行搜索引擎查询，并从 LinkedIn、Amazon、Instagram 等平台提取结构化数据源。"
+---
+
+**BrightDataTools** 提供全面的网页抓取能力，包括 markdown 转换、截图、搜索引擎结果，以及来自 LinkedIn、Amazon、Instagram 等多个平台的结构化数据源。
+
+## 前提条件
+
+以下示例需要 `requests` 库：
+
+```shell
+uv pip install -U requests openai
+```
+
+你还需要一个 BrightData API 密钥。设置 `BRIGHT_DATA_API_KEY` 环境变量：
+
+```shell
+export BRIGHT_DATA_API_KEY="YOUR_BRIGHTDATA_API_KEY"
+```
+
+可选地，你可以配置 zone 设置：
+
+```shell
+export BRIGHT_DATA_WEB_UNLOCKER_ZONE="your_web_unlocker_zone"
+export BRIGHT_DATA_SERP_ZONE="your_serp_zone"
+```
+
+## 示例
+
+抓取网页并以 Markdown 返回其内容：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.brightdata import BrightDataTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[
+        BrightDataTools(
+            enable_screenshot=True,
+        )
+    ],
+    markdown=True,
+    )
+
+# Example 1: Scrape a webpage as Markdown
+agent.print_response(
+    "Scrape this webpage as markdown: https://docs.agno.com/introduction",
+)
+```
+
+## 工具包参数
+
+| 参数                   | 类型           | 默认值            | 描述                                                                                                   |
+| --------------------------- | -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `api_key`                   | `Optional[str]`| `None`             | BrightData API 密钥。如果未提供，则使用 BRIGHT_DATA_API_KEY 环境变量。                         |
+| `enable_scrape_markdown`    | `bool`         | `True`             | 启用 scrape_as_markdown 函数。                                                                      |
+| `enable_screenshot`         | `bool`         | `True`             | 启用 screenshot 函数。 |
+| `enable_search`             | `bool`         | `True`             | 启用搜索引擎查询。 |
+| `enable_serp`               | `bool`         | `True`             | 启用 SERP 查询。 |
+| `enable_linkedin`           | `bool`         | `False`            | 启用 LinkedIn 数据源。 |
+| `enable_amazon`             | `bool`         | `False`            | 启用 Amazon 数据源。 |
+| `enable_instagram`          | `bool`         | `False`            | 启用 Instagram 数据源。 |
+| `all`                       | `bool`         | `False`            | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `scrape_as_markdown` | 抓取 URL 并以 markdown 返回内容。 |
+| `screenshot` | 捕获 URL 的截图。 |
+| `search` | 运行搜索引擎查询。 |
+| `get_serp` | 获取搜索引擎结果页。 |
+| `get_linkedin_data` | 从 LinkedIn 提取结构化数据。 |
+| `get_amazon_data` | 从 Amazon 提取结构化数据。 |
+| `get_instagram_data` | 从 Instagram 提取结构化数据。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/brightdata.py)

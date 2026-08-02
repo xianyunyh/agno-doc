@@ -1,0 +1,43 @@
+---
+title: Agent Flex Tier
+description: Run o4-mini on the flex service tier with the OpenAIResponses model.
+---
+
+## Code
+
+```python agent_flex_tier.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+
+agent = Agent(
+    model=OpenAIResponses(id="o4-mini", service_tier="flex"),
+    markdown=True,
+)
+
+agent.print_response("Share a 2 sentence horror story")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export OPENAI_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `agent_flex_tier.py`, then run:
+    ```bash
+    python agent_flex_tier.py
+    ```
+  </Step>
+</Steps>

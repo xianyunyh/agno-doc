@@ -1,0 +1,98 @@
+---
+title: 构建 Agent
+sidebarTitle: 构建 Agent
+description: "从一个模型、工具和指令的简单组合开始。"
+keywords: [agent, agents, ai agents, introduction]
+mode: wide
+---
+
+要构建高效的 Agent，从简单的组合开始：一个模型、工具和指令。运行正常后，再根据需要添加更多功能。例如，下面是最简单的可访问 `HackerNews` 的 Agent：
+
+```python hackernews_agent.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+)
+agent.print_response("Trending startups and products.", stream=True)
+```
+
+## 运行你的 Agent
+
+开发时使用 `Agent.print_response()`。它以可读格式在终端中打印响应。
+
+生产环境中使用 `Agent.run()` 或 `Agent.arun()`：
+```python
+from typing import Iterator
+from agno.agent import Agent, RunOutputEvent, RunEvent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    instructions="Write a report on the topic. Output only the report.",
+    markdown=True,
+)
+
+# Stream the response
+stream: Iterator[RunOutputEvent] = agent.run("Trending products", stream=True)
+for chunk in stream:
+    if chunk.event == RunEvent.run_content and chunk.content:
+        print(chunk.content)
+```
+
+## 可调用的工厂函数
+
+为 `tools` 或 `knowledge` 传入函数而不是静态列表。该函数会在每次运行开始时解析，因此工具集或知识库可以随用户或会话而变化。
+
+```python callable_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.run import RunContext
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.tools.yfinance import YFinanceTools
+
+
+def get_tools(run_context: RunContext):
+    role = (run_context.session_state or {}).get("role", "general")
+    if role == "finance":
+        return [YFinanceTools()]
+    return [DuckDuckGoTools()]
+
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5-mini"),
+    tools=get_tools,
+    cache_callables=False,
+)
+
+agent.print_response("AAPL stock price?", session_state={"role": "finance"}, stream=True)
+agent.print_response("Latest AI news?", session_state={"role": "general"}, stream=True)
+```
+
+### 可调用对象的缓存设置
+
+<Snippet file="concept-callable-factories-caching.mdx" />
+
+## 下一步
+
+熟悉基础之后，根据需要添加功能：
+
+| 任务 | 指南 |
+|------|-------|
+| 运行 Agent | [运行 Agent](/agents/running-agents) |
+| 调试 Agent | [调试 Agent](/agents/debugging-agents) |
+| 管理会话 | [Agent 会话](/sessions/overview) |
+| 处理输入/输出 | [输入与输出](/input-output/overview) |
+| 添加工具 | [工具](/tools/overview) |
+| 管理上下文 | [上下文工程](/context/overview) |
+| 添加知识 | [Knowledge](/knowledge/overview) |
+| 处理图像、音频、视频、文件 | [多模态](/multimodal/overview) |
+| 添加护栏 | [Guardrails](/guardrails/overview) |
+| 开发时缓存响应 | [响应缓存](/models/cache-response) |

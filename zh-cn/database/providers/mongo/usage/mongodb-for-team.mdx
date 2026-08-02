@@ -1,0 +1,86 @@
+---
+title: 用于Team的 MongoDB
+sidebarTitle: Team
+description: 使用 MongoDb 在 MongoDB 中存储Team会话和运行历史。
+---
+
+`MongoDb` 在 MongoDB 中存储 团队 的会话和运行历史。
+
+## 用法
+
+提供 `db_url` 或 `db_client`。默认数据库名为 `agno`；设置 `db_name` 以使用其他数据库。以下示例使用 `db_url`。
+
+安装 `agno`、`pymongo`、`openai` 和 `ddgs` 包：
+
+```shell
+uv pip install agno pymongo openai ddgs
+```
+
+### 运行 MongoDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `27017` 上启动 MongoDB：
+
+```bash
+docker run -d \
+  --name local-mongo \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=mongoadmin \
+  -e MONGO_INITDB_ROOT_PASSWORD=secret \
+  mongo
+```
+
+```python mongodb_for_team.py
+from typing import List
+
+from agno.agent import Agent
+from agno.db.mongo import MongoDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from pydantic import BaseModel
+
+db_url = "mongodb://mongoadmin:secret@localhost:27017"
+db = MongoDb(db_url=db_url)
+
+class Article(BaseModel):
+    title: str
+    summary: str
+    reference_links: List[str]
+
+hn_researcher = Agent(
+    name="HackerNews Researcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Gets top stories from HackerNews.",
+    tools=[HackerNewsTools()],
+)
+
+web_searcher = Agent(
+    name="Web Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Searches the web for information on a topic",
+    tools=[WebSearchTools()],
+    add_datetime_to_context=True,
+)
+
+hn_team = Team(
+    name="HackerNews Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[hn_researcher, web_searcher],
+    db=db,
+    instructions=[
+        "First, search HackerNews for what the user is asking about.",
+        "Then, ask the web searcher to search for each story to get more information.",
+        "Finally, provide a thoughtful and engaging summary.",
+    ],
+    output_schema=Article,
+    markdown=True,
+    show_members_responses=True,
+)
+
+hn_team.print_response("Write an article about the top 2 stories on HackerNews")
+```
+
+## 参数
+
+<Snippet file="db-mongodb-params.mdx" />

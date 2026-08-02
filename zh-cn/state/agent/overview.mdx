@@ -1,0 +1,305 @@
+---
+title: Agent 会话状态
+sidebarTitle: 概述
+description: 在会话内的多次运行之间管理 Agent 中的持久化状态
+keywords: agent state, session state, stateful agents, persistent data, agent memory, state management
+---
+
+你的 Agent 经常需要在运行/会话期间访问某些数据。可能是待办清单、用户配置文件或任何其他内容。
+
+当这些数据需要在多次运行之间保持可访问，或需要在会话期间更新时，你应该将其视为**会话状态**。
+
+会话状态可以从工具调用、前置钩子和后置钩子以及 Agent 运行的其他函数中访问。你也可以在系统消息中使用它，最终呈现给模型。
+
+如果 Agent 有可用的数据库，会话状态也会持久化到数据库中，并在会话继续时自动加载。
+
+<Note>
+**理解 Agent 的"无状态性"**：Agno 中的 Agent 不直接在内存中的 `Agent` 对象上维护工作状态。相反，它们提供状态管理能力：
+
+- `agent.get_session_state(session_id=session_id)` 方法从数据库中检索特定会话的会话状态
+- `Agent` 上的 `session_state` 参数为**新会话**提供**默认**状态数据
+- 工作状态按运行管理，并按会话持久化到数据库
+- Agent 实例（或其属性）在运行期间不会被修改
+</Note>
+
+## 状态管理
+
+现在我们已经了解了什么是会话状态，看看它是如何工作的：
+
+- 你可以使用默认状态变量的字典设置 Agent 的 `session_state` 参数。这将作为初始状态。
+- 你可以将 `session_state` 传递给 `agent.run()`。对于该运行，它将优先于 Agent 的默认状态。
+- 你可以在工具调用和其他函数中通过 `run_context.session_state` 访问会话状态。
+- `session_state` 将存储在数据库中。**同一会话内**的后续运行将从数据库加载状态。更多信息参见[指南](/state/agent/overview#maintaining-state-across-multiple-runs)。
+- 你可以在系统消息中使用 `session_state` 中的任何数据，方法是在 `description` 和 `instructions` 参数中引用它。更多信息参见[指南](/state/agent/overview#using-state-in-instructions)。
+- 你可以通过将 `enable_agentic_state` 参数设置为 `True`，让 Agent 自动更新会话状态。更多信息参见[指南](/state/agent/overview#agentic-session-state)。
+
+下面是一个 Agent 管理购物清单的示例：
+
+```python session_state.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.run import RunContext
+
+# Define a tool that adds an item to the shopping list
+def add_item(run_context: RunContext, item: str) -> str:
+    """Add an item to the shopping list."""
+
+    # We access the session state via run_context.session_state
+    run_context.session_state["shopping_list"].append(item)
+
+    return f"The shopping list is now {run_context.session_state['shopping_list']}"
+
+
+# Create an Agent that maintains state
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    # Database to store sessions and their state
+    db=SqliteDb(db_file="tmp/agents.db"),
+    # Initialize the session state with an empty shopping list. This will be the default state for all sessions.
+    session_state={"shopping_list": []},
+    tools=[add_item],
+    # You can use variables from the session state in the instructions
+    instructions="Current state (shopping list) is: {shopping_list}",
+    markdown=True,
+)
+
+# Example usage
+agent.print_response("Add milk, eggs, and bread to the shopping list", stream=True)
+print(f"Final session state: {agent.get_session_state()}")
+```
+
+<Note>
+  `RunContext` 对象会自动作为参数传递给工具。
+  对 `run_context.session_state` 的任何更新都会自动持久化到数据库，并反映在会话状态中。
+  更多信息参见 [RunContext schema](/reference/run/run-context)。
+</Note>
+
+<Check>
+  使用 `Team` 时，会话状态也会在团队成员之间共享。更多信息参见 [团队](/state/team/overview)。
+</Check>
+
+## 在多次运行之间保持状态
+
+**会话**的一大优势是能够在同一会话内的多次运行之间保持状态。例如，假设 Agent 正在帮助用户跟踪购物清单。
+
+<Tip>
+  你必须通过 `db` 参数配置存储，状态才能跨运行持久化。更多信息参见 [Storage](/database/overview)。
+</Tip>
+
+
+```python shopping_list.py
+from textwrap import dedent
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.run import RunContext
+
+
+# Define tools to manage our shopping list
+def add_item(run_context: RunContext, item: str) -> str:
+    """Add an item to the shopping list and return confirmation."""
+    # Add the item if it's not already in the list
+    if item.lower() not in [i.lower() for i in run_context.session_state["shopping_list"]]:
+        run_context.session_state["shopping_list"].append(item)  # type: ignore
+        return f"Added '{item}' to the shopping list"
+    else:
+        return f"'{item}' is already in the shopping list"
+
+
+def remove_item(run_context: RunContext, item: str) -> str:
+    """Remove an item from the shopping list by name."""
+    # Case-insensitive search
+    for i, list_item in enumerate(run_context.session_state["shopping_list"]):
+        if list_item.lower() == item.lower():
+            run_context.session_state["shopping_list"].pop(i)
+            return f"Removed '{list_item}' from the shopping list"
+
+    return f"'{item}' was not found in the shopping list"
+
+
+def list_items(run_context: RunContext) -> str:
+    """List all items in the shopping list."""
+    shopping_list = run_context.session_state["shopping_list"]
+
+    if not shopping_list:
+        return "The shopping list is empty."
+
+    items_text = "\n".join([f"- {item}" for item in shopping_list])
+    return f"Current shopping list:\n{items_text}"
+
+
+# Create a Shopping List Manager Agent that maintains state
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    # Initialize the session state with an empty shopping list (default session state for all sessions)
+    session_state={"shopping_list": []},
+    db=SqliteDb(db_file="tmp/example.db"),
+    tools=[add_item, remove_item, list_items],
+    # You can use variables from the session state in the instructions
+    instructions=dedent("""\
+        Your job is to manage a shopping list.
+
+        The shopping list starts empty. You can add items, remove items by name, and list all items.
+
+        Current shopping list: {shopping_list}
+    """),
+    markdown=True,
+)
+
+# Example usage
+agent.print_response("Add milk, eggs, and bread to the shopping list", stream=True)
+print(f"Session state: {agent.get_session_state()}")
+
+agent.print_response("I got bread", stream=True)
+print(f"Session state: {agent.get_session_state()}")
+
+agent.print_response("I need apples and oranges", stream=True)
+print(f"Session state: {agent.get_session_state()}")
+
+agent.print_response("whats on my list?", stream=True)
+print(f"Session state: {agent.get_session_state()}")
+
+agent.print_response(
+    "Clear everything from my list and start over with just bananas and yogurt",
+    stream=True,
+)
+print(f"Session state: {agent.get_session_state()}")
+
+```
+
+## Agent 驱动的会话状态
+
+Agno 提供一种方式，让 Agent 自动更新会话状态。
+
+只需将 `enable_agentic_state` 参数设置为 `True`。
+
+```python agentic_session_state.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    db=SqliteDb(db_file="tmp/agents.db"),
+    model=OpenAIResponses(id="gpt-5.2"),
+    session_state={"shopping_list": []},
+    add_session_state_to_context=True,  # Required so the agent is aware of the session state
+    enable_agentic_state=True,  # Adds a tool to manage the session state
+)
+
+agent.print_response("Add milk, eggs, and bread to the shopping list", stream=True)
+print(f"Session state: {agent.get_session_state()}")
+```
+
+<Tip>
+  不要忘记设置 `add_session_state_to_context=True`，让会话状态
+  对 Agent 的上下文可用。
+</Tip>
+
+## 在指令中使用状态
+
+你可以在指令中引用会话状态中的变量。
+
+<Tip>
+  不要在指令中使用 f-string 语法。直接使用 `{key}`
+  语法。Agno 会为你替换值。
+</Tip>
+
+```python state_in_instructions.py
+from textwrap import dedent
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+
+agent = Agent(
+    db=SqliteDb(db_file="tmp/agents.db"),
+    model=OpenAIResponses(id="gpt-5.2"),
+    # Initialize the session state with a variable
+    session_state={"user_name": "John"},
+    # You can use variables from the session state in the instructions
+    instructions="User's name is {user_name}",
+    markdown=True,
+)
+
+agent.print_response("What is my name?", stream=True)
+```
+
+## 在运行时更改状态
+
+当你在 `agent.run()` 上向 Agent 传递 `session_id` 时，该运行将成为具有给定 `session_id` 的会话的一部分。从数据库加载的状态将是该会话的状态。
+
+当你想要为特定用户继续会话时，这很有用。
+
+```python changing_state_on_run.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    db=SqliteDb(db_file="tmp/agents.db"),
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions="User's name is {user_name} and age is {age}",
+)
+
+# Sets the session state for the session with the id "user_1_session_1"
+agent.print_response("What is my name?", session_id="user_1_session_1", user_id="user_1", session_state={"user_name": "John", "age": 30})
+
+# Will load the session state from the session with the id "user_1_session_1"
+agent.print_response("How old am I?", session_id="user_1_session_1", user_id="user_1")
+
+# Sets the session state for the session with the id "user_2_session_1"
+agent.print_response("What is my name?", session_id="user_2_session_1", user_id="user_2", session_state={"user_name": "Jane", "age": 25})
+
+# Will load the session state from the session with the id "user_2_session_1"
+agent.print_response("How old am I?", session_id="user_2_session_1", user_id="user_2")
+```
+
+## 覆盖数据库中的状态
+
+默认情况下，如果你将 `session_state` 传递给运行方法，这个新状态会与数据库中的 `session_state` 合并。
+
+如果你想覆盖数据库中的 `session_state`，可以更改该行为：
+
+```python overwriting_session_state_in_db.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+
+# Create an Agent that maintains state
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/agents.db"),
+    markdown=True,
+    # Set the default session_state. The values set here won't be overwritten - they are the initial state for all sessions.
+    session_state={},
+    # Adding the session_state to context for the agent to easily access it
+    add_session_state_to_context=True,
+    # Allow overwriting the stored session state with the session state provided in the run
+    overwrite_db_session_state=True,
+)
+
+# Let's run the agent providing a session_state. This session_state will be stored in the database.
+agent.print_response(
+    "Can you tell me what's in your session_state?",
+    session_state={"shopping_list": ["Potatoes"]},
+    stream=True,
+)
+print(f"Stored session state: {agent.get_session_state()}")
+
+# Now if we pass a new session_state, it will overwrite the stored session_state.
+agent.print_response(
+    "Can you tell me what is in your session_state?",
+    session_state={"secret_number": 43},
+    stream=True,
+)
+print(f"Stored session state: {agent.get_session_state()}")
+```
+
+## 开发资源
+
+- [Agent schema](/reference/agents/agent)
+- [RunContext schema](/reference/run/run-context)
+- [State cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/02_agents/05_state_and_session)

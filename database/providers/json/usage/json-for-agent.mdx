@@ -1,0 +1,40 @@
+---
+title: JSON for Agent
+sidebarTitle: Agent
+description: Store agent sessions and run history in local JSON files with JsonDb.
+---
+
+`JsonDb` stores an Agent's sessions and run history in local JSON files.
+
+## Usage
+
+Install the `openai` and `ddgs` packages:
+
+```shell
+uv pip install openai ddgs
+```
+
+```python json_for_agent.py
+from agno.agent import Agent
+from agno.db.json import JsonDb
+from agno.models.openai import OpenAIChat
+from agno.tools.websearch import WebSearchTools
+
+db = JsonDb(db_path="tmp/json_db")
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-5.2"),
+    db=db,
+    session_id="session_storage",
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+    num_history_runs=3,
+)
+agent.print_response("How many people live in France?")
+agent.print_response("What is their national anthem called?")
+agent.print_response("What have we been talking about?")
+```
+
+## Parameters
+
+<Snippet file="db-json-params.mdx" />

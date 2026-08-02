@@ -1,0 +1,56 @@
+---
+title: BaiduSearch
+description: "使用 BaiduSearchTools 通过百度搜索引擎搜索网页，支持固定语言和结果数量覆盖。"
+---
+
+**BaiduSearch** 让 Agent 能够使用百度搜索引擎搜索网页信息。
+
+## 前提条件
+
+以下示例需要 `baidusearch`、`pycountry` 和 `openai` 库。运行以下命令安装：
+
+```shell
+uv pip install -U baidusearch pycountry openai
+```
+
+## 示例
+
+```python cookbook/91_tools/baidusearch_tools.py
+from agno.agent import Agent
+from agno.tools.baidusearch import BaiduSearchTools
+
+agent = Agent(
+    tools=[BaiduSearchTools()],
+    description="You are a search agent that helps users find the most relevant information using Baidu.",
+    instructions=[
+        "Given a topic by the user, respond with the 3 most relevant search results about that topic.",
+        "Search for 5 results and select the top 3 unique items.",
+        "Search in both English and Chinese.",
+    ],
+)
+
+agent.print_response("What are the latest advancements in AI?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型  | 默认值 | 描述                                                                                          |
+| ------------------- | ----- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `fixed_max_results` | `Optional[int]` | `None` | 固定的最大结果数，覆盖传递给 `baidu_search` 的 `max_results` 参数。 |
+| `fixed_language`    | `Optional[str]` | `None` | 结果的固定语言，覆盖传递给 `baidu_search` 的 `language` 参数。       |
+| `headers`           | `Optional[Any]` | `None` | 搜索请求中使用的请求头。                                                            |
+| `proxy`             | `Optional[str]` | `None` | 指定用于 HTTP 请求的单个代理地址字符串。                       |
+| `timeout`           | `int` | `10`    | 设置 HTTP 请求的超时时间（秒）。                                                      |
+| `debug`             | `bool` | `False` | 启用调试输出。                                                                                 |
+| `enable_baidu_search` | `bool` | `True` | 启用 baidu_search 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数       | 描述                                    |
+| -------------- | ---------------------------------------------- |
+| `baidu_search` | 使用此函数在百度上搜索查询。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/baidusearch.py)

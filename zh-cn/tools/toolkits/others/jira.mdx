@@ -1,0 +1,59 @@
+---
+title: Jira
+description: "JiraTools 让 Agent 搜索、创建和评论 Jira issue，并记录工作日志。"
+---
+
+**JiraTools** 让 Agent 能够执行 Jira 任务。
+
+## 前提条件
+
+以下示例需要 `jira` 和 `openai` 库以及认证凭据。
+
+```shell
+uv pip install -U jira openai
+```
+
+```shell
+export JIRA_SERVER_URL="YOUR_JIRA_SERVER_URL"
+export JIRA_USERNAME="YOUR_USERNAME"
+export JIRA_TOKEN="YOUR_API_TOKEN"
+```
+
+## 示例
+
+以下 Agent 将使用 Jira API 搜索项目中的 issue。
+
+```python cookbook/91_tools/jira_tools.py
+from agno.agent import Agent
+from agno.tools.jira import JiraTools
+
+agent = Agent(tools=[JiraTools()])
+agent.print_response("Find all issues in project PROJ", markdown=True)
+```
+
+## 工具包参数
+
+| 参数    | 类型  | 默认值 | 描述                                                                                                                   |
+| ------------ | ----- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `server_url` | `str` | `None`  | JIRA 服务器的 URL，从环境变量 `JIRA_SERVER_URL` 获取。如果未设置则抛出错误。           |
+| `username`   | `str` | `None`  | 用于认证的 JIRA 用户名，从环境变量 `JIRA_USERNAME` 获取。如果未设置默认为 None。    |
+| `password`   | `str` | `None`  | 用于认证的 JIRA 密码，从环境变量 `JIRA_PASSWORD` 获取。如果未设置默认为 None。    |
+| `token`      | `str` | `None`  | 用于认证的 JIRA API 令牌。 |
+| `enable_search_issues` | `bool` | `True` | 启用搜索 issue。 |
+| `enable_create_issue` | `bool` | `True` | 启用创建 issue。 |
+| `enable_add_comment` | `bool` | `True` | 启用添加评论。 |
+| `enable_log_work` | `bool` | `True` | 启用记录工作日志。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `search_issues` | 搜索 Jira issue。 |
+| `create_issue` | 创建新 issue。 |
+| `add_comment` | 向 issue 添加评论。 |
+| `log_work` | 向 issue 记录工作日志。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/jira.py)

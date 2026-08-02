@@ -1,0 +1,73 @@
+---
+title: GitHub
+description: GithubTools 让 Agent 管理 GitHub 仓库、issue 和拉取请求。
+---
+
+**GithubTools** 让 Agent 能够访问 GitHub 仓库并执行诸如列出打开的拉取请求、issue 等任务。
+
+## 前提条件
+
+以下示例需要 `PyGithub` 库和可以从[这里](https://github.com/settings/tokens)获取的 GitHub 访问令牌。
+
+```shell
+uv pip install -U PyGithub openai
+```
+
+```shell
+export OPENAI_API_KEY="your_openai_api_key_here"
+export GITHUB_ACCESS_TOKEN="your_github_access_token_here"
+```
+
+## 示例
+
+以下 Agent 列出仓库的打开拉取请求：
+
+```python cookbook/91_tools/github_tools.py
+from agno.agent import Agent
+from agno.tools.github import GithubTools
+
+agent = Agent(
+    instructions=[
+        "Use your tools to answer questions about the repo: agno-agi/agno",
+        "Do not create any issues or pull requests unless explicitly asked to do so",
+    ],
+    tools=[
+        GithubTools(
+            include_tools=[
+                "search_repositories",
+                "get_repository",
+                "list_repositories",
+                "get_pull_requests",
+                "list_issues",
+            ]
+        )
+    ],
+)
+
+agent.print_response("List open pull requests", markdown=True)
+```
+
+## 工具包参数
+
+| 参数      | 类型            | 默认值 | 描述                                                                                                 |
+| -------------- | --------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `access_token` | `Optional[str]` | `None`  | 用于认证的 GitHub 访问令牌。如果未提供，将使用 GITHUB_ACCESS_TOKEN 环境变量。 |
+| `base_url`     | `Optional[str]` | `None`  | GitHub Enterprise 安装的可选基础 URL。                                                      |
+
+## 工具包函数
+
+| 函数                        | 描述                                                |
+| --------------------------- | --------------------------------------------------- |
+| `list_open_pull_requests`   | 列出仓库的打开拉取请求。                            |
+| `list_open_issues`          | 列出仓库的打开 issue。                              |
+| `create_issue`              | 创建 issue。                                        |
+| `get_issue`                 | 获取 issue 详情。                                   |
+| `create_pull_request`       | 创建拉取请求。                                      |
+| `get_pull_request`          | 获取拉取请求详情。                                  |
+| `merge_pull_request`        | 合并拉取请求。                                      |
+| `list_repositories`         | 列出仓库。                                          |
+| `get_repository`            | 获取仓库详情。                                      |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/github.py)

@@ -1,0 +1,89 @@
+---
+title: 会话
+sidebarTitle: 概述
+description: 在稳定的会话 ID 下对相关运行进行分组，并提供基于数据库的历史记录和状态。
+keywords: [sessions, session, session id, run]
+---
+
+产品 Agent 使用会话将每个对话线程分开，并在请求之间继续。稳定的 `session_id` 对相关运行进行分组，而 `user_id` 将该线程关联到使用你产品的用户。
+
+```python support_agent.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.4-mini"),
+    db=SqliteDb(db_file="tmp/support.db"),
+    add_history_to_context=True,
+    num_history_runs=3,
+)
+
+agent.print_response(
+    "My order number is ORD-123.",
+    user_id="customer-42",
+    session_id="support-thread-7",
+)
+
+agent.print_response(
+    "Which order are we discussing?",
+    user_id="customer-42",
+    session_id="support-thread-7",
+)
+```
+
+数据库将两次运行都存储在 `support-thread-7` 下。在第二次运行时，`add_history_to_context=True` 会将会话中同一会话的消息加载到模型上下文中。
+
+## ID 与持久化
+
+| 值 | 用途 | 生成方式 |
+|-------|---------|------------|
+| `run_id` | 标识一次执行 | 除非你提供，否则 Agno 为每次运行生成新值 |
+| `session_id` | 将相关运行分组到一个线程 | Agent 实例首次运行且未提供值时会生成一个，并在该实例上复用 |
+| `user_id` | 将运行和会话关联到用户 | 由你的应用程序提供，或者 Agent 使用其配置的默认值 |
+
+ID 标记一次运行或一个线程。配置的数据库提供持久化存储。
+
+## 持久化与模型上下文
+
+会话存储和聊天历史服务于不同的目的：
+
+| 配置 | 效果 |
+|---------------|--------|
+| `db=...` | 持久化会话记录、运行、状态和存储的消息 |
+| `add_history_to_context=True` | 将会话中先前运行的消息添加到下一个模型请求 |
+| `num_history_runs=N` | 按运行次数限制历史记录 |
+| `num_history_messages=N` | 按消息数量限制历史记录 |
+| `session_state={...}` | 将会话存储应用程序状态 |
+
+`add_history_to_context` 默认为 `False`。当模型需要对话连续性时配置它。消息选择与存储控制参见 [聊天历史](/history/overview)。
+
+## 多用户应用
+
+使用来自你的应用程序的 ID，而不是在客户之间共享一个生成的会话：
+
+| 产品概念 | Agno 值 |
+|-----------------|------------|
+| 账户或客户 | `user_id` |
+| 聊天线程、工单或工作区对话 | `session_id` |
+| 一次请求和响应周期 | `run_id` |
+
+一个用户可以有多个会话 ID，例如单独的支持工单或聊天标签页。仅对属于同一线程的运行复用会话 ID。
+
+## Workflow 会话
+
+Agent 和团队会话存储对话运行和消息。Workflow 会话跟踪管道执行及其输入、输出和状态。Workflow 特定行为参见 [Workflow 会话](/sessions/workflow-sessions)。
+
+## 下一步
+
+<CardGroup cols={3}>
+  <Card title="会话管理" icon="tag" iconType="duotone" href="/sessions/session-management">
+    分配 ID 并管理 Agent 和团队会话。
+  </Card>
+  <Card title="历史管理" icon="clock-rotate-left" iconType="duotone" href="/sessions/history-management">
+    控制哪些先前消息进入模型上下文。
+  </Card>
+  <Card title="会话摘要" icon="file-lines" iconType="duotone" href="/sessions/session-summaries">
+    压缩长对话以控制上下文大小。
+  </Card>
+</CardGroup>

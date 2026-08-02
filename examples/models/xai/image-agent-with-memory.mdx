@@ -1,0 +1,88 @@
+---
+title: "xAI Image Agent With Memory"
+description: "Analyze an image with Grok 4.5 and retain history for follow-up questions."
+source: cookbook/90_models/xai/image_agent_with_memory.py
+---
+
+The source-fidelity code uses the older `grok-2-vision-latest` model. Replace it with `grok-4.5` before running the example.
+
+```python image_agent_with_memory.py
+"""
+Xai Image Agent With Memory
+===========================
+
+Cookbook example for `xai/image_agent_with_memory.py`.
+"""
+
+from agno.agent import Agent
+from agno.media import Image
+from agno.models.xai import xAI
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=xAI(id="grok-2-vision-latest"),
+    tools=[WebSearchTools()],
+    markdown=True,
+    add_history_to_context=True,
+    num_history_runs=3,
+)
+
+agent.print_response(
+    "Tell me about this image and give me the latest news about it.",
+    images=[
+        Image(
+            url="https://upload.wikimedia.org/wikipedia/commons/0/0c/GoldenGateBridge-001.jpg"
+        )
+    ],
+)
+
+agent.print_response("Tell me where I can get more images?")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your xAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export XAI_API_KEY="your_xai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:XAI_API_KEY="your_xai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Update the model">
+    When saving the code, replace `grok-2-vision-latest` with `grok-4.5`.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `image_agent_with_memory.py`, then run:
+    ```bash
+    python image_agent_with_memory.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/xai/image_agent_with_memory.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/xai/image_agent_with_memory.py)

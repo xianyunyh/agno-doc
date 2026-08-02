@@ -1,0 +1,101 @@
+---
+title: 文件生成
+description: "FileGenerationTools 工具包让 Agent 和团队能够生成多种格式的文件。"
+keywords: [file generation, file generation tools, file generation toolkit, file generation library]
+---
+
+<Badge icon="code-branch" color="orange">
+    <Tooltip tip="Introduced in v2.0.6" cta="View release notes" href="https://github.com/agno-agi/agno/releases/tag/v2.0.6">v2.0.6</Tooltip>
+</Badge>
+
+<Tip>
+支持的文件类型：
+- JSON
+- CSV
+- PDF
+- DOCX
+- TXT
+- HTML
+</Tip>
+
+## 前提条件
+
+1. **安装依赖：**
+   ```bash
+   uv pip install reportlab python-docx openai sqlalchemy
+   ```
+   生成 PDF 需要 `reportlab`，生成 DOCX 需要 `python-docx`，示例中使用的 `SqliteDb` 需要 `sqlalchemy`。JSON、CSV、TXT 和 HTML 生成没有外部依赖。
+
+2. **设置你的凭据：**
+    对于 OpenAI API：
+    ```bash
+    export OPENAI_API_KEY="your-openai-api-key"
+    ```
+
+## 示例
+
+以下 Agent 将根据用户请求生成不同格式的文件。
+
+```python file_generation_tools.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.tools.file_generation import FileGenerationTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/test.db"),
+    tools=[FileGenerationTools(output_directory="tmp")],
+    description="You are a helpful assistant that can generate files in various formats.",
+    instructions=[
+        "When asked to create files, use the appropriate file generation tools.",
+        "Always provide meaningful content and appropriate filenames.",
+        "Explain what you've created and how it can be used.",
+    ],
+    markdown=True,
+)
+
+response = agent.run(
+    "Create a PDF report about renewable energy trends in 2024. Include sections on solar, wind, and hydroelectric power."
+)
+print(response.content)
+
+if response.files:
+    for file in response.files:
+        print(f"Generated file: {file.filename} ({file.size} bytes)")
+        if file.url:
+            print(f"File location: {file.url}")
+```
+
+<Note>
+生成的文件始终在 `RunOutput` 对象上可用。设置 `output_directory`（或 `save_files=True`）还可以将它们保存到磁盘。
+</Note>
+
+## 工具包参数
+
+| 参数                 | 类型   | 默认值 | 描述                                     |
+| ------------------------- | ------ | ------- | ----------------------------------------------- |
+| `enable_json_generation`  | `bool` | `True`  | 启用 JSON 文件生成                       |
+| `enable_csv_generation`   | `bool` | `True`  | 启用 CSV 文件生成                        |
+| `enable_pdf_generation`   | `bool` | `True`  | 启用 PDF 文件生成（需要 reportlab）   |
+| `enable_docx_generation`  | `bool` | `True`  | 启用 DOCX 文件生成（需要 python-docx）|
+| `enable_txt_generation`   | `bool` | `True`  | 启用文本文件生成                       |
+| `enable_html_generation`  | `bool` | `True`  | 启用 HTML 文件生成                       |
+| `output_directory`        | `Optional[str]` | `None`  | 自定义输出目录路径。隐含 `save_files=True` |
+| `save_files`              | `bool` | `False` | 为 True 时将生成的文件保存到磁盘（保存到 `output_directory`，如果未设置则保存到当前目录） |
+| `all`                     | `bool` | `False` | 为 True 时启用所有文件生成类型        |
+
+## 工具包函数
+
+| 名称                  | 描述                                                    |
+| --------------------- | -------------------------------------------------------------- |
+| `generate_json_file`  | 从数据（dict、list 或 JSON 字符串）生成 JSON 文件  |
+| `generate_csv_file`   | 从表格数据生成 CSV 文件                        |
+| `generate_pdf_file`   | 从文本内容生成 PDF 文档                    |
+| `generate_docx_file`  | 从文本内容生成 Word（DOCX）文档            |
+| `generate_text_file`  | 从字符串内容生成纯文本文件               |
+| `generate_html_file`  | 从完整的 HTML5 文档生成 HTML 文件         |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/file_generation.py)

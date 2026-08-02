@@ -1,0 +1,64 @@
+---
+title: Trello
+description: 让 Agent 创建和管理 Trello 看板、列表和卡片。
+---
+
+## 前提条件
+
+以下示例需要 `py-trello` 库，以及可以按照 Trello 开发者文档获取的 Trello API 凭据。
+
+```shell
+uv pip install -U py-trello openai
+```
+
+设置以下环境变量：
+
+```shell
+export TRELLO_API_KEY="YOUR_API_KEY"
+export TRELLO_API_SECRET="YOUR_API_SECRET"
+export TRELLO_TOKEN="YOUR_TOKEN"
+```
+
+## 示例
+
+以下 Agent 将创建名为 `ai-agent` 的看板，添加名为 `todo` 和 `doing` 的列表，并在每个列表中创建名为 `create agent` 的卡片。
+
+```python cookbook/91_tools/trello_tools.py
+from agno.agent import Agent
+from agno.tools.trello import TrelloTools
+
+agent = Agent(
+    instructions=[
+        "You are a Trello management assistant that helps organize and manage Trello boards, lists, and cards",
+        "Help users with tasks like:",
+        "- Creating and organizing boards, lists, and cards",
+        "- Moving cards between lists",
+        "- Retrieving board and list information",
+        "- Managing card details and descriptions",
+        "Always confirm successful operations and provide relevant board/list/card IDs and URLs",
+        "When errors occur, provide clear explanations and suggest solutions",
+    ],
+    tools=[TrelloTools()],
+)
+
+agent.print_response(
+    "Create a board called ai-agent and inside it create list called 'todo' and 'doing' and inside each of them create card called 'create agent'",
+    stream=True,
+)
+
+```
+
+## 工具包函数
+
+| 函数          | 描述                                                   |
+| ----------------- | ------------------------------------------------------------- |
+| `create_card`     | 在指定的看板和列表中创建新卡片。             |
+| `get_board_lists` | 检索指定 Trello 看板上的所有列表。              |
+| `move_card`       | 将卡片移动到不同的列表。                             |
+| `get_cards`       | 从指定列表检索所有卡片。                    |
+| `create_board`    | 创建新的 Trello 看板。                                   |
+| `create_list`     | 在指定看板上创建新列表。                             |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/trello.py)

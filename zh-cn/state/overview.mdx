@@ -1,0 +1,80 @@
+---
+title: 状态管理
+sidebarTitle: 概述
+description: 在 Agent 运行、团队协作和 Workflow 执行中持久化并共享数据
+keywords: state management, session state, persistent data, shared state, stateful agents, session persistence
+---
+
+**状态** 是在会话内多次运行之间持久化的数据，让 Agent、团队和 Workflow 能够保持上下文并记住信息。
+
+常见用例包括管理用户特定数据，如购物清单、待办清单、偏好，或任何需要在交互之间持久化的信息。状态通过 `session_state` 管理，可以在工具中访问和更新，然后自动持久化到数据库。
+
+## 状态如何工作
+
+Agno 中的状态遵循以下模式：
+
+1. **初始化** - 创建 Agent、团队或 Workflow 时设置默认 `session_state`
+2. **访问** - 工具通过 `run_context.session_state` 访问状态
+3. **更新** - 修改会自动持久化到数据库
+4. **加载** - 同一会话中的后续运行会检索存储的状态
+
+### 基本示例
+
+这是一个维护购物清单的简单 Agent：
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.run import RunContext
+
+def add_item(run_context: RunContext, item: str) -> str:
+    """Add an item to the shopping list."""
+    run_context.session_state["shopping_list"].append(item)
+    return f"Added {item}"
+
+agent = Agent(
+    db=SqliteDb(db_file="tmp/state.db"),
+    session_state={"shopping_list": []},  # Default state
+    tools=[add_item],
+    instructions="Shopping list: {shopping_list}",  # State in instructions
+)
+
+agent.print_response("Add milk and eggs")
+print(agent.get_session_state())  # {'shopping_list': ['milk', 'eggs']}
+```
+
+## 了解更多
+
+<CardGroup cols={3}>
+  <Card
+    title="Agent 状态"
+    icon="robot"
+    iconType="duotone"
+    href="/state/agent/overview"
+  >
+    在单个 Agent 上存储和更新会话状态。
+  </Card>
+  <Card
+    title="团队状态"
+    icon="users"
+    iconType="duotone"
+    href="/state/team/overview"
+  >
+    在团队及其成员之间共享状态。
+  </Card>
+  <Card
+    title="Workflow 状态"
+    icon="diagram-project"
+    iconType="duotone"
+    href="/state/workflows/overview"
+  >
+    通过 run_context 在 Workflow 步骤之间传递状态。
+  </Card>
+</CardGroup>
+
+## 开发资源
+
+- [Agent schema](/reference/agents/agent)
+- [Team schema](/reference/teams/team)
+- [Workflow schema](/reference/workflows/workflow)
+- [RunContext schema](/reference/run/run-context)

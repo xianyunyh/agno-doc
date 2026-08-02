@@ -1,0 +1,68 @@
+---
+title: "Resend Tools"
+description: "Send an email from your agent with ResendTools and a configured from address."
+source: cookbook/91_tools/resend_tools.py
+---
+
+```python resend_tools.py
+"""
+Resend Tools
+=============================
+
+Demonstrates resend tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.resend import ResendTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+from_email = "<enter_from_email>"
+to_email = "<enter_to_email>"
+
+agent = Agent(tools=[ResendTools(from_email=from_email)])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(f"Send an email to {to_email} greeting them with hello world")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai resend
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    export RESEND_API_KEY="your_resend_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    $Env:RESEND_API_KEY="your_resend_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `resend_tools.py`, then run:
+    ```bash
+    python resend_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/resend_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/resend_tools.py)

@@ -1,0 +1,66 @@
+---
+title: "Agent 驱动的状态"
+sidebarTitle: "Agent 驱动的状态"
+mode: wide
+description: "启用 agentic 会话状态，让团队及其成员 Agent 在对话中自主更新共享状态。"
+---
+
+启用 agentic 会话状态，让团队和 Agent 在交互期间管理和更新自己的会话状态。Agent 根据对话上下文自主修改状态。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python agentic_session_state.py
+    from agno.agent import Agent
+    from agno.db.sqlite import SqliteDb
+    from agno.models.openai import OpenAIResponses
+    from agno.team import Team
+
+    db = SqliteDb(db_file="tmp/agents.db")
+
+    shopping_agent = Agent(
+        name="Shopping List Agent",
+        role="Manage the shopping list",
+        model=OpenAIResponses(id="gpt-5.2"),
+        db=db,
+        add_session_state_to_context=True,  # Required so the agent is aware of the session state
+        enable_agentic_state=True,
+    )
+
+    team = Team(
+        members=[shopping_agent],
+        session_state={"shopping_list": []},
+        db=db,
+        add_session_state_to_context=True,  # Required so the team is aware of the session state
+        enable_agentic_state=True,
+        description="You are a team that manages a shopping list and chores",
+        show_members_responses=True,
+    )
+
+    team.print_response("Add milk, eggs, and bread to the shopping list")
+
+    team.print_response("I picked up the eggs, now what's on my list?")
+
+    print(f"Session state: {team.get_session_state()}")
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python agentic_session_state.py
+    ```
+  </Step>
+
+</Steps>

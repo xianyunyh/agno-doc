@@ -1,0 +1,51 @@
+---
+title: SurrealDB
+description: 在 SurrealDB 中持久化 Agno 会话和其他数据。
+sidebarTitle: 概述
+---
+
+`SurrealDb` 将 Agent、团队和 Workflow 的会话、记忆、知识、评估和追踪存储在 [SurrealDB](https://surrealdb.com/) 中。
+
+服务器和连接设置参见 [SurrealDB 文档](https://surrealdb.com/docs)。
+
+## 用法
+
+安装 `surrealdb` 和 `openai` 包：
+
+```shell
+uv pip install surrealdb openai
+```
+
+### 运行 SurrealDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `8000` 上启动 SurrealDB：
+
+```bash
+docker run --rm --pull always -p 8000:8000 surrealdb/surrealdb:latest start --user root --pass root
+```
+
+```python surrealdb_for_agent.py
+from agno.agent import Agent
+from agno.db.surrealdb import SurrealDb
+
+SURREALDB_URL = "ws://localhost:8000"
+SURREALDB_USER = "root"
+SURREALDB_PASSWORD = "root"
+SURREALDB_NAMESPACE = "agno"
+SURREALDB_DATABASE = "surrealdb_for_agent"
+
+credentials = {"username": SURREALDB_USER, "password": SURREALDB_PASSWORD}
+db = SurrealDb(
+    client=None,
+    db_url=SURREALDB_URL,
+    db_creds=credentials,
+    db_ns=SURREALDB_NAMESPACE,
+    db_db=SURREALDB_DATABASE,
+)
+
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-surrealdb-params.mdx" />

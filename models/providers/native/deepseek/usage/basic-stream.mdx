@@ -1,0 +1,46 @@
+---
+title: Streaming Agent
+description: Stream a DeepSeek-powered Agno agent's response as it's generated.
+---
+
+## Code
+
+```python basic.py
+from agno.agent import Agent, RunOutputEvent  # noqa
+from agno.models.deepseek import DeepSeek
+
+agent = Agent(model=DeepSeek(id="deepseek-v4-flash"), markdown=True)
+
+# Get the response in a variable
+# run_response: Iterator[RunOutputEvent] = agent.run("Share a 2 sentence horror story", stream=True)
+# for chunk in run_response:
+#     print(chunk.content)
+
+# Print the response in the terminal
+agent.print_response("Share a 2 sentence horror story", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export DEEPSEEK_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

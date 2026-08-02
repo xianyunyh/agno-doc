@@ -1,0 +1,74 @@
+---
+title: 非推理模型 Agent
+description: 使用 `gpt-4.1` 等非推理模型作为 Agent 的 `reasoning_model` 进行思维链推理。
+---
+
+示例展示如何将非推理模型用作推理模型。
+
+对于推理，我们建议使用推理 Agent（`reasoning=True`），或使用适当的推理模型配合 `reasoning_model`。
+
+
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python non-reasoning-model-cot.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIResponses
+
+    reasoning_agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        reasoning_model=OpenAIResponses(
+            id="gpt-4.1", # This model will be used for reasoning, although it is not a native reasoning model.
+            max_output_tokens=1200,
+        ),
+        markdown=True,
+    )
+    reasoning_agent.print_response(
+        "Give me steps to write a python script for fibonacci series",
+        stream=True,
+        show_full_reasoning=True,
+    )
+
+    # It uses the default model of the Agent
+    reasoning_agent = Agent(
+        model=OpenAIResponses(id="gpt-4.1", max_output_tokens=1200),
+        reasoning=True,
+        markdown=True,
+    )
+    reasoning_agent.print_response(
+        "Give me steps to write a python script for fibonacci series",
+        stream=True,
+        show_full_reasoning=True,
+    )
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+      $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python non-reasoning-model-cot.py
+    ```
+  </Step>
+
+</Steps>

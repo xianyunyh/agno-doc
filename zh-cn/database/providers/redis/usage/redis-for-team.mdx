@@ -1,0 +1,95 @@
+---
+title: 用于团队的 Redis
+sidebarTitle: 团队
+description: 使用 RedisDb 在 Redis 中存储团队会话。
+---
+
+Agno 支持使用 `RedisDb` 类将 Redis 用作团队的存储后端。
+
+## 用法
+
+安装依赖：
+
+```shell
+uv pip install agno redis openai ddgs
+```
+
+导出你的 OpenAI API 密钥：
+
+<CodeGroup>
+```bash Mac/Linux
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+```powershell Windows
+$Env:OPENAI_API_KEY="your_openai_api_key_here"
+```
+</CodeGroup>
+
+### 运行 Redis
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `6379` 上启动 Redis：
+
+```bash
+docker run --name my-redis -p 6379:6379 -d redis
+```
+
+```python redis_for_team.py
+"""
+Run: `uv pip install agno redis openai ddgs` to install the dependencies
+"""
+
+from typing import List
+
+from agno.agent import Agent
+from agno.db.redis import RedisDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from pydantic import BaseModel
+
+db = RedisDb(db_url="redis://localhost:6379")
+
+class Article(BaseModel):
+    title: str
+    summary: str
+    reference_links: List[str]
+
+hn_researcher = Agent(
+    name="HackerNews Researcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Gets top stories from hackernews.",
+    tools=[HackerNewsTools()],
+)
+
+web_searcher = Agent(
+    name="Web Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Searches the web for information on a topic",
+    tools=[WebSearchTools()],
+    add_datetime_to_context=True,
+)
+
+hn_team = Team(
+    name="HackerNews Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[hn_researcher, web_searcher],
+    db=db,
+    instructions=[
+        "First, search hackernews for what the user is asking about.",
+        "Then, ask the web searcher to search for each story to get more information.",
+        "Finally, provide a thoughtful and engaging summary.",
+    ],
+    output_schema=Article,
+    markdown=True,
+    show_members_responses=True,
+)
+
+hn_team.print_response("Write an article about the top 2 stories on hackernews")
+
+```
+
+## 参数
+
+<Snippet file="db-redis-params.mdx" />

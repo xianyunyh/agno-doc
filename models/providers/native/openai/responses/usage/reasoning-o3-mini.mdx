@@ -1,0 +1,47 @@
+---
+title: Reasoning O3 Mini
+description: Stream a stock report from an o3-mini agent with YFinanceTools through the OpenAI Responses API.
+---
+
+## Code
+
+```python reasoning_o3_mini.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    model=OpenAIResponses(id="o3-mini"),
+    tools=[YFinanceTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+agent.print_response("Write a report on the NVDA, is it a good buy?", stream=True)
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export OPENAI_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai yfinance agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `reasoning_o3_mini.py`, then run:
+    ```bash
+    python reasoning_o3_mini.py
+    ```
+  </Step>
+</Steps>

@@ -1,0 +1,114 @@
+---
+title: Workspace
+description: "Workspace 为 Agent 提供对目录的读/写/编辑/搜索/shell 访问，破坏性操作默认需要人工确认。"
+---
+
+`Workspace` 是一个限定在单个 `root` 目录的本地机器工具包。读取（`read`、`list`、`search`）静默运行；破坏性操作（`write`、`edit`、`move`、`delete`、`shell`）默认需要人工确认，AgentOS 会在运行时间线中将确认渲染为批准提示。
+
+## 示例
+
+```python cookbook/91_tools/workspace_tools/basic_usage.py
+import tempfile
+from pathlib import Path
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.workspace import Workspace
+
+# Use a clean tmp directory so the demo doesn't touch real files.
+workspace = Path(tempfile.mkdtemp(prefix="workspace_demo_"))
+(workspace / "README.md").write_text(
+    "# Demo workspace\n\n"
+    "This file lives in a tmp directory.\n"
+    "The agent below will read it and produce a summary file.\n"
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.4"),
+    tools=[
+        Workspace(
+            str(workspace),
+            allowed=Workspace.ALL_TOOLS,
+            confirm=[],
+        )
+    ],
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    agent.print_response(
+        "Read README.md, then write a 2-line summary to NOTES.md. "
+        "After that, list the files to confirm both exist."
+    )
+    print(f"\nWorkspace: {workspace}")
+```
+
+此示例传入 `confirm=[]` 以禁用确认，使其无需提示即可端到端运行。生产环境中请保持默认值开启。
+
+## 权限模型
+
+`allowed` 和 `confirm` 是短别名的互斥分区：
+
+| 在列表中      | 行为                                                            |
+| ------------ | ------------------------------------------------------------------- |
+| `allowed`    | 静默运行。                                                      |
+| `confirm`    | 通过 [HITL](/hitl/overview) 暂停/恢复需要用户批准。     |
+| 两者都不在      | 不向工具包注册。LLM 永远不会看到它。             |
+| 同时出现         | 抛出 `ValueError`。                                                |
+
+当两个列表都为 `None` 时，读取自动通过，写入需要确认（安全默认）。只设置一个时，另一个默认为 `[]`。使用 `Workspace.ALL_TOOLS` 注册每个工具。
+
+| 别名    | 注册的工具   | 作用                              |
+| -------- | ----------------- | ----------------------------------------- |
+| `read`   | `read_file`       | 读取文件（带行号）。              |
+| `list`   | `list_files`      | 列出目录（可递归）。      |
+| `search` | `search_content`  | 递归内容 grep。                   |
+| `write`  | `write_file`      | 创建或覆盖文件（原子操作）。      |
+| `edit`   | `edit_file`       | 替换子字符串（支持 `replace_all`）。 |
+| `move`   | `move_file`       | 移动或重命名文件。                    |
+| `delete` | `delete_file`     | 删除文件。                            |
+| `shell`  | `run_command`     | 在 `root` 中运行 shell 命令。            |
+
+<Warning>
+这是路径限定边界，不是进程沙箱。解析到 `root` 之外的路径会被拒绝，但 Agent 仍然可以通过 shell 读取环境变量和发起网络调用。对于不可信的代码执行，请在真正的沙箱（容器、VM 或 [Daytona](/tools/toolkits/others/daytona)）中运行 Agent。
+</Warning>
+
+## 工具包参数
+
+| 参数                   | 类型                    | 默认值      | 描述                                                                 |
+| --------------------------- | ----------------------- | ------------ | --------------------------------------------------------------------------- |
+| `root`                      | `Optional[str\|Path]`   | `cwd`        | 所有操作限定的目录。                                     |
+| `allowed`                   | `Optional[List[str]]`   | `None`       | 静默运行的别名。                                                  |
+| `confirm`                   | `Optional[List[str]]`   | `None`       | 需要确认的别名。                                          |
+| `require_read_before_write` | `bool`                  | `False`      | 在本会话读取现有文件之前，阻止对现有文件的写入/编辑/移动/删除。   |
+| `max_file_lines`            | `int`                   | `100000`     | `read_file` 将加载的最大行数。                                        |
+| `max_file_length`           | `int`                   | `10000000`   | `read_file` 将加载的最大文件长度（字符）。                     |
+| `exclude_patterns`          | `Optional[List[str]]`   | 噪音目录   | `list_files`/`search_content` 跳过的模式。传入 `[]` 禁用。    |
+
+`list_files` 和 `search_content` 默认跳过常见的噪音目录（`.venv`、`.git`、`__pycache__`、`node_modules` 等）。
+
+## 确认流程
+
+当别名在 `confirm` 中时，Agent 调用受门控的工具时运行会暂停。解决需求并继续运行：
+
+```python
+run_response = agent.run("Delete the old logs in /tmp/project")
+
+while run_response.is_paused:
+    for requirement in run_response.active_requirements:
+        if requirement.needs_confirmation:
+            requirement.confirm()  # or requirement.reject()
+    run_response = agent.continue_run(
+        run_id=run_response.run_id,
+        requirements=run_response.requirements,
+    )
+```
+
+完整的暂停/恢复示例参见 [带确认的 Workspace](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/workspace_tools/workspace_tools_with_confirmation.py)，HITL 模式参见 [用户确认](/hitl/user-confirmation)。
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/workspace.py)
+- [基本用法](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/workspace_tools/basic_usage.py)
+- [带确认](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/workspace_tools/workspace_tools_with_confirmation.py)
+- [WorkspaceContextProvider](/context-providers/providers/workspace) 将此工具包以只读方式包装为上下文提供者

@@ -1,0 +1,60 @@
+---
+title: 用户控制流
+description: UserControlFlowTools 让 Agent 在对话期间暂停执行并请求用户输入。
+---
+
+## 示例
+
+以下 Agent 可以在对话期间请求用户输入：
+
+```python
+from agno.agent import Agent
+from agno.tools.user_control_flow import UserControlFlowTools
+
+agent = Agent(
+    instructions=[
+        "You are an interactive assistant that can ask users for input when needed",
+        "Use user input requests to gather specific information or clarify requirements",
+        "Always explain why you need the user input and how it will be used",
+        "Provide clear prompts and instructions for user responses",
+    ],
+    tools=[UserControlFlowTools()],
+)
+
+run_response = agent.run("Help me create a personalized workout plan")
+
+while run_response.is_paused:
+    for requirement in run_response.active_requirements:
+        if requirement.needs_user_input:
+            for field in requirement.user_input_schema:
+                if field.value is None:
+                    field.value = input(f"Enter {field.name}: ")
+
+    run_response = agent.continue_run(
+        run_id=run_response.run_id,
+        requirements=run_response.requirements,
+    )
+
+print(run_response.content)
+```
+
+每次 Agent 调用 `get_user_input` 时运行都会暂停。填写请求的字段并调用 `continue_run()` 以恢复。完整模式参见 [动态用户输入](/hitl/dynamic-user-input)。
+
+## 工具包参数
+
+| 参数             | 类型                | 默认值 | 描述                                                    |
+| --------------------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `instructions`        | `Optional[str]`     | `None`  | 用户交互行为的自定义指令。           |
+| `add_instructions`    | `bool`              | `True`  | 是否向 Agent 添加指令。                    |
+| `enable_get_user_input` | `bool`            | `True`  | 启用用户输入请求功能。                     |
+| `all`                 | `bool`              | `False` | 启用所有函数。                                          |
+
+## 工具包函数
+
+| 函数         | 描述                                                      |
+| ---------------- | ---------------------------------------------------------------- |
+| `get_user_input` | 暂停 Agent 执行并请求用户输入。          |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/user_control_flow.py)

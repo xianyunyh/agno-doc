@@ -1,0 +1,46 @@
+---
+title: Websearch Builtin Tool
+description: Use OpenAI's built-in web_search_preview tool with FileTools to save search results through the OpenAI Responses API.
+---
+
+## Code
+
+```python websearch_builtin_tool.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.file import FileTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-4o"),
+    tools=[{"type": "web_search_preview"}, FileTools()],
+    instructions="Save the results to a file with a relevant name.",
+    markdown=True,
+)
+agent.print_response("Whats happening in France?")
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export OPENAI_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `websearch_builtin_tool.py`, then run:
+    ```bash
+    python websearch_builtin_tool.py
+    ```
+  </Step>
+</Steps>

@@ -1,0 +1,154 @@
+---
+title: Apify
+description: "ApifyTools 让 Agent 运行 Apify Actors 进行网页抓取、爬取和数据提取。"
+---
+
+[Apify](https://apify.com/actors) Actors 为 Agno Agent 提供网页抓取、爬取、数据提取和网页自动化能力。
+
+## 什么是 Apify？
+
+[Apify](https://apify.com/) 是一个平台，提供：
+- 面向 AI Agent 的数据收集服务，专门从社交媒体、搜索引擎、在线地图、电商网站、旅游门户或一般网站提取数据
+- 用于各种数据任务的即用型 Actors（专用工具）市场
+- 运行和变现你自己的 AI Agent 的基础设施
+
+## 前提条件
+
+1. 注册 [Apify 账户](https://console.apify.com/sign-up)
+2. 获取你的 Apify API 令牌（可以从 [Apify](https://docs.apify.com/platform/integrations/api) 获取）
+3. 安装所需包：
+
+```bash
+uv pip install agno apify-client openai
+```
+
+## 基本用法
+
+Agno 框架让将 Apify Actors 集成到你的 Agent 中变得简单。以下是一个简单示例：
+
+```python
+from agno.agent import Agent
+from agno.tools.apify import ApifyTools
+
+# Create an agent with ApifyTools
+agent = Agent(
+    tools=[
+        ApifyTools(
+            actors=["apify/rag-web-browser"],  # Specify which Apify Actors to use, use multiple ones if needed
+            apify_api_token="your_apify_api_key"  # Or set the APIFY_API_TOKEN environment variable
+        )
+    ],
+    markdown=True
+)
+
+# Use the agent to get website content
+agent.print_response("What information can you find on https://docs.agno.com/introduction ?", markdown=True)
+```
+
+## 可用的 Apify 工具
+
+你可以轻松地将任何 Apify Actor 集成为工具。以下是一些示例：
+
+### 1. RAG Web Browser
+
+[RAG Web Browser](https://apify.com/apify/rag-web-browser) Actor 专为 AI 和 LLM 应用设计。它搜索查询或处理 URL，然后为你的 Agent 清理和格式化内容。
+
+```python
+from agno.agent import Agent
+from agno.tools.apify import ApifyTools
+
+agent = Agent(
+    tools=[
+        ApifyTools(actors=["apify/rag-web-browser"])
+    ],
+    markdown=True
+)
+
+# Search for information and process the results
+agent.print_response("What are the latest developments in large language models?", markdown=True)
+```
+
+### 2. Website Content Crawler
+
+该工具使用 Apify 的 [Website Content Crawler](https://apify.com/apify/website-content-crawler) Actor 从网站提取文本内容，非常适合 RAG 应用。
+
+```python
+from agno.agent import Agent
+from agno.tools.apify import ApifyTools
+
+agent = Agent(
+    tools=[
+        ApifyTools(actors=["apify/website-content-crawler"])
+    ],
+    markdown=True
+)
+
+# Ask the agent to process web content
+agent.print_response("Summarize the content from https://docs.agno.com/introduction", markdown=True)
+```
+
+### 3. Google Places Crawler
+
+[Google Places Crawler](https://apify.com/compass/crawler-google-places) 从 Google Maps 和 Google Places 提取企业数据。
+
+```python
+from agno.agent import Agent
+from agno.tools.apify import ApifyTools
+
+agent = Agent(
+    tools=[
+        ApifyTools(actors=["compass/crawler-google-places"])
+    ]
+)
+
+# Find business information in a specific location
+agent.print_response("What are the top-rated restaurants in San Francisco?", markdown=True)
+agent.print_response("Find coffee shops in Prague", markdown=True)
+```
+
+## 示例场景
+
+### RAG Web Browser + Google Places Crawler
+此示例将网页搜索与本地企业数据结合，提供关于主题的全面信息：
+
+```python
+from agno.agent import Agent
+from agno.tools.apify import ApifyTools
+
+agent = Agent(
+    tools=[
+        ApifyTools(actors=[
+            "apify/rag-web-browser",
+            "compass/crawler-google-places"
+        ])
+    ]
+)
+
+# Get general information and local businesses
+agent.print_response(
+    """
+    I'm traveling to Tokyo next month.
+    1. Research the best time to visit and major attractions
+    2. Find one good rated sushi restaurants near Shinjuku
+    Compile a comprehensive travel guide with this information.
+    """,
+    markdown=True
+)
+```
+
+## 工具包参数
+
+| 参数                    | 类型                | 默认值 | 描述                                                        |
+| ---------------------------- | ------------------- | ------- | ------------------------------------------------------------------ |
+| `apify_api_token`            | `str`               | `None`  | Apify API 令牌（或通过 APIFY_API_TOKEN 环境变量设置）  |
+| `actors`                     | `str` 或 `List[str]`| `None`  | 要注册的单个 Actor ID 或 Actor ID 列表                   |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/apify.py)
+
+## 资源
+
+- [Apify Actor 文档](https://docs.apify.com/Actors)
+- [Apify Store - 浏览可用 Actors](https://apify.com/store)
+- [如何在 Apify 上构建和变现 AI Agent](https://blog.apify.com/how-to-build-an-ai-agent/)

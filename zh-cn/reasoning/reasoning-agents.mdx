@@ -1,0 +1,339 @@
+---
+title: 推理 Agent
+sidebarTitle: 概述
+description: 通过结构化思维链处理，将任何模型转变为推理系统，用于需要多步骤、工具使用和自我验证的问题。
+keywords: [reasoning agents,reasoning teams, reasoning, chain of thought, chain of thought agents, chain of thought reasoning]
+---
+
+
+常规模型面对复杂问题时往往急于给出答案，遗漏步骤或产生逻辑错误。设置 `reasoning=True` 会让模型分解问题、探索多种方法，并在回答前验证结果。它适用于任何模型，从 GPT-4o 到 Claude，再到通过 Ollama 运行的本地模型。
+
+## 工作原理
+
+在任何 Agent 上设置 `reasoning=True` 启用推理：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+
+reasoning_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),  # Any model works
+    reasoning=True,
+)
+```
+
+在后台，Agno 创建一个**单独的推理 Agent 实例**，它使用你的相同模型，但通过专门的提示词引导其遵循严格的 6 步推理框架：
+
+### 推理框架
+
+1. **问题分析**
+
+   - 复述任务以确保完全理解
+   - 识别所需信息和必要工具
+
+2. **分解与制定策略**
+
+   - 将问题分解为子任务
+   - 制定多种不同的方法
+
+3. **意图澄清与规划**
+
+   - 阐明用户意图
+   - 选择最佳策略并给出明确理由
+   - 创建详细行动计划
+
+4. **执行行动计划**
+
+   - 对于每一步：记录标题、行动、结果、推理、下一步行动和置信度评分
+   - 根据需要调用工具收集信息
+   - 如果检测到错误则自我纠正
+
+5. **验证（强制）**
+
+   - 用替代方法交叉验证
+   - 使用额外工具确认准确性
+   - 如果验证失败则重置并修改
+
+6. **最终答案**
+   - 交付经过充分验证的解决方案
+   - 解释它如何解决原始任务
+
+推理 Agent 迭代执行这些步骤（默认最多 10 步），基于先前的结果继续，调用工具，并自我纠正直到得出有信心的解决方案。完成后，它将完整的推理交回你的主 Agent 生成最终响应。
+
+### 不同模型类型的差异
+
+**使用常规模型**（gpt-4o、Claude Sonnet、Gemini）：
+
+- 通过 6 步框架强制结构化思维链
+- 创建带有置信度评分的详细推理步骤
+- 主要用例：为没有原生推理支持的模型添加推理
+
+**使用原生推理模型**（gpt-5.2、DeepSeek-R1、o3-mini）：
+
+- 使用模型内置的推理能力
+- 你的主 Agent 接收推理输出、总结它并生成最终答案
+- 对关键任务有用，但对简单问题通常是多余的负担
+
+## 基本示例
+
+让我们把常规的 GPT-4o 模型转变为推理系统：
+
+```python reasoning_agent.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+
+# Transform a regular model into a reasoning system
+reasoning_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    reasoning=True,
+    markdown=True,
+)
+
+reasoning_agent.print_response(
+    "Solve the trolley problem. Evaluate multiple ethical frameworks. Include an ASCII diagram of your solution.",
+    stream=True,
+    show_full_reasoning=True,  # Shows the complete reasoning process
+)
+```
+
+### 你会看到什么
+
+使用 `show_full_reasoning=True`，你会看到：
+
+- **每个推理步骤**及其标题、行动和结果
+- **Agent 的思考过程**，包括它为什么选择每种方法
+- **推理期间进行的工具调用**（如果提供了工具）
+- **为验证解决方案而执行的检查**
+- **每个步骤的置信度评分**（0.0-1.0）
+- **自我纠正**（如果 Agent 检测到错误）
+- **你的主 Agent 的最终精炼响应**
+
+## 带工具的推理
+
+推理 Agent 可以在推理期间调用工具。它会迭代调用、分析结果，并在步骤之间基于它们继续。
+
+```python finance_reasoning.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.yfinance import YFinanceTools
+
+reasoning_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    tools=[YFinanceTools(enable_historical_prices=True, enable_company_news=True)],
+    instructions=["Use tables to display data"],
+    reasoning=True,
+    markdown=True,
+)
+
+reasoning_agent.print_response(
+    "Compare the market performance of NVDA, AMD, and INTC over the past quarter. What are the key drivers?",
+    stream=True,
+    show_full_reasoning=True,
+)
+```
+
+推理 Agent 将：
+
+1. 分解任务（3 家公司的价格数据和新闻）
+2. 获取每个 ticker 的季度价格历史
+3. 分析每家公司的表现
+4. 拉取近期公司新闻以识别关键驱动因素
+5. 在定稿前验证发现
+6. 使用表格创建比较
+7. 提供包含清晰洞察的最终答案
+
+## 配置选项
+
+### 显示选项
+
+控制推理期间显示的内容：
+
+```python
+agent.print_response(
+    "Your question",
+    show_full_reasoning=True,  # Display complete reasoning process (default: False)
+)
+```
+
+### 捕获推理事件
+
+为了构建自定义 UI 或以编程方式跟踪推理进度，你可以在流式传输期间捕获推理事件（`ReasoningStarted`、`ReasoningStep`、`ReasoningCompleted`）。事件属性和完整代码示例参见 [推理参考](/reference/reasoning/reasoning#reasoning-events)。
+
+### 迭代控制
+
+调整 Agent 采取的推理步骤数：
+
+```python
+reasoning_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    reasoning=True,
+    reasoning_min_steps=2,  # Minimum reasoning steps (default: 1)
+    reasoning_max_steps=15,  # Maximum reasoning steps (default: 10)
+)
+```
+
+- **`reasoning_min_steps`**：确保 Agent 在回答前至少思考这么多步
+- **`reasoning_max_steps`**：通过限制迭代次数防止无限循环
+
+### 自定义推理 Agent
+
+对于高级用例，你可以提供自己的推理 Agent：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+
+# Create a custom reasoning agent with specific instructions
+custom_reasoning_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    instructions=[
+        "Focus heavily on mathematical rigor",
+        "Always provide step-by-step proofs",
+    ],
+)
+
+main_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    reasoning=True,
+    reasoning_agent=custom_reasoning_agent,  # Use your custom agent
+)
+```
+
+## 示例用例
+
+<Tabs>
+  <Tab title="逻辑谜题">
+    **分解复杂逻辑问题：**
+
+    ```python logical_puzzle.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+
+    task = (
+        "Three missionaries and three cannibals need to cross a river. "
+        "They have a boat that can carry up to two people at a time. "
+        "If, at any time, the cannibals outnumber the missionaries on either side of the river, the cannibals will eat the missionaries. "
+        "How can all six people get across the river safely? Provide a step-by-step solution and show the solution as an ASCII diagram."
+    )
+
+    reasoning_agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        reasoning=True,
+        markdown=True,
+    )
+
+    reasoning_agent.print_response(task, stream=True, show_full_reasoning=True)
+    ```
+  </Tab>
+
+  <Tab title="数学证明">
+    **需要严格验证的问题：**
+
+    ```python mathematical_proof.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+
+    task = "Prove that for any positive integer n, the sum of the first n odd numbers is equal to n squared. Provide a detailed proof."
+
+    reasoning_agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        reasoning=True,
+        markdown=True,
+    )
+
+    reasoning_agent.print_response(task, stream=True, show_full_reasoning=True)
+    ```
+  </Tab>
+
+  <Tab title="科学研究">
+    **批判性评估和多角度分析：**
+
+    ```python scientific_research.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+
+    task = (
+        "Read the following abstract of a scientific paper and provide a critical evaluation of its methodology, "
+        "results, conclusions, and any potential biases or flaws:\n\n"
+        "Abstract: This study examines the effect of a new teaching method on student performance in mathematics. "
+        "A sample of 30 students was selected from a single school and taught using the new method over one semester. "
+        "The results showed a 15% increase in test scores compared to the previous semester. "
+        "The study concludes that the new teaching method is effective in improving mathematical performance among high school students."
+    )
+
+    reasoning_agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        reasoning=True,
+        markdown=True,
+    )
+
+    reasoning_agent.print_response(task, stream=True, show_full_reasoning=True)
+    ```
+  </Tab>
+
+  <Tab title="规划与行程">
+    **顺序规划与优化：**
+
+    ```python planning_itinerary.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+
+    task = "Plan a 3-day itinerary from Los Angeles to Las Vegas, including must-see attractions, dining recommendations, and optimal travel times."
+
+    reasoning_agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        reasoning=True,
+        markdown=True,
+    )
+
+    reasoning_agent.print_response(task, stream=True, show_full_reasoning=True)
+    ```
+  </Tab>
+
+  <Tab title="创意写作">
+    **结构化和连贯的创意内容：**
+
+    ```python creative_writing.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+
+    task = "Write a short story about life in 500,000 years. Consider technological, biological, and societal evolution."
+
+    reasoning_agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        reasoning=True,
+        markdown=True,
+    )
+
+    reasoning_agent.print_response(task, stream=True, show_full_reasoning=True)
+    ```
+  </Tab>
+</Tabs>
+
+## 何时使用推理 Agent
+
+**在以下情况使用推理 Agent：**
+
+- 你的任务需要多个顺序步骤
+- 你需要 Agent 迭代调用工具并基于结果继续
+- 你希望自动思维链，而不必手动调用推理工具
+- 你需要自我验证和错误纠正
+- 问题受益于在确定解决方案之前探索多种方法
+
+**在以下情况考虑替代方案：**
+
+- 你正在为简单任务使用原生推理模型（gpt-5.2、DeepSeek-R1）：直接使用模型即可
+- 你想明确控制 Agent 何时思考与行动：改用 [推理工具](/reasoning/reasoning-tools)
+- 任务简单，不需要多步思考
+
+<Tip>
+  **专业提示：** 对于较简单的问题，从 `reasoning_max_steps=5` 开始，避免不必要的开销。
+  对于复杂的多步骤任务增加到 10-15。使用 `show_full_reasoning=True`
+  监控你的 Agent 实际需要多少步。
+</Tip>
+
+## 开发资源
+
+- [推理 Agent 示例](/reasoning/usage/agents/basic-cot)
+- [推理团队示例](/reasoning/usage/agents/team-cot)
+- [推理团队 cookbook](https://github.com/agno-agi/agno/blob/main/cookbook/10_reasoning/teams)

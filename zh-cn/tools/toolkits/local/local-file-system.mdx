@@ -1,0 +1,49 @@
+---
+title: 本地文件系统
+description: LocalFileSystemTools 让 Agent 能够在本地文件系统上读写文件，并自动管理目录。
+---
+
+## 示例
+
+以下 Agent 可以将内容写入本地文件：
+
+```python
+from agno.agent import Agent
+from agno.tools.local_file_system import LocalFileSystemTools
+
+agent = Agent(
+    instructions=[
+        "You are a file management assistant that helps save content to local files",
+        "Create files with appropriate names and extensions",
+        "Organize files in the specified directory structure",
+        "Provide clear feedback about file operations",
+    ],
+    tools=[LocalFileSystemTools(target_directory="./output")],
+)
+
+agent.print_response("Save this meeting summary to a file: 'Discussed Q4 goals and budget allocation'", stream=True)
+```
+
+## 工具包参数
+
+| 参数              | 类型                | 默认值 | 描述                                                              |
+| ---------------------- | ------------------- | ------- | ------------------------------------------------------------------------ |
+| `target_directory`     | `Optional[str]`     | `None`  | 文件操作的默认目录。如果未设置则使用当前目录。如果不存在则创建。 |
+| `default_extension`    | `str`               | `"txt"` | 未指定时使用的默认文件扩展名。                         |
+| `enable_write_file`    | `bool`              | `True`  | 启用 `write_file` 工具。                                            |
+| `enable_read_file`     | `bool`              | `True`  | 启用 `read_file` 工具。                                             |
+| `restrict_to_base_dir` | `bool`              | `True`  | 为 True 时，文件操作不能逃逸出 `target_directory`。               |
+| `all`                  | `bool`              | `False` | 为 True 时启用所有功能。                              |
+
+## 工具包函数
+
+| 函数     | 描述                                                      |
+| ------------ | ---------------------------------------------------------------- |
+| `write_file` | 使用可自定义选项将内容写入本地文件。        |
+| `read_file`  | 从本地文件读取内容。                                  |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/local_file_system.py)
+- [Python pathlib 文档](https://docs.python.org/3/library/pathlib.html)
+- [文件 I/O 最佳实践](https://docs.python.org/3/tutorial/inputoutput.html)

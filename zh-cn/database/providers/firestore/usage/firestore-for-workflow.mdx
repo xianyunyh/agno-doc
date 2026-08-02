@@ -1,0 +1,92 @@
+---
+title: 用于 Workflow 的 Firestore
+sidebarTitle: Workflow
+description: 使用 FirestoreDb 在 Firestore 中存储 Workflow 会话。
+---
+
+Agno 支持使用 `FirestoreDb` 类将 Firestore 用作 Workflow 的存储后端。
+
+## 用法
+
+你需要向 `FirestoreDb` 类提供 `project_id` 或 `db_client`。Firestore 将使用你的 Google Cloud 凭据自动连接。
+
+安装依赖：
+
+```shell
+uv pip install agno openai google-cloud-firestore ddgs
+```
+
+```python firestore_for_workflow.py
+from agno.agent import Agent
+from agno.db.firestore import FirestoreDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from agno.workflow.step import Step
+from agno.workflow.workflow import Workflow
+
+PROJECT_ID = "agno-os-test"  # Use your project ID here
+
+# Setup the Firestore database
+db = FirestoreDb(project_id=PROJECT_ID)
+
+# Define agents
+hackernews_agent = Agent(
+    name="HackerNews Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    role="Extract key insights and content from HackerNews posts",
+)
+web_agent = Agent(
+    name="Web Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[WebSearchTools()],
+    role="Search the web for the latest news and trends",
+)
+
+# Define research team for complex analysis
+research_team = Team(
+    name="Research Team",
+    members=[hackernews_agent, web_agent],
+    instructions="Research tech topics from HackerNews and the web",
+)
+
+content_planner = Agent(
+    name="Content Planner",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions=[
+        "Plan a content schedule over 4 weeks for the provided topic and research content",
+        "Ensure that I have posts for 3 posts per week",
+    ],
+)
+
+# Define steps
+research_step = Step(
+    name="Research Step",
+    team=research_team,
+)
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    agent=content_planner,
+)
+
+# Create and use workflow
+if __name__ == "__main__":
+    content_creation_workflow = Workflow(
+        name="Content Creation Workflow",
+        description="Automated content creation from blog posts to social media",
+        db=db,
+        steps=[research_step, content_planning_step],
+    )
+    content_creation_workflow.print_response(
+        input="AI trends in 2024",
+        markdown=True,
+    )
+
+```
+
+## 参数
+
+<Snippet file="db-firestore-params.mdx" />

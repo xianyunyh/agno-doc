@@ -1,0 +1,126 @@
+---
+title: Scavio
+description: 通过 Scavio API 搜索 Google、YouTube、电商平台和社交平台。
+---
+
+`ScavioTools` 通过 [Scavio](https://scavio.dev) Search API 为 Agent 提供 Google、YouTube、Amazon、Walmart、Reddit、TikTok 和 Instagram 的访问权限。
+
+## 前提条件
+
+以下示例需要 `agno`、`scavio` 和 `openai` 库，以及来自 [Scavio](https://dashboard.scavio.dev/sign-up) 的 API 密钥。
+
+```shell
+uv pip install -U agno scavio openai
+```
+
+```shell
+export SCAVIO_API_KEY=***
+export OPENAI_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将通过 Scavio 搜索 Google 并打印响应。
+
+```python cookbook/91_tools/scavio_tools.py
+from agno.agent import Agent
+from agno.tools.scavio import ScavioTools
+
+web_agent = Agent(
+    tools=[
+        ScavioTools(
+            enable_google=True,
+            enable_youtube=True,
+            enable_reddit=True,
+            enable_amazon=False,
+            enable_walmart=False,
+            enable_tiktok=False,
+            enable_instagram=False,
+        )
+    ]
+)
+
+web_agent.print_response(
+    "Search Google for the latest news on AI agent frameworks",
+    markdown=True,
+    stream=True,
+)
+```
+
+默认启用每个提供商。使用 `enable_*` 标志只公开你需要的工具：
+
+```python
+# Web-only agent: Google, YouTube, Reddit
+agent = Agent(
+    tools=[
+        ScavioTools(
+            enable_google=True,
+            enable_youtube=True,
+            enable_reddit=True,
+            enable_amazon=False,
+            enable_walmart=False,
+            enable_tiktok=False,
+            enable_instagram=False,
+        )
+    ],
+    markdown=True,
+)
+```
+
+## 工具包参数
+
+| 参数           | 类型            | 默认值 | 描述                                                                  |
+| ------------------- | --------------- | ------- | ---------------------------------------------------------------------------- |
+| `api_key`           | `Optional[str]` | `None`  | Scavio API 密钥。如果未提供，则使用 `SCAVIO_API_KEY` 环境变量。 |
+| `enable_google`     | `bool`          | `True`  | 注册 Google 网页搜索工具。                                         |
+| `enable_amazon`     | `bool`          | `True`  | 注册 Amazon 搜索和产品工具。                               |
+| `enable_walmart`    | `bool`          | `True`  | 注册 Walmart 搜索和产品工具。                              |
+| `enable_youtube`    | `bool`          | `True`  | 注册 YouTube 搜索和元数据工具。                             |
+| `enable_reddit`     | `bool`          | `True`  | 注册 Reddit 搜索和帖子工具。                                  |
+| `enable_tiktok`     | `bool`          | `True`  | 注册 TikTok 工具。                                                   |
+| `enable_instagram`  | `bool`          | `True`  | 注册 Instagram 工具。                                                |
+| `all`               | `bool`          | `False` | 注册每个可用工具，忽略单个标志。               |
+
+## 工具包函数
+
+每个函数以 JSON 字符串形式返回 Scavio 响应。错误返回为 `{"error": "..."}` 而不是抛出。
+
+| 函数                    | 描述                                                  |
+| --------------------------- | ------------------------------------------------------------ |
+| `google_search`             | 搜索 Google 获取实时的自然网页结果。参数包括 `query`（str）、`gl`（两位国家代码）、`hl`（两位 UI 语言）、`start`（结果偏移：0、10、20...）、`device`（"desktop" 或 "mobile"）、`nfpr`（禁用拼写自动纠正）、`google_domain`、`location`、`safe`（"active" 过滤成人内容）和 `time_period`（"last_hour"、"last_day"、"last_week"、"last_month" 或 "last_year"）。 |
+| `amazon_search`             | 搜索 Amazon 获取匹配查询的产品。参数包括 `query`（str）、`domain`、`country`、`language`、`currency`、`device`（"desktop" 或 "mobile"）、`sort_by`、`start_page`、`pages`、`category_id`、`merchant_id`、`zip_code` 和 `autoselect_variant`。 |
+| `amazon_product`            | 按 ASIN 获取单个 Amazon 产品的完整详情。参数包括 `asin`（str）、`domain`、`country`、`language`、`currency`、`device`（"desktop" 或 "mobile"）、`zip_code` 和 `autoselect_variant`。 |
+| `walmart_search`            | 搜索 Walmart 获取匹配查询的产品。参数包括 `query`（str）、`domain`、`device`（"desktop" 或 "mobile"）、`sort_by`、`start_page`、`min_price`、`max_price`、`fulfillment_speed`、`fulfillment_type`、`delivery_zip` 和 `store_id`。 |
+| `walmart_product`           | 按产品 ID 获取单个 Walmart 产品的完整详情。参数包括 `product_id`（str）、`domain`、`device`（"desktop" 或 "mobile"）、`delivery_zip` 和 `store_id`。 |
+| `youtube_search`            | 搜索 YouTube 获取匹配查询的视频。参数包括 `query`（str）、`upload_date`、`type`（"video"、"channel" 或 "playlist"）、`duration`、`sort_by`、`hd`、`subtitles`、`creative_commons` 和 `live`。 |
+| `youtube_metadata`          | 获取单个 YouTube 视频的结构化元数据。参数包括 `video_id`（str）。 |
+| `reddit_search`             | 搜索 Reddit 获取匹配查询的帖子或社区。参数包括 `query`（str）、`type`（"posts" 或 "communities"）、`sort` 和 `cursor`（来自先前响应）。 |
+| `reddit_post`               | 获取带线程评论的 Reddit 帖子。参数包括 `url`（str），帖子的完整 URL。 |
+| `tiktok_profile`            | 获取 TikTok 用户资料。参数包括 `username`（不带 "@"）和 `sec_user_id`。提供其中一个。 |
+| `tiktok_user_posts`         | 列出 TikTok 用户发布的视频。参数包括 `sec_user_id`（str）、`cursor`、`count` 和 `sort_type`。 |
+| `tiktok_video`              | 获取单个 TikTok 视频的详情。参数包括 `video_id`（str）。 |
+| `tiktok_video_comments`     | 列出 TikTok 视频的评论。参数包括 `video_id`（str）、`cursor` 和 `count`。 |
+| `tiktok_comment_replies`    | 列出 TikTok 评论的回复。参数包括 `video_id`（str）、`comment_id`、`cursor` 和 `count`。 |
+| `tiktok_search_videos`      | 搜索 TikTok 获取匹配关键词的视频。参数包括 `keyword`（str）、`cursor`、`count`、`sort_type` 和 `publish_time`。 |
+| `tiktok_search_users`       | 搜索 TikTok 获取匹配关键词的用户。参数包括 `keyword`（str）、`cursor` 和 `count`。 |
+| `tiktok_hashtag`            | 获取 TikTok 话题标签的信息。参数包括 `hashtag_name`（不带 "#"）和 `hashtag_id`。提供其中一个。 |
+| `tiktok_hashtag_videos`     | 列出 TikTok 话题标签的视频。参数包括 `hashtag_id`（来自 `tiktok_hashtag`）、`cursor` 和 `count`。 |
+| `tiktok_user_followers`     | 列出 TikTok 用户的关注者。参数包括 `sec_user_id`（str）、`count`、`page_token` 和 `min_time`。 |
+| `tiktok_user_followings`    | 列出 TikTok 用户关注的账户。参数包括 `sec_user_id`（str）、`count`、`page_token` 和 `min_time`。 |
+| `instagram_profile`         | 获取 Instagram 用户资料。参数包括 `username`（不带 "@"）和 `user_id`。提供其中一个。 |
+| `instagram_user_posts`      | 列出 Instagram 用户的帖子。参数包括 `username`（不带 "@"）、`user_id`、`count` 和 `cursor`。提供用户名或用户 ID。 |
+| `instagram_user_reels`      | 列出 Instagram 用户的 Reels。参数包括 `username`（不带 "@"）、`user_id`、`count` 和 `cursor`。提供用户名或用户 ID。 |
+| `instagram_user_tagged`     | 列出标记 Instagram 用户的帖子。参数包括 `username`（不带 "@"）、`user_id`、`count` 和 `cursor`。提供用户名或用户 ID。 |
+| `instagram_user_stories`    | 获取 Instagram 用户的活动故事。参数包括 `username`（不带 "@"）和 `user_id`。提供其中一个。 |
+| `instagram_post`            | 获取单个 Instagram 帖子。参数包括 `url`、`media_id` 和 `shortcode`。提供其中一个。 |
+| `instagram_post_comments`   | 列出 Instagram 帖子的评论。参数包括 `shortcode`、`url`、`cursor` 和 `sort_order`。提供 shortcode 或 URL。 |
+| `instagram_comment_replies` | 列出 Instagram 评论的回复。参数包括 `media_id`（str）、`comment_id` 和 `cursor`。 |
+| `instagram_search_users`    | 搜索 Instagram 获取匹配关键词的用户。参数包括 `keyword`（str）和 `cursor`。 |
+| `instagram_search_hashtags` | 搜索 Instagram 获取匹配关键词的话题标签。参数包括 `keyword`（str）和 `cursor`。 |
+| `instagram_user_followers`  | 列出 Instagram 用户的关注者。参数包括 `username`（不带 "@"）、`user_id`、`count` 和 `cursor`。提供用户名或用户 ID。 |
+| `instagram_user_followings` | 列出 Instagram 用户关注的账户。参数包括 `username`（不带 "@"）、`user_id`、`count` 和 `cursor`。提供用户名或用户 ID。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/scavio.py)
+- [Cookbook](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/scavio_tools.py)

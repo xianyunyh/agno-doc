@@ -1,0 +1,88 @@
+---
+title: "Vertex AI Basic"
+description: "Run Claude Sonnet 4 on Vertex AI with sync, streaming, and async calls."
+source: cookbook/90_models/vertexai/claude/basic.py
+---
+
+```python basic.py
+"""
+Vertexai Basic
+==============
+
+Cookbook example for `vertexai/claude/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.vertexai.claude import Claude
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Claude(id="claude-sonnet-4@20250514"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a 2 sentence horror story", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "anthropic[vertex]"
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export ANTHROPIC_VERTEX_PROJECT_ID="your_anthropic_vertex_project_id_here"
+    export CLOUD_ML_REGION="your_cloud_ml_region_here"
+    ```
+
+    ```bash Windows
+    $Env:ANTHROPIC_VERTEX_PROJECT_ID="your_anthropic_vertex_project_id_here"
+    $Env:CLOUD_ML_REGION="your_cloud_ml_region_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Authenticate with Google Cloud">
+    Sign in with Application Default Credentials:
+    ```bash
+    gcloud auth application-default login
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/vertexai/claude/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/vertexai/claude/basic.py)

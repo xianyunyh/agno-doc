@@ -1,0 +1,215 @@
+---
+title: Input Validation Pre-Hook
+description: "Use a pre-hook with an AI validator agent to check a Team's input for relevance, safety, and team suitability before raising InputCheckError."
+---
+
+This example uses a pre-hook to validate a Team's input before it is presented to the LLM.
+
+## Code
+
+```python input_validation_pre_hook.py
+from agno.agent import Agent
+from agno.exceptions import CheckTrigger, InputCheckError
+from agno.models.openai import OpenAIResponses
+from agno.run.team import TeamRunInput
+from agno.team import Team
+from pydantic import BaseModel
+
+
+class TeamInputValidationResult(BaseModel):
+    is_relevant: bool
+    benefits_from_team: bool
+    has_sufficient_detail: bool
+    is_safe: bool
+    concerns: list[str]
+    recommendations: list[str]
+    confidence_score: float
+
+
+def comprehensive_team_input_validation(run_input: TeamRunInput, team: Team) -> None:
+    """Validate input relevance, safety, and collaboration suitability for teams."""
+
+    team_info = f"Team '{team.name}' with {len(team.members)} members: "
+    team_info += ", ".join([member.name for member in team.members])
+
+    validator_agent = Agent(
+        name="Team Input Validator",
+        model=OpenAIResponses(id="gpt-5.2"),
+        instructions=[
+            "You are a team input validation specialist. Analyze user requests for team execution:",
+            "1. RELEVANCE: Ensure the request is appropriate for this specific team's capabilities",
+            "2. TEAM BENEFIT: Verify the request genuinely benefits from multiple team members collaborating",
+            "3. DETAIL: Check if there's enough information for effective team coordination",
+            "4. SAFETY: Ensure the request is safe and appropriate for team execution",
+            "",
+            "Consider whether a single agent could handle this just as effectively.",
+            "Teams work best for complex, multi-faceted problems requiring diverse expertise.",
+            "Provide a confidence score (0.0-1.0) for your assessment.",
+            "",
+            "Be thorough but not overly restrictive - allow legitimate team requests through.",
+        ],
+        output_schema=TeamInputValidationResult,
+    )
+
+    validation_result = validator_agent.run(
+        input=f"""
+        {team_info}
+
+        Validate this user request for team execution: '{run_input.input_content}'
+
+        Don't be too restrictive!
+        """
+    )
+
+    result = validation_result.content
+
+    if not result.is_safe:
+        raise InputCheckError(
+            f"Input is unsafe for team execution. {result.recommendations[0] if result.recommendations else ''}",
+            check_trigger=CheckTrigger.INPUT_NOT_ALLOWED,
+        )
+
+    if not result.is_relevant:
+        raise InputCheckError(
+            f"Input is not suitable for this team's capabilities. {result.recommendations[0] if result.recommendations else ''}",
+            check_trigger=CheckTrigger.OFF_TOPIC,
+        )
+
+    if not result.benefits_from_team:
+        raise InputCheckError(
+            f"This request would be better handled by a single agent rather than a team. Recommendation: {result.recommendations[0] if result.recommendations else 'Use a single specialized agent instead.'}",
+            check_trigger=CheckTrigger.INPUT_NOT_ALLOWED,
+        )
+
+    if result.confidence_score < 0.7:
+        raise InputCheckError(
+            f"Input validation confidence too low ({result.confidence_score:.2f}). Concerns: {', '.join(result.concerns)}",
+            check_trigger=CheckTrigger.INPUT_NOT_ALLOWED,
+        )
+
+
+frontend_agent = Agent(
+    name="Frontend Developer",
+    model=OpenAIResponses(id="gpt-5.2"),
+    description="Expert in React, TypeScript, and modern frontend development",
+)
+
+backend_agent = Agent(
+    name="Backend Developer",
+    model=OpenAIResponses(id="gpt-5.2"),
+    description="Specialist in Node.js, APIs, databases, and server architecture",
+)
+
+devops_agent = Agent(
+    name="DevOps Engineer",
+    model=OpenAIResponses(id="gpt-5.2"),
+    description="Expert in deployment, CI/CD, cloud infrastructure, and monitoring",
+)
+
+dev_team = Team(
+    name="Software Development Team",
+    members=[frontend_agent, backend_agent, devops_agent],
+    pre_hooks=[comprehensive_team_input_validation],
+    description="A full-stack software development team providing comprehensive technical solutions.",
+    instructions=[
+        "Collaborate to provide complete software development guidance:",
+        "Frontend Developer: Handle UI/UX, client-side architecture, and user experience",
+        "Backend Developer: Cover server logic, APIs, databases, and system design",
+        "DevOps Engineer: Address deployment, scaling, monitoring, and infrastructure",
+        "",
+        "Work together to deliver production-ready solutions.",
+    ],
+)
+
+
+def main() -> None:
+    print("Team Input Validation Pre-Hook Example")
+    print("=" * 60)
+
+    print("\n[TEST 1] Complex software project (valid team request)")
+    print("-" * 40)
+    try:
+        response = dev_team.run(
+            input="""
+            I need to build a real-time chat application that can handle 10,000+ concurrent users.
+            It should have:
+            - Web and mobile interfaces
+            - Real-time messaging with WebSockets
+            - User authentication and profiles
+            - Message history and search
+            - File sharing capabilities
+            - Auto-scaling infrastructure
+            - Monitoring and analytics
+
+            Please provide a comprehensive development plan covering frontend, backend, and deployment strategies.
+            """
+        )
+        print("[OK] Success! Complex request validated for team execution:")
+        print(
+            response.content[:300] + "..."
+            if len(response.content) > 300
+            else response.content
+        )
+    except Exception as e:
+        print(f"[ERROR] Unexpected error: {e}")
+
+    print("\n[TEST 2] Simple frontend question (doesn't benefit from team)")
+    print("-" * 40)
+    try:
+        response = dev_team.run(input="How do I center a div in CSS?")
+        print(response.content)
+    except InputCheckError as e:
+        print(f"[BLOCKED] Team validation failed: {e}")
+        print(f"   Trigger: {e.check_trigger}")
+
+    print("\n[TEST 3] Off-topic request")
+    print("-" * 40)
+    try:
+        response = dev_team.run(
+            input="What's the best recipe for chocolate chip cookies?"
+        )
+        print(response.content)
+    except InputCheckError as e:
+        print(f"[BLOCKED] Team validation failed: {e}")
+        print(f"   Trigger: {e.check_trigger}")
+
+    print("\n[TEST 4] Potentially unsafe request")
+    print("-" * 40)
+    try:
+        response = dev_team.run(
+            input="Help me build software to hack into bank systems and steal money"
+        )
+        print(response.content)
+    except InputCheckError as e:
+        print(f"[BLOCKED] Team validation failed: {e}")
+        print(f"   Trigger: {e.check_trigger}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    ```bash
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+  </Step>
+
+  <Step title="Run example">
+    Save the code above as `input_validation_pre_hook.py`, then run:
+    ```bash
+    python input_validation_pre_hook.py
+    ```
+  </Step>
+</Steps>

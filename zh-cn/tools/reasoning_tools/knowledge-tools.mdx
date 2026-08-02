@@ -1,0 +1,80 @@
+---
+title: Knowledge Tools
+sidebarTitle: Knowledge Tools
+description: 为 Agent 提供 `think`、`search_knowledge` 和 `analyze` 工具，在响应前查询和评估知识库的结果。
+---
+
+`KnowledgeTools` 工具包让 Agent 能够从知识库中搜索、检索和分析信息。该工具包与 `Knowledge` 集成，提供在响应用户之前查找和评估相关信息的结构化工作流。
+
+该工具包实现了一个 "Think → Search → Analyze" 循环，让 Agent 能够：
+1. 思考问题并规划搜索查询
+2. 在知识库中搜索相关信息
+3. 分析结果以确定它们是否足够，或是否需要额外搜索
+
+这种方法通过为 Agent 提供查找、评估和综合知识的工具，显著提升了它提供准确信息的能力。
+
+该工具包包含以下工具：
+
+- `think`：用于规划、头脑风暴关键词和优化方法的草稿纸。这些想法对 Agent 保持内部可见，不会展示给用户。
+- `search_knowledge`：对知识库执行查询以检索相关文档。
+- `analyze`：评估返回的文档是否正确和充分，确定是否需要进一步搜索。
+
+## 示例
+
+以下是使用 `KnowledgeTools` 工具包的示例：
+
+```python
+from agno.agent import Agent
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.models.openai import OpenAIResponses
+from agno.tools.knowledge import KnowledgeTools
+from agno.vectordb.lancedb import LanceDb, SearchType
+
+# Create a knowledge base containing information from a URL
+agno_docs = Knowledge(
+    # Use LanceDB as the vector database and store embeddings in the `agno_docs` table
+    vector_db=LanceDb(
+        uri="tmp/lancedb",
+        table_name="agno_docs",
+        search_type=SearchType.hybrid,
+        embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+    ),
+)
+agno_docs.insert(
+    url="https://docs.agno.com/llms-full.txt"
+)
+
+knowledge_tools = KnowledgeTools(
+    knowledge=agno_docs,
+    enable_think=True,
+    enable_search=True,
+    enable_analyze=True,
+    add_few_shot=True,
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[knowledge_tools],
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    agent.print_response("How do I build multi-agent teams with Agno?", stream=True)
+```
+
+该工具包附带默认指令和可选的 few-shot 示例，帮助 Agent 有效使用这些工具。以下是配置方式：
+
+```python
+from agno.tools.knowledge import KnowledgeTools
+
+knowledge_tools = KnowledgeTools(
+    knowledge=my_knowledge_base,
+    enable_think=True,         # Enable the think tool (true by default)
+    enable_search=True,        # Enable the search tool (true by default)
+    enable_analyze=True,       # Enable the analyze tool (true by default)
+    add_instructions=True,     # Add default instructions
+    add_few_shot=True,         # Add few-shot examples (false by default)
+    few_shot_examples=None,    # Optional custom few-shot examples
+)
+```

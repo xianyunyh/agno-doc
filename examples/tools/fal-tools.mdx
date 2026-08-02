@@ -1,0 +1,84 @@
+---
+title: "Fal Tools"
+description: "Generate a video from a text prompt with FalTools and the fal-ai/hunyuan-video model."
+source: cookbook/91_tools/fal_tools.py
+---
+
+```python fal_tools.py
+"""
+Fal Tools
+=============================
+
+Demonstrates fal tools.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.fal import FalTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+fal_agent = Agent(
+    name="Fal Video Generator Agent",
+    model=OpenAIChat(id="gpt-4o"),
+    tools=[
+        FalTools(
+            model="fal-ai/hunyuan-video",
+            enable_generate_media=True,
+        )
+    ],
+    description="You are an AI agent that can generate videos using the Fal API.",
+    instructions=[
+        "When the user asks you to create a video, use the `generate_media` tool to create the video.",
+        "Return the URL as raw to the user.",
+        "Don't convert video URL to markdown or anything else.",
+    ],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    fal_agent.print_response("Generate video of balloon in the ocean")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno fal-client openai
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export FAL_API_KEY="your_fal_key_here"
+    export FAL_KEY="your_fal_key_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:FAL_API_KEY="your_fal_key_here"
+    $Env:FAL_KEY="your_fal_key_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `fal_tools.py`, then run:
+    ```bash
+    python fal_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/fal_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/fal_tools.py)

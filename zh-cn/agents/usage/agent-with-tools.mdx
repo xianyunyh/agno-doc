@@ -1,0 +1,56 @@
+---
+title: 带工具的 Agent
+description: "为你的 Agent 提供工具以与外部服务交互。"
+mode: wide
+---
+
+为 Agent 提供工具以与外部服务交互。该 Agent 使用 `HackerNewsTools` 获取热门故事和用户详情。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python tools.py
+    from agno.agent import Agent
+    from agno.models.anthropic import Claude
+    from agno.tools.hackernews import HackerNewsTools
+
+    agent = Agent(
+        model=Claude(id="claude-sonnet-4-5"),
+        tools=[HackerNewsTools()],
+        instructions="Write a report on the topic.",
+        markdown=True,
+    )
+
+    agent.print_response("Trending AI startups on Hacker News", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno anthropic
+    ```
+  </Step>
+
+  <Step title="导出你的 Anthropic API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+
+    ```powershell Windows
+    $Env:ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python tools.py
+    ```
+  </Step>
+
+</Steps>

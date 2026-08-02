@@ -1,0 +1,429 @@
+---
+title: 推理工具
+sidebarTitle: 概述
+description: 为任何模型提供明确的结构化思考工具，通过深思熟虑的推理步骤将常规模型转变为细心的问题解决者。
+keywords: [reasoning tools, reasoning, chain of thought, chain of thought tools, chain of thought reasoning]
+---
+
+**问题：** 推理 Agent 对每个请求都强制进行系统思考。推理模型需要专门的模型。如果只想在需要时、针对特定上下文进行推理怎么办？
+**解决方案：** 推理工具为你的 Agent 提供明确的 `think()` 和 `analyze()` 工具，让 Agent 决定何时使用它们。Agent 自行选择何时推理、何时行动，以及何时拥有足够的信息进行响应。
+
+Agno 提供**四个专门的推理工具包**，每个针对不同领域进行了优化：
+
+| 工具包            | 用途                                | 核心工具                                               |
+| ------------------ | -------------------------------------- | -------------------------------------------------------- |
+| **ReasoningTools** | 通用思考和推理分析  | `think()`、`analyze()`                                   |
+| **KnowledgeTools** | 基于知识库搜索的推理 | `think()`、`search_knowledge()`、`analyze()`             |
+| **MemoryTools**    | 关于用户记忆操作的推理 | `think()`、`get/add/update/delete_memory()`、`analyze()` |
+| **WorkflowTools**  | 关于 Workflow 执行的推理     | `think()`、`run_workflow()`、`analyze()`                 |
+
+<Note>
+所有推理工具包都使用相同的名称注册它们的 `think()`/`analyze()` 函数。当你组合工具包时，Agent 只保留每个函数名的第一个实现，丢弃重复项并记录警告。如果仍希望后面的工具包公开其领域特定的操作而不与草稿纸工具冲突，请禁用 `enable_think`/`enable_analyze`（或重命名/自定义函数）。
+</Note>
+
+所有四个工具包都遵循相同的 **Think → Act → Analyze** 模式，但提供针对其用例的领域特定操作。
+
+这种方法最早由 Anthropic 在他们的 [“think” 工具博客文章](https://www.anthropic.com/engineering/claude-think-tool) 中推广，尽管许多 AI 工程师（包括我们的团队）早在此之前就在使用类似的模式。
+
+## 为什么使用推理工具？
+
+推理工具为你提供**两全其美**：
+
+1. **适用于任何模型** - 甚至没有原生推理能力的模型
+2. **明确控制** - Agent 决定何时思考与何时行动
+3. **完全透明** - 你确切看到 Agent 在想什么
+4. **灵活的工作流** - Agent 可以在工具调用之间穿插思考
+5. **领域优化** - 每个工具包都针对其特定用例专门化
+6. **迭代循环** - 思考、行动、分析、重复，直到 Agent 拥有足够信息
+
+**关键区别：** 使用推理 Agent 时，推理在结构化循环中自动进行。使用推理工具时，Agent 明确选择何时使用 `think()` 和 `analyze()` 工具，给你更多的控制和可见性。
+
+## 四个推理工具包
+
+### 1. ReasoningTools - 通用目的思考
+
+用于没有领域特定工具的通用问题解决。
+
+**提供的内容：**
+
+- `think()` - 规划并推理问题
+- `analyze()` - 评估结果并确定下一步
+
+**何时使用：**
+
+- 数学或逻辑问题
+- 战略规划
+- 不需要外部数据的分析任务
+- 任何需要结构化推理的场景
+
+**示例：**
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.reasoning import ReasoningTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[ReasoningTools(add_instructions=True)],
+)
+
+agent.print_response(
+    "Which is bigger: 9.11 or 9.9? Explain your reasoning.",
+    stream=True,
+)
+```
+
+### 2. KnowledgeTools - 基于知识库的推理
+
+用于搜索和分析知识库（RAG）中的信息。
+
+**提供的内容：**
+
+- `think()` - 规划搜索策略并优化方法
+- `search_knowledge()` - 查询知识库
+- `analyze()` - 评估搜索结果的相关性和完整性
+
+**何时使用：**
+
+- 文档检索和分析
+- RAG（检索增强生成）工作流
+- 需要多次搜索迭代的研究任务
+- 需要验证知识库信息时
+
+**示例：**
+
+```python
+from agno.agent import Agent
+from agno.knowledge.knowledge import Knowledge
+from agno.models.openai import OpenAIResponses
+from agno.tools.knowledge import KnowledgeTools
+from agno.vectordb.pgvector import PgVector
+
+# Create knowledge base
+knowledge = Knowledge(
+    vector_db=PgVector(
+        table_name="research_papers",
+        db_url="postgresql+psycopg://ai:ai@localhost:5532/ai",
+    ),
+)
+knowledge.insert(path="data/research_papers/")
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[KnowledgeTools(knowledge=knowledge, add_instructions=True)],
+    instructions="Search thoroughly and cite your sources",
+)
+
+agent.print_response(
+    "What are the latest findings on quantum entanglement in our research papers?",
+    stream=True,
+)
+```
+
+**工作原理：**
+
+1. Agent 调用 `think()`：“我需要搜索量子纠缠。让我尝试多个搜索词。”
+2. Agent 调用 `search_knowledge("quantum entanglement")`
+3. Agent 调用 `analyze()`：“结果太宽泛。需要更具体的搜索。”
+4. Agent 调用 `search_knowledge("quantum entanglement recent findings")`
+5. Agent 调用 `analyze()`：“现在我有了足够的相关结果。”
+6. Agent 提供最终答案
+
+### 3. MemoryTools - 关于用户记忆的推理
+
+用于通过 CRUD 操作管理和推理用户记忆。
+
+**提供的内容：**
+
+- `think()` - 规划记忆操作
+- `get_memories()` - 检索用户记忆
+- `add_memory()` - 存储新记忆
+- `update_memory()` - 修改现有记忆
+- `delete_memory()` - 移除记忆
+- `analyze()` - 评估记忆操作
+
+**何时使用：**
+
+- 个性化 Agent 交互
+- 用户偏好管理
+- 跨会话保持对话上下文
+- 随着时间构建用户画像
+
+**示例：**
+
+```python
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIResponses
+from agno.tools.memory import MemoryTools
+
+db = PostgresDb(
+    db_url="postgresql+psycopg://ai:ai@localhost:5532/ai",
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[MemoryTools(db=db, add_instructions=True)],
+    db=db,
+)
+
+agent.print_response(
+    "I prefer vegetarian recipes and I'm allergic to nuts.",
+    user_id="user_123",
+)
+```
+
+**工作原理：**
+
+1. Agent 调用 `think()`：“用户正在分享饮食偏好。我应该存储这些信息。”
+2. Agent 调用 `add_memory(memory="User prefers vegetarian recipes and is allergic to nuts", topics=["dietary_preferences", "allergies"])`
+3. Agent 调用 `analyze()`：“记忆已成功存储并带有适当的主题。”
+4. Agent 响应用户确认信息已保存
+
+### 4. WorkflowTools - 关于 Workflow 执行的推理
+
+用于执行和分析复杂 Workflow。
+
+**提供的内容：**
+
+- `think()` - 规划 Workflow 输入和策略
+- `run_workflow()` - 使用特定输入执行 Workflow
+- `analyze()` - 评估 Workflow 结果
+
+`WorkflowTools` 默认只注册 `run_workflow()`。设置 `enable_think=True` 和 `enable_analyze=True` 以添加思考工具。
+
+**何时使用：**
+
+- 多步骤自动化流程
+- 复杂任务编排
+- 当 Workflow 需要基于上下文的不同的输入时
+- A/B 测试不同的 Workflow 配置
+
+**示例：**
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.workflow import WorkflowTools
+from agno.workflow import Workflow
+from agno.workflow.step import Step
+
+# Define a research workflow
+research_workflow = Workflow(
+    name="research-workflow",
+    steps=[
+        Step(name="search", agent=search_agent),
+        Step(name="summarize", agent=summary_agent),
+        Step(name="fact-check", agent=fact_check_agent),
+    ],
+)
+
+# Create agent with workflow tools
+orchestrator = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[
+        WorkflowTools(
+            workflow=research_workflow,
+            enable_think=True,
+            enable_analyze=True,
+            add_instructions=True,
+        )
+    ],
+)
+
+orchestrator.print_response(
+    "Research climate change impacts on agriculture",
+    stream=True,
+)
+```
+
+**工作原理：**
+
+1. Agent 调用 `think()`：“我需要以‘climate change agriculture’作为输入运行研究 Workflow。”
+2. Agent 调用 `run_workflow(input_data="climate change impacts on agriculture")`
+3. Workflow 执行所有步骤（搜索 → 总结 → 事实核查）
+4. Agent 调用 `analyze()`：“Workflow 成功完成。所有事实核查通过。”
+5. Agent 提供最终综合答案
+
+## 常见模式：Think → Act → Analyze
+
+所有四个工具包都遵循相同的推理循环：
+
+1. **思考** - 规划要做什么，优化方法，头脑风暴
+2. **行动**（领域特定）
+   - ReasoningTools：直接推理
+   - KnowledgeTools：`search_knowledge()`
+   - MemoryTools：`get/add/update/delete_memory()`
+   - WorkflowTools：`run_workflow()`
+3. **分析** - 评估结果，决定下一步行动
+4. **重复** - 如果需要则循环回到思考，或提供答案
+
+Agent 在行动前思考，评估结果，并根据所学调整方法。
+
+## 选择正确的推理工具包
+
+| 如果你需要...                    | 使用                   | 示例                                                |
+| ------------------------------------ | --------------------- | ------------------------------------------------------ |
+| 解决逻辑谜题或数学问题 | `ReasoningTools`      | "Solve: If x² + 5x + 6 = 0, what is x?"                |
+| 搜索文档             | `KnowledgeTools`      | "Find all mentions of user authentication in our docs" |
+| 记住用户偏好            | `MemoryTools`         | "Remember that I'm allergic to shellfish"              |
+| 编排复杂多步骤任务 | `WorkflowTools`       | "Research, write, and fact-check an article"           |
+| 组合多个领域             | 使用多个工具包 | 更多模式参见示例                         |
+
+## 组合多个推理工具包
+
+你可以组合使用多个推理工具包进行多领域推理。工具名称必须保持唯一，因此禁用重叠的 `think`/`analyze` 条目（或重命名后面的条目），防止重复项被丢弃：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.knowledge import KnowledgeTools
+from agno.tools.memory import MemoryTools
+from agno.tools.reasoning import ReasoningTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[
+        ReasoningTools(add_instructions=True),
+        KnowledgeTools(
+            knowledge=my_knowledge,
+            enable_think=False,
+            enable_analyze=False,
+            add_instructions=False,
+        ),
+        MemoryTools(
+            db=my_db,
+            enable_think=False,
+            enable_analyze=False,
+            add_instructions=False,
+        ),
+    ],
+    instructions="Use reasoning for planning, knowledge for facts, and memory for personalization",
+)
+```
+
+使用这种设置：
+
+- `ReasoningTools` 提供共享的 `think`/`analyze` 草稿纸。
+- `KnowledgeTools` 仍然公开 `search_knowledge()`（以及任何其他唯一方法），而不会尝试注册重复的草稿纸函数。
+- `MemoryTools` 贡献 CRUD 记忆工具，同时继承相同的中央思考循环。
+
+如果你需要每个领域单独的草稿纸，围绕 `think()`/`analyze()` 创建自定义包装器，使每个工具包注册唯一命名的函数（例如 `knowledge_think`、`memory_analyze`）。
+
+## 配置选项
+
+### 启用/禁用特定工具
+
+你可以控制哪些推理工具可用：
+
+```python
+# Only thinking, no analysis
+ReasoningTools(enable_think=True, enable_analyze=False)
+
+# Only analysis, no thinking
+ReasoningTools(enable_think=False, enable_analyze=True)
+
+# Both (default)
+ReasoningTools(enable_think=True, enable_analyze=True)
+
+# Shorthand for both
+ReasoningTools()
+```
+
+### 自动添加指令
+
+许多工具包附带预先编写的指导，解释如何使用它们的工具。设置 `add_instructions=True` 会将这些指令注入到 Agent 提示词中（当工具包确实有指令时）：
+
+```python
+ReasoningTools(add_instructions=True)
+```
+
+- `ReasoningTools`、`KnowledgeTools`、`MemoryTools` 和 `WorkflowTools` 都包含 Agno 编写的指令（以及可选的 few-shot 示例），描述它们的 Think → Act → Analyze 工作流。
+- 其他工具包可能没有定义默认指令；在这种情况下，`add_instructions=True` 是无操作，除非你提供自己的 `instructions=...`。
+
+内置指令涵盖何时使用 `think()` 与 `analyze()`、如何迭代，以及每个领域的最佳实践。除非你计划提供自定义指导，否则请开启它们。
+
+### 添加 Few-Shot 示例
+
+想给你的 Agent 展示一些好的推理示例？一些工具包带有预先编写的 few-shot 示例，展示工作流的实际应用。使用 `add_few_shot=True` 开启：
+
+```python
+ReasoningTools(add_instructions=True, add_few_shot=True)
+```
+
+目前，`ReasoningTools`、`KnowledgeTools` 和 `MemoryTools` 具有内置示例。其他工具包不会使用 `add_few_shot=True`，除非你提供自己的示例。
+
+这些示例向 Agent 展示如何迭代解决问题、决定下一步行动，以及将思考与实际工具调用混合。
+
+**何时应该使用它们？**
+
+- 你使用的是需要额外指导的更小或更便宜的模型
+- 你的推理工作流有多个阶段或很复杂
+- 你希望在不同运行中获得更一致的行为
+
+### 自定义指令
+
+为专门的推理提供你自己的自定义指令：
+
+```python
+custom_instructions = """
+Use the think and analyze tools for rigorous scientific reasoning:
+- Always think before making claims
+- Cite evidence in your analysis
+- Acknowledge uncertainty
+- Consider alternative hypotheses
+"""
+
+ReasoningTools(
+    instructions=custom_instructions,  # Replaces the default instructions
+    add_instructions=True,  # Inject your custom instructions into the prompt
+)
+```
+
+### 自定义 Few-Shot 示例
+
+你也可以编写适合你领域的自己的示例：
+
+```python
+medical_examples = """
+Example: Medical Diagnosis
+
+User: Patient has fever and cough for 3 days.
+
+Agent thinks:
+think(
+    title="Gather Symptoms",
+    thought="Need to collect all symptoms and their duration. Fever and cough suggest respiratory infection. Should check for other symptoms.",
+    action="Ask about additional symptoms",
+    confidence=0.9
+)
+"""
+
+ReasoningTools(
+    add_instructions=True,
+    add_few_shot=True,
+    few_shot_examples=medical_examples  # Your custom examples
+)
+```
+
+## 监控你的 Agent 的思考
+
+使用 `show_full_reasoning=True` 和 `stream_events=True` 实时显示推理步骤。详情参见 [推理 Agent 中的显示选项](/reasoning/reasoning-agents#display-options)，编程式访问推理步骤参见 [推理参考](/reference/reasoning/reasoning#display-parameters)。
+
+## 推理工具与推理 Agent
+
+两种方法都为任何模型添加推理能力，但它们在控制和自动化方面不同：
+
+| 方面           | 推理工具                          | 推理 Agent                                   |
+| ---------------- | ---------------------------------------- | -------------------------------------------------- |
+| **激活**   | Agent 决定何时使用 `think()`      | 每个请求自动激活                         |
+| **控制**      | 明确的工具调用                      | 自动化循环                                     |
+| **透明度** | 看到每次 `think()` 和 `analyze()` 调用 | 看到结构化的推理步骤                     |
+| **工作流**     | Agent 驱动（灵活）                  | 框架驱动（结构化）                      |
+| **最适合**     | 研究、分析、探索性任务    | 具有明确结构的复杂多步骤问题 |
+
+**经验法则：**
+
+- 当你希望 Agent 控制自己的推理过程时，使用**推理工具**
+- 当你希望每个请求都有保证的系统性思考时，使用**推理 Agent**

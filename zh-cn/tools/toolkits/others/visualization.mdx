@@ -1,0 +1,59 @@
+---
+title: 可视化
+description: VisualizationTools 让 Agent 使用 matplotlib 创建各种类型的图表和绘图。
+---
+
+## 前提条件
+
+以下示例需要 `matplotlib` 和 `openai` 库。
+
+```shell
+uv pip install -U matplotlib openai
+```
+
+## 示例
+
+以下 Agent 可以创建各种类型的数据可视化：
+
+```python
+from agno.agent import Agent
+from agno.tools.visualization import VisualizationTools
+
+agent = Agent(
+    instructions=[
+        "You are a data visualization assistant that creates charts and plots",
+        "Generate clear, informative visualizations based on user data",
+        "Save charts to files and provide insights about the data",
+        "Choose appropriate chart types for different data patterns",
+    ],
+    tools=[VisualizationTools(output_dir="my_charts")],
+)
+
+agent.print_response("Create a bar chart showing sales by quarter: Q1=100, Q2=150, Q3=120, Q4=180", stream=True)
+```
+
+## 工具包参数
+
+| 参数                   | 类型    | 默认值   | 描述                                                    |
+| --------------------------- | ------- | --------- | -------------------------------------------------------------- |
+| `output_dir`                | `str`   | `"charts"`| 保存生成图表的目录。                          |
+| `enable_create_bar_chart`   | `bool`  | `True`    | 启用柱状图创建。                                    |
+| `enable_create_line_chart`  | `bool`  | `True`    | 启用折线图创建。                                   |
+| `enable_create_pie_chart`   | `bool`  | `True`    | 启用饼图创建。                                    |
+| `enable_create_scatter_plot`| `bool`  | `True`    | 启用散点图创建。                                 |
+| `enable_create_histogram`   | `bool`  | `True`    | 启用直方图创建。                                    |
+| `all`                       | `bool`  | `False`   | 启用所有函数。                                          |
+
+## 工具包函数
+
+| 函数              | 描述                              |
+| ----------------- | --------------------------------- |
+| `create_bar_chart` | 创建柱状图。                      |
+| `create_line_chart` | 创建折线图。                     |
+| `create_pie_chart` | 创建饼图。                        |
+| `create_scatter_plot` | 创建散点图。                  |
+| `create_histogram` | 创建直方图。                      |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/visualization.py)

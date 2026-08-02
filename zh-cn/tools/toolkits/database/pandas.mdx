@@ -1,0 +1,65 @@
+---
+title: Pandas
+description: PandasTools 工具包让 Agent 能够使用 Pandas 库执行数据处理任务。
+sidebarTitle: Pandas
+keywords: [pandas, database]
+---
+
+**PandasTools** 让 Agent 能够使用 Pandas 库执行数据处理任务。
+
+## 前提条件
+
+以下示例需要 `pandas` 和 `openai` 库。
+
+```shell
+uv pip install -U pandas openai
+```
+
+## 示例
+
+```python cookbook/91_tools/pandas_tools.py
+from agno.agent import Agent
+from agno.tools.pandas import PandasTools
+
+agent = Agent(
+    tools=[PandasTools()],
+    description="You are a data analyst with full pandas capabilities for comprehensive data analysis.",
+    instructions=[
+        "Help users with all aspects of pandas data manipulation",
+        "Create, modify, analyze, and visualize DataFrames",
+        "Provide detailed explanations of data operations",
+        "Suggest best practices for data analysis workflows",
+    ],
+    markdown=True,
+)
+
+agent.print_response("""
+Please perform these tasks:
+1. Create a pandas dataframe named 'sales_data' using DataFrame() with this sample data:
+   {'date': ['2023-01-01', '2023-01-02', '2023-01-03', '2023-01-04', '2023-01-05'],
+    'product': ['Widget A', 'Widget B', 'Widget A', 'Widget C', 'Widget B'],
+    'quantity': [10, 15, 8, 12, 20],
+    'price': [9.99, 15.99, 9.99, 12.99, 15.99]}
+2. Show me the first 5 rows of the sales_data dataframe
+3. Calculate the total revenue (quantity * price) for each row
+""")
+```
+
+## 工具包参数
+
+| 参数                        | 类型   | 默认值 | 描述                                          |
+| -------------------------------- | ------ | ------- | ---------------------------------------------------- |
+| `enable_create_pandas_dataframe` | `bool` | `True`  | 启用创建 pandas DataFrames 的功能。  |
+| `enable_run_dataframe_operation` | `bool` | `True`  | 启用运行 DataFrame 操作的功能。   |
+| `all`                            | `bool` | `False` | 为 True 时启用所有功能。         |
+
+## 工具包函数
+
+| 函数                  | 描述                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_pandas_dataframe` | 使用指定的函数 `create_using_function` 和参数 `function_parameters` 创建名为 `dataframe_name` 的 Pandas DataFrame。参数包括 'dataframe_name'（DataFrame 的名称）、'create_using_function'（用于创建它的函数，例如 'read_csv'）和 'function_parameters'（函数所需的参数）。成功时返回创建的 DataFrame 的名称，否则返回错误消息。 |
+| `run_dataframe_operation` | 在 DataFrame `dataframe_name` 上使用参数 `operation_parameters` 运行指定的操作 `operation`。参数包括 'dataframe_name'（要操作的 DataFrame）、'operation'（要执行的操作，例如 'head'、'tail'）和 'operation_parameters'（操作所需的参数）。成功时返回操作结果，否则返回错误消息。                                          |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/pandas.py)

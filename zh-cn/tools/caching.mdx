@@ -1,0 +1,52 @@
+---
+title: 工具结果缓存
+description: 缓存工具结果以减少重复 API 调用并提升性能。
+---
+
+工具结果缓存通过将函数调用的结果存储在磁盘上来避免不必要的重复计算。
+这在开发和测试期间很有用，可以加快开发过程、避免速率限制并降低成本。
+
+<Check>
+所有 Agno 工具包都支持此功能
+</Check>
+
+## 在 Toolkit 上
+
+向 Toolkit 构造函数传入 `cache_results=True`，为该 Toolkit 启用缓存。
+
+```python cache_tool_calls.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.yfinance import YFinanceTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools(cache_results=True), YFinanceTools(cache_results=True)],
+)
+
+asyncio.run(
+    agent.aprint_response(
+        "What is the current stock price of AAPL and top stories on HackerNews?",
+        markdown=True,
+    )
+)
+```
+
+## 在 @tool 上
+
+向 `@tool` 装饰器传入 `cache_results=True`，为该工具启用缓存。
+
+```python cache_tool_calls.py
+from agno.tools import tool
+
+@tool(cache_results=True)
+def get_stock_price(ticker: str) -> str:
+    """Get the current stock price of a given ticker"""
+
+    # ... Long running operation
+
+    return f"The current stock price of {ticker} is 100"
+```

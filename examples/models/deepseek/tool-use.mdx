@@ -1,0 +1,72 @@
+---
+title: "Tool Use"
+description: "Answer news questions with a DeepSeek V4 Flash agent using web search tools."
+source: cookbook/90_models/deepseek/tool_use.py
+---
+
+```python tool_use.py
+"""Run `uv pip install ddgs` to install dependencies."""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.deepseek import DeepSeek
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+"""
+DeepSeek V4 models support tool calls in both thinking and non-thinking modes.
+"""
+
+agent = Agent(
+    model=DeepSeek(id="deepseek-v4-flash"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Whats happening in France?")
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Whats happening in France?", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your DeepSeek API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export DEEPSEEK_API_KEY="your_deepseek_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:DEEPSEEK_API_KEY="your_deepseek_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/deepseek/tool_use.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/deepseek/tool_use.py)

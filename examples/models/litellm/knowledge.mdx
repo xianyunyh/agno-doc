@@ -1,0 +1,78 @@
+---
+title: "LiteLLM Knowledge"
+description: "Answer questions from a PDF knowledge base stored in PgVector using a LiteLLM agent."
+source: cookbook/90_models/litellm/knowledge.py
+---
+
+```python knowledge.py
+"""
+Litellm Knowledge
+=================
+
+Cookbook example for `litellm/knowledge.py`.
+"""
+
+from agno.agent import Agent
+from agno.knowledge.knowledge import Knowledge
+from agno.models.litellm import LiteLLM
+from agno.vectordb.pgvector import PgVector
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+knowledge = Knowledge(
+    vector_db=PgVector(table_name="recipes", db_url=db_url),
+)
+# Add content to the knowledge
+knowledge.insert(url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf")
+
+agent = Agent(model=LiteLLM(id="gpt-4o"), knowledge=knowledge)
+agent.print_response("How to make Thai curry?", markdown=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "psycopg[binary]" beautifulsoup4 litellm openai pgvector pypdf sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export LITELLM_API_KEY="your_litellm_api_key_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:LITELLM_API_KEY="your_litellm_api_key_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the example">
+    Save the code above as `knowledge.py`, then run:
+    ```bash
+    python knowledge.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/litellm/knowledge.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/litellm/knowledge.py)

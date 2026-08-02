@@ -1,0 +1,63 @@
+---
+title: "Ollama Demo DeepSeek R1"
+description: "Ask a local DeepSeek-R1 model to write Python for quadratic equations and explain its reasoning."
+source: cookbook/90_models/ollama/chat/demo_deepseek_r1.py
+---
+
+```python demo_deepseek_r1.py
+"""
+Ollama Demo Deepseek R1
+=======================
+
+Cookbook example for `ollama/chat/demo_deepseek_r1.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.ollama import Ollama
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Ollama(id="deepseek-r1:14b"), markdown=True)
+
+# Print the response in the terminal
+agent.print_response(
+    "Write me python code to solve quadratic equations. Explain your reasoning."
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ollama
+    ```
+  </Step>
+
+  <Step title="Prepare Ollama">
+    Install and start Ollama, then pull the model used by this example:
+    ```bash
+    ollama pull deepseek-r1:14b
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `demo_deepseek_r1.py`, then run:
+    ```bash
+    python demo_deepseek_r1.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/ollama/chat/demo_deepseek_r1.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/ollama/chat/demo_deepseek_r1.py)

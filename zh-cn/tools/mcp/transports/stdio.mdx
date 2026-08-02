@@ -1,0 +1,111 @@
+---
+title: Stdio 传输
+sidebarTitle: Stdio
+description: "使用 command 参数通过 stdio 将 MCPTools 连接到本地 MCP 服务器。"
+---
+
+stdio（标准输入/输出）传输是 Agno 集成中的默认传输方式。它最适合本地集成。
+
+要使用它，只需使用 `command` 参数初始化 `MCPTools` 类。
+你要传递的命令是用于运行 Agent 可以访问的 MCP 服务器的命令。
+
+## 前提条件
+
+<Snippet file="create-venv-step.mdx" />
+
+安装 Python 依赖和 [Node.js](https://nodejs.org/en/download)，然后验证示例使用的运行时：
+
+```bash
+uv pip install -U "agno[mcp]" openai
+uvx --version
+node --version
+npx --version
+```
+
+```bash
+export OPENAI_API_KEY="your_openai_api_key_here"
+export GOOGLE_MAPS_API_KEY="your_google_maps_api_key_here"
+```
+
+<Warning>
+`@modelcontextprotocol/server-google-maps` npm 包已弃用且不再受支持。下面的多服务器代码片段记录了遗留服务器。新项目请使用受维护的 Maps MCP 服务器。
+</Warning>
+
+例如，`uvx mcp-server-git` 运行一个 [Git MCP 服务器](https://github.com/modelcontextprotocol/servers/tree/main/src/git)：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.mcp import MCPTools
+
+# Initialize and connect to the MCP server
+# Can also use custom binaries: command="./my-mcp-server"
+mcp_tools = MCPTools(command="uvx mcp-server-git")
+await mcp_tools.connect()
+
+try:
+    agent = Agent(model=OpenAIResponses(id="gpt-5.2"), tools=[mcp_tools])
+    await agent.aprint_response("What is the license for this project?", stream=True)
+finally:
+    # Always close the connection when done
+    await mcp_tools.close()
+```
+
+
+你也可以使用 `MultiMCPTools` 类一次使用多个 MCP 服务器。例如：
+
+<Note>
+`MultiMCPTools` 已弃用，将在未来的版本中移除。请改用多个 `MCPTools` 实例。
+</Note>
+
+
+```python
+import asyncio
+import os
+from datetime import date, timedelta
+
+from agno.agent import Agent
+from agno.tools.mcp import MultiMCPTools
+
+
+async def run_agent(message: str) -> None:
+    """Run the Airbnb and Google Maps agent with the given message."""
+
+    env = {
+        "GOOGLE_MAPS_API_KEY": os.getenv("GOOGLE_MAPS_API_KEY"),
+    }
+
+    # Initialize and connect to multiple MCP servers
+    mcp_tools = MultiMCPTools(
+        commands=[
+            "npx -y @openbnb/mcp-server-airbnb --ignore-robots-txt",
+            "npx -y @modelcontextprotocol/server-google-maps",
+        ],
+        env=env,
+    )
+    await mcp_tools.connect()
+
+    try:
+        agent = Agent(
+            tools=[mcp_tools],
+            markdown=True,
+        )
+
+        await agent.aprint_response(message, stream=True)
+    finally:
+        # Always close the connection when done
+        await mcp_tools.close()
+
+
+# Example usage
+if __name__ == "__main__":
+    check_in = date.today() + timedelta(days=30)
+    check_out = check_in + timedelta(days=3)
+    # Pull request example
+    asyncio.run(
+        run_agent(
+            f"What listings are available in Cape Town for 2 people "
+            f"from {check_in.isoformat()} to {check_out.isoformat()}?"
+        )
+    )
+```

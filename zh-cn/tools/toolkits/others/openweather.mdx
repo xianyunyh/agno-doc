@@ -1,0 +1,65 @@
+---
+title: OpenWeather
+description: "使用 OpenWeatherTools 和 OpenWeatherMap API 获取当前天气、预报、空气污染数据和地理编码。"
+---
+
+**OpenWeatherTools** 让 Agent 能够访问 OpenWeatherMap API 的天气数据。
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库，以及可以从 [OpenWeatherMap](https://openweathermap.org/api) 获取的 API 密钥。API 密钥在注册后几小时生效。
+
+```shell
+uv pip install -U requests openai
+```
+
+```shell
+export OPENWEATHER_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将使用 OpenWeatherMap 获取东京的当前天气信息。
+
+```python cookbook/91_tools/openweather_tools.py
+from agno.agent import Agent
+from agno.tools.openweather import OpenWeatherTools
+
+# Create an agent with OpenWeatherTools
+agent = Agent(
+    tools=[
+        OpenWeatherTools(
+            units="imperial",  # Options: 'standard', 'metric', 'imperial'
+        )
+    ],
+    markdown=True,
+)
+
+# Get current weather for a location
+agent.print_response("What's the current weather in Tokyo?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数         | 类型   | 默认值   | 描述                                                                |
+| ----------------- | ------ | --------- | -------------------------------------------------------------------------- |
+| `api_key`         | `str`  | `None`    | OpenWeatherMap API 密钥。如果未提供，则使用 OPENWEATHER_API_KEY 环境变量。 |
+| `units`           | `str`  | `metric`  | 测量单位。选项：'standard'、'metric'、'imperial'。           |
+| `enable_current_weather` | `bool` | `True`    | 启用当前天气函数。                                           |
+| `enable_weather_forecast` | `bool` | `True`   | 启用天气预报函数。 |
+| `enable_air_pollution` | `bool` | `True`    | 启用空气污染函数。 |
+| `enable_geocoding` | `bool` | `True`     | 启用地理编码函数。 |
+| `all`             | `bool` | `False`   | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `get_current_weather` | 获取当前天气。 |
+| `get_weather_forecast` | 获取天气预报。 |
+| `get_air_pollution` | 获取空气污染数据。 |
+| `geocode` | 对位置进行地理编码。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/openweather.py)

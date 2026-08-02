@@ -1,0 +1,81 @@
+---
+title: 调度器
+description: "让 Agent 创建和管理 AgentOS 计划。"
+---
+
+`SchedulerTools` 为 Agent 提供对 [AgentOS Scheduler](/agent-os/scheduler/overview) 的自然语言控制。它包装了 `ScheduleManager`，让 Agent 可以创建、列出、启用、禁用、删除和检查重复计划。
+
+## 前提条件
+
+安装 scheduler 附加包和 `openai` 库：
+
+```shell
+uv pip install "agno[scheduler]" sqlalchemy "psycopg[binary]" openai
+```
+
+计划存储在 AgentOS 使用的同一数据库中。要执行计划，请使用 `scheduler=True` 运行 AgentOS。
+
+## 示例
+
+```python cookbook/05_agent_os/scheduler/scheduler_tools_agent.py
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIChat
+from agno.tools.scheduler import SchedulerTools
+
+db = PostgresDb(
+    id="scheduler-tools-demo-db",
+    db_url="postgresql+psycopg://ai:ai@localhost:5532/ai",
+)
+
+scheduler_agent = Agent(
+    id="scheduler-agent",
+    name="Scheduler Agent",
+    model=OpenAIChat(id="gpt-4o-mini"),
+    tools=[
+        SchedulerTools(
+            db=db,
+            default_endpoint="/agents/scheduler-agent/runs",
+            default_timezone="UTC",
+        )
+    ],
+    instructions=[
+        "When the user asks for recurring work, create a schedule.",
+        "Confirm the cron expression and timezone.",
+    ],
+    db=db,
+    markdown=True,
+)
+```
+
+当目标为 AgentOS `/runs` 端点时，计划负载必须包含 `message` 字段。
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `db` | `Any` | - | 实现调度器方法的数据库适配器。 |
+| `default_endpoint` | `Optional[str]` | `None` | 计划触发时调用的端点。 |
+| `default_method` | `str` | `"POST"` | 计划请求的 HTTP 方法。 |
+| `default_timezone` | `str` | `"UTC"` | 用于 cron 表达式的时区。 |
+| `default_payload` | `Optional[dict]` | `None` | 默认请求负载。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `create_schedule` | 从 cron 表达式创建或更新重复计划。 |
+| `list_schedules` | 列出计划。 |
+| `get_schedule` | 按 ID 获取一个计划。 |
+| `delete_schedule` | 永久移除计划。 |
+| `enable_schedule` | 启用暂停的计划。 |
+| `disable_schedule` | 暂停计划。 |
+| `get_schedule_runs` | 读取计划执行历史。 |
+
+所有函数都有同步和异步变体。
+
+## 开发资源
+
+- [调度器示例](/examples/agent-os/scheduler/overview)
+- [调度器概述](/agent-os/scheduler/overview)
+- [源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/scheduler.py)

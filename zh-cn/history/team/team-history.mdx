@@ -1,0 +1,120 @@
+---
+title: 团队历史
+sidebarTitle: 团队历史
+description: "使用 add_team_history_to_members 在团队成员之间共享对话历史，让一个 Agent 能够回忆起另一个 Agent 收到的上下文。"
+---
+
+在这个团队中，领导者将请求路由到适当的成员，成员直接响应用户。
+
+使用 `add_team_history_to_members=True`，每个团队成员都可以访问团队的共享历史，从而使用与其他成员先前交互的上下文。
+
+## 工作原理
+
+当 `add_team_history_to_members=True` 时，团队历史会附加到发送给成员的任务中：
+
+```
+<team_history_context>
+[run-1]
+input: Hallo, wie heißt du? Mein Name ist John.
+response: Ich heiße ChatGPT.
+
+</team_history_context>
+```
+
+这让 Spanish Agent 能够回忆起最初与 German Agent 共享的名字"John"。
+
+## 代码
+
+```python team_history.py
+from uuid import uuid4
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team.team import Team
+
+german_agent = Agent(
+    name="German Agent",
+    role="You answer German questions.",
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+spanish_agent = Agent(
+    name="Spanish Agent",
+    role="You answer Spanish questions.",
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+
+multi_lingual_q_and_a_team = Team(
+    name="Multi Lingual Q and A Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[german_agent, spanish_agent],
+    instructions=[
+        "You are a multi lingual Q and A team that can answer questions in English and Spanish. You MUST delegate the task to the appropriate member based on the language of the question.",
+        "If the question is in German, delegate to the German agent. If the question is in Spanish, delegate to the Spanish agent.",
+        "Always translate the response from the appropriate language to English and show both the original and translated responses.",
+    ],
+    db=SqliteDb(
+        db_file="tmp/multi_lingual_q_and_a_team.db"
+    ),  # Add a database to store the conversation history. This is a requirement for history to work correctly.
+    determine_input_for_members=False,  # Send the input directly to the member agents without the team leader synthesizing its own input.
+    respond_directly=True,
+    add_team_history_to_members=True,  # Send all interactions between the user and the team to the member agents.
+)
+
+
+session_id = f"conversation_{uuid4()}"
+
+# First give information to the team
+## Ask question in German
+multi_lingual_q_and_a_team.print_response(
+    "Hallo, wie heißt du? Meine Name ist John.", stream=True, session_id=session_id
+)
+
+# Then watch them recall the information (the question below states: "Tell me a 2-sentence story using my name")
+## Follow up in Spanish
+multi_lingual_q_and_a_team.print_response(
+    "Cuéntame una historia de 2 oraciones usando mi nombre real.",
+    stream=True,
+    session_id=session_id,
+)
+```
+
+## 用法
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    使用上面的代码创建 `team_history.py`。
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python team_history.py
+    ```
+  </Step>
+
+</Steps>

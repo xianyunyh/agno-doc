@@ -1,0 +1,60 @@
+---
+title: AgentQL
+description: "使用 AgentQLTools 抓取网页文本或使用自定义查询提取数据。"
+---
+
+**AgentQLTools** 让 Agent 能够使用 AgentQL API 浏览和抓取网站。
+
+## 前提条件
+
+以下示例需要 `agentql` 库和可以从 [AgentQL](https://agentql.com/) 获取的 API 令牌。
+
+```shell
+uv pip install -U agentql openai
+playwright install
+```
+
+```shell
+export AGENTQL_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将打开网页浏览器并抓取页面上的所有文本。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.agentql import AgentQLTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"), tools=[AgentQLTools()]
+)
+
+agent.print_response("https://docs.agno.com/introduction", markdown=True)
+```
+
+<Note>
+  AgentQL 将打开一个浏览器实例（不要关闭它）并在站点上执行抓取。
+</Note>
+
+## 工具包参数
+
+| 参数       | 类型   | 默认值 | 描述                         |
+| --------------- | ------ | ------- | ----------------------------------- |
+| `api_key`       | `str`  | `None`  | AgentQL 的 API 密钥                 |
+| `agentql_query` | `str`  | `""`    | 自定义 AgentQL 查询                |
+| `enable_scrape_website` | `bool` | `True` | 启用 scrape_website 功能。 |
+| `enable_custom_scrape_website` | `bool` | `False` | 启用 custom_scrape_website 功能。设置 `agentql_query` 时自动启用。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数                | 描述                                          |
+| ----------------------- | ---------------------------------------------------- |
+| `scrape_website`        | 用于抓取网页中的所有文本              |
+| `custom_scrape_website` | 使用自定义 `agentql_query` 抓取网页 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/agentql.py)

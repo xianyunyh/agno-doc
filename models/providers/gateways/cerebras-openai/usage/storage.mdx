@@ -1,0 +1,53 @@
+---
+title: Agent with Storage
+description: Persist a CerebrasOpenAI agent's chat history to Postgres.
+---
+
+## Code
+
+```python db.py
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.cerebras import CerebrasOpenAI
+from agno.tools.websearch import WebSearchTools
+
+# Setup the database
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+db = PostgresDb(db_url=db_url)
+
+agent = Agent(
+    model=CerebrasOpenAI(id="gpt-oss-120b"),
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+)
+agent.print_response("How many people live in Canada?")
+agent.print_response("What is their national anthem called?")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export CEREBRAS_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai cerebras-cloud-sdk ddgs sqlalchemy psycopg agno
+    ```
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run Agent">
+    Save the code above as `db.py`, then run:
+    ```bash
+    python db.py
+    ```
+  </Step>
+</Steps>

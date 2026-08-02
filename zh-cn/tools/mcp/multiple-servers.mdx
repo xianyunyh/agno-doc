@@ -1,0 +1,231 @@
+---
+title: 多个 MCP 服务器
+description: 使用单独的 MCPTools 实例或 MultiMCPTools 将 Agent 连接到多个 MCP 服务器。
+---
+
+Agno 的 MCP 集成支持一次将 Agent 连接到多个 MCP 服务器。
+
+有两种方式：
+1. 使用多个 `MCPTools` 实例
+2. 使用单个 `MultiMCPTools` 实例
+
+<Note>
+`MultiMCPTools` 已弃用，将在未来的版本中移除。请改用多个 `MCPTools` 实例。
+</Note>
+
+## 前提条件
+
+<Snippet file="create-venv-step.mdx" />
+
+安装 Python 依赖和 [Node.js](https://nodejs.org/en/download)，然后验证运行时：
+
+```bash
+uv pip install -U "agno[mcp]" openai
+node --version
+npx --version
+```
+
+导出你运行的示例使用的密钥：
+
+```bash
+export OPENAI_API_KEY="your_openai_api_key_here"
+export GOOGLE_MAPS_API_KEY="your_google_maps_api_key_here"
+export BRAVE_API_KEY="your_brave_api_key_here"
+```
+
+<Warning>
+`@modelcontextprotocol/server-google-maps` 和 `@modelcontextprotocol/server-brave-search` npm 包已弃用且不再受支持。下面的代码片段记录了这些遗留服务器。新项目请使用受维护的 MCP 服务器。
+</Warning>
+
+## 使用多个 `MCPTools` 实例
+
+```python multiple_mcp_servers.py
+import asyncio
+import os
+from datetime import date, timedelta
+
+from agno.agent import Agent
+from agno.tools.mcp import MCPTools
+
+
+async def run_agent(message: str) -> None:
+    """Run the Airbnb and Google Maps agent with the given message."""
+
+    env = {
+        **os.environ,
+        "GOOGLE_MAPS_API_KEY": os.getenv("GOOGLE_MAPS_API_KEY"),
+    }
+
+    # Initialize and connect to multiple MCP servers
+    airbnb_tools = MCPTools(command="npx -y @openbnb/mcp-server-airbnb --ignore-robots-txt")
+    google_maps_tools = MCPTools(command="npx -y @modelcontextprotocol/server-google-maps", env=env)
+    await airbnb_tools.connect()
+    await google_maps_tools.connect()
+
+    try:
+        agent = Agent(
+            tools=[airbnb_tools, google_maps_tools],
+            markdown=True,
+        )
+
+        await agent.aprint_response(message, stream=True)
+    finally:
+        await airbnb_tools.close()
+        await google_maps_tools.close()
+
+
+# Example usage
+if __name__ == "__main__":
+    check_in = date.today() + timedelta(days=30)
+    check_out = check_in + timedelta(days=3)
+    # Pull request example
+    asyncio.run(
+        run_agent(
+            f"What listings are available in Cape Town for 2 people "
+            f"from {check_in.isoformat()} to {check_out.isoformat()}?"
+        )
+    )
+```
+
+## 使用单个 `MultiMCPTools` 实例
+
+```python multiple_mcp_servers.py
+import asyncio
+import os
+from datetime import date, timedelta
+
+from agno.agent import Agent
+from agno.tools.mcp import MultiMCPTools
+
+
+async def run_agent(message: str) -> None:
+    """Run the Airbnb and Google Maps agent with the given message."""
+
+    env = {
+        **os.environ,
+        "GOOGLE_MAPS_API_KEY": os.getenv("GOOGLE_MAPS_API_KEY"),
+    }
+
+    # Initialize and connect to multiple MCP servers
+    mcp_tools = MultiMCPTools(
+        commands=[
+            "npx -y @openbnb/mcp-server-airbnb --ignore-robots-txt",
+            "npx -y @modelcontextprotocol/server-google-maps",
+        ],
+        env=env,
+    )
+    await mcp_tools.connect()
+
+    try:
+        agent = Agent(
+            tools=[mcp_tools],
+            markdown=True,
+        )
+
+        await agent.aprint_response(message, stream=True)
+    finally:
+        # Always close the connection when done
+        await mcp_tools.close()
+
+
+# Example usage
+if __name__ == "__main__":
+    check_in = date.today() + timedelta(days=30)
+    check_out = check_in + timedelta(days=3)
+    # Pull request example
+    asyncio.run(
+        run_agent(
+            f"What listings are available in Cape Town for 2 people "
+            f"from {check_in.isoformat()} to {check_out.isoformat()}?"
+        )
+    )
+```
+
+### 使用 `MultiMCPTools` 允许部分失败
+
+如果你使用 `MultiMCPTools` 类连接多个 MCP 服务器，默认情况下，如果任何 MCP 服务器的连接失败，会抛出错误。
+
+如果你想避免在这种情况下抛出错误，可以将 `allow_partial_failure` 参数设置为 `True`。
+
+如果你连接的 MCP 服务器并不总是可用，并且不希望因为某个服务器不可用而退出程序，这会很有用。
+
+```python
+import asyncio
+from datetime import date
+from os import getenv
+
+from agno.agent import Agent
+from agno.tools.mcp import MultiMCPTools
+
+
+async def run_agent(message: str) -> None:
+    # Initialize the MCP tools
+    mcp_tools = MultiMCPTools(
+        [
+            "npx -y @openbnb/mcp-server-airbnb --ignore-robots-txt",
+            "npx -y @modelcontextprotocol/server-brave-search",
+        ],
+        env={
+            "BRAVE_API_KEY": getenv("BRAVE_API_KEY"),
+        },
+        timeout_seconds=30,
+        # Set the allow_partial_failure to True to allow for partial failure connecting to the MCP servers
+        allow_partial_failure=True,
+    )
+
+    # Connect to the MCP servers
+    await mcp_tools.connect()
+
+    # Use the MCP tools with an Agent
+    agent = Agent(
+        tools=[mcp_tools],
+        markdown=True,
+    )
+    await agent.aprint_response(message)
+
+    # Close the MCP connection
+    await mcp_tools.close()
+
+
+# Example usage
+if __name__ == "__main__":
+    asyncio.run(
+        run_agent(
+            f"What listings are available in Barcelona on {date.today().isoformat()}?"
+        )
+    )
+    asyncio.run(run_agent("What's the fastest way to get to Barcelona from London?"))
+```
+
+## 避免工具名称冲突
+
+使用多个 MCP 服务器时，你可能会遇到工具名称冲突。当你在使用的多个服务器中都有相同的工具时，这经常发生。
+
+为避免这种情况，你可以使用 `tool_name_prefix` 参数。这会为来自 MCPTools 实例的所有工具名称添加给定的前缀。
+
+```python
+import asyncio
+
+from agno.agent import Agent
+from agno.tools.mcp import MCPTools
+
+
+async def run_agent():
+    # Development environment tools
+    dev_tools = MCPTools(
+        transport="streamable-http",
+        url="https://docs.agno.com/mcp",
+        # By providing this tool_name_prefix, all the tool names will be prefixed with "dev_"
+        tool_name_prefix="dev",
+    )
+    await dev_tools.connect()
+
+    agent = Agent(tools=[dev_tools])
+    await agent.aprint_response("Which tools do you have access to? List them all.")
+
+    await dev_tools.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(run_agent())
+```

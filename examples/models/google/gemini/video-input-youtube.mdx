@@ -1,0 +1,81 @@
+---
+title: "Google Video Input YouTube"
+description: "Send a YouTube URL as video input to Gemini and have the agent describe it."
+source: cookbook/90_models/google/gemini/video_input_youtube.py
+---
+
+```python video_input_youtube.py
+"""
+Google Video Input Youtube
+==========================
+
+Cookbook example for `google/gemini/video_input_youtube.py`.
+"""
+
+from agno.agent import Agent
+from agno.media import Video
+from agno.models.google import Gemini
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Gemini(id="gemini-3.5-flash"),
+    markdown=True,
+)
+
+agent.print_response(
+    "Tell me about this video?",
+    videos=[Video(url="https://www.youtube.com/watch?v=XinoY2LDdA0")],
+)
+
+# Video upload via URL is also supported with Vertex AI
+
+# agent = Agent(
+#     model=Gemini(id="gemini-3.5-flash", vertexai=True),
+#     markdown=True,
+# )
+
+# agent.print_response("Tell me about this video?", videos=[Video(url="https://www.youtube.com/watch?v=XinoY2LDdA0")])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `video_input_youtube.py`, then run:
+    ```bash
+    python video_input_youtube.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/video_input_youtube.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/video_input_youtube.py)

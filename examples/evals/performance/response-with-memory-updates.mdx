@@ -1,0 +1,93 @@
+---
+title: "Memory Update Performance Evaluation"
+description: "Benchmark agent run latency with update_memory_on_run enabled against a SqliteDb over 5 iterations."
+source: cookbook/09_evals/performance/response_with_memory_updates.py
+---
+
+Demonstrates measuring performance when memory updates are enabled.
+
+```python response_with_memory_updates.py
+"""
+Memory Update Performance Evaluation
+====================================
+
+Demonstrates measuring performance when memory updates are enabled.
+"""
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.eval.performance import PerformanceEval
+from agno.models.openai import OpenAIChat
+
+# ---------------------------------------------------------------------------
+# Create Database
+# ---------------------------------------------------------------------------
+db = SqliteDb(db_file="tmp/memory.db")
+
+
+# ---------------------------------------------------------------------------
+# Create Benchmark Function
+# ---------------------------------------------------------------------------
+def run_agent():
+    agent = Agent(
+        model=OpenAIChat(id="gpt-5.2"),
+        system_message="Be concise, reply with one sentence.",
+        db=db,
+        update_memory_on_run=True,
+    )
+
+    response = agent.run("My name is Tom! I'm 25 years old and I live in New York.")
+    print(f"Agent response: {response.content}")
+
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Create Evaluation
+# ---------------------------------------------------------------------------
+response_with_memory_updates_perf = PerformanceEval(
+    name="Memory Updates Performance",
+    func=run_agent,
+    num_iterations=5,
+    warmup_runs=0,
+)
+
+# ---------------------------------------------------------------------------
+# Run Evaluation
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    response_with_memory_updates_perf.run(print_results=True, print_summary=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno memory-profiler openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `response_with_memory_updates.py`, then run:
+    ```bash
+    python response_with_memory_updates.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/09_evals/performance/response_with_memory_updates.py](https://github.com/agno-agi/agno/blob/main/cookbook/09_evals/performance/response_with_memory_updates.py)

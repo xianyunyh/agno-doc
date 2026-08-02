@@ -1,0 +1,71 @@
+---
+title: "Responses Reasoning O3 Mini"
+description: "Stream a stock report from o3-mini with YFinance tools via the Responses API."
+source: cookbook/90_models/openai/responses/reasoning_o3_mini.py
+---
+
+```python reasoning_o3_mini.py
+"""
+Openai Reasoning O3 Mini
+========================
+
+Cookbook example for `openai/responses/reasoning_o3_mini.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.yfinance import YFinanceTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=OpenAIResponses(id="o3-mini"),
+    tools=[YFinanceTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+agent.print_response("Write a report on the NVDA, is it a good buy?", stream=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai yfinance
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `reasoning_o3_mini.py`, then run:
+    ```bash
+    python reasoning_o3_mini.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/openai/responses/reasoning_o3_mini.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/openai/responses/reasoning_o3_mini.py)

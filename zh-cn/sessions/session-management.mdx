@@ -1,0 +1,193 @@
+---
+title: 会话管理
+sidebarTitle: 会话管理
+description: 管理会话标识符、名称和性能优化
+keywords: [sessions, session_id, session naming, cache_session, performance]
+---
+
+会话管理控制会话如何被标识、命名、读取和缓存。
+
+## 会话 ID
+
+每个会话都有一个唯一标识符（`session_id`），用于在多次运行中跟踪对话：
+
+- **自动生成**：如果未提供，Agno 会自动生成 UUID
+- **手动**：你可以提供自己的会话 ID 以进行自定义跟踪
+- **按用户**：与 `user_id` 结合以跟踪多个用户的会话
+
+<CodeGroup>
+```python Agent
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/agent.db"),
+)
+
+# Use your own session ID
+agent.run("Hello", session_id="user_123_session_456")
+```
+
+```python Team
+from agno.team import Team
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[...],
+    db=SqliteDb(db_file="tmp/team.db"),
+)
+
+# Use your own session ID
+team.run("Hello", session_id="user_123_session_789")
+```
+</CodeGroup>
+
+## 访问消息与聊天历史
+
+你可以使用 `get_messages` 方法访问会话中的消息：
+
+<CodeGroup>
+```python Agent
+session = agent.get_session(session_id="session_123")
+messages = session.get_messages()
+```
+
+```python Team
+session = team.get_session(session_id="session_456")
+messages = session.get_messages()
+```
+</CodeGroup>
+
+默认情况下，`get_messages()` 会跳过已暂停、已取消和出错的运行，以及已标记为历史的消息。Agent 会话还会跳过重新生成的运行。团队会话会跳过成员消息。传入 `skip_statuses=[]`、`skip_history_messages=False`，以及（对于团队）`skip_member_messages=False` 以包含这些记录。
+
+如需仅包含用户和助手消息的更简单列表，可以使用 `get_chat_history` 方法：
+
+<CodeGroup>
+```python Agent
+messages = agent.get_chat_history(session_id="session_123")
+```
+
+```python Team
+messages = team.get_chat_history(session_id="session_456")
+```
+</CodeGroup>
+
+更多信息参见详细的 [AgentSession reference](/reference/agents/session) 和 [TeamSession reference](/reference/teams/session)。
+
+## 会话命名
+
+会话名称是可读性标签，便于识别和管理对话。可用于收件箱式 UI、支持队列，或将对话关联到外部工单。
+
+### 手动命名
+
+使用 `set_session_name()` 设置自定义名称：
+
+<CodeGroup>
+```python Agent
+agent.set_session_name(session_id="session_001", session_name="Product Launch Planning")
+name = agent.get_session_name(session_id="session_001")
+```
+
+```python Team
+team.set_session_name(session_id="session_001", session_name="Product Launch Planning")
+name = team.get_session_name(session_id="session_001")
+```
+</CodeGroup>
+
+**提示：**
+- 将会话 ID 视为唯一事实来源；名称只是供人类使用的元数据
+- 每当话题发生变化时重命名对话。调用该方法没有次数限制
+- 需要护栏或命名策略？在向最终用户开放之前，将 `set_session_name` 包装在你自己的辅助函数中
+
+### 自动生成名称
+
+让 AI 根据对话内容生成有意义的名称：
+
+<CodeGroup>
+```python Agent
+session = agent.set_session_name(
+    session_id="session_123",
+    autogenerate=True,
+)
+# Access the generated name
+name = agent.get_session_name(session_id="session_123")
+print(name)  # e.g. "E-commerce API Planning"
+```
+
+```python Team
+session = team.set_session_name(
+    session_id="session_456",
+    autogenerate=True,
+)
+# Access the generated name
+name = team.get_session_name(session_id="session_456")
+print(name)  # e.g. "Product Launch Strategy"
+```
+</CodeGroup>
+
+调用 `set_session_name(autogenerate=True)` 会要求模型阅读会话中的消息并生成一个简短标签（最多 5 个词）。该方法返回更新后的会话对象。使用 `get_session_name()` 获取生成的名称。
+
+**最佳实践：**
+- **延迟生成**，直到对话具有有意义的上下文（例如 2-3 条消息之后）
+- **提供回退**：在自己的辅助函数中包装调用，如果生成失败则回退到人工输入的名称或工单 ID
+- **批处理**：遍历数据库中的会话 ID，为每个 ID 调用一次 `set_session_name(..., autogenerate=True)`。异步代码中使用 `aset_session_name`
+- **成本**：每次生成都是对 Agent 或团队模型的一次额外调用。如果对成本敏感，请带外运行
+
+## 会话缓存
+
+会话缓存将会话对象存储在内存中以提升性能。`cache_session=True` 在第一次数据库读取后将完整的会话对象保存在内存中，避免后续运行产生额外查询。
+
+<CodeGroup>
+```python Agent
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/agent.db"),
+    session_id="my_session",
+    cache_session=True,  # Enable in-memory caching
+)
+
+# First run loads from database and caches
+agent.run("First message")
+
+# Subsequent runs use cached session (faster)
+agent.run("Second message")
+```
+
+```python Team
+from agno.team import Team
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[...],
+    db=SqliteDb(db_file="tmp/team.db"),
+    session_id="team_session",
+    cache_session=True,  # Enable in-memory caching
+)
+
+# First run loads from database and caches
+team.run("First message")
+
+# Subsequent runs use cached session (faster)
+team.run("Second message")
+```
+</CodeGroup>
+
+### 何时有用
+
+- 同一会话中有**大量连续轮次**（支持聊天、Copilot 等）
+- **对延迟敏感**的部署，每次数据库往返都很重要
+- **资源密集的数据库**（远程 Postgres、serverless 驱动），连接建立占主导地位
+
+<Warning>
+缓存属于单个 Agent 或 Team 实例。其他 worker 和进程不共享它，外部会话更新也不会通过缓存对象可见。仅当单个长期存在的实例拥有该会话时使用 `cache_session`。在水平扩展或共享会话的部署中保持禁用。
+</Warning>

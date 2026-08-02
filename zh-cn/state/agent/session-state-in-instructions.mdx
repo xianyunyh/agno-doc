@@ -1,0 +1,46 @@
+---
+title: 指令中的状态
+sidebarTitle: 指令中的状态
+description: "直接在 Agent 的指令模板中引用会话状态变量。"
+mode: wide
+---
+
+直接在 Agent 指令中使用会话状态变量。初始化状态，然后在指令模板中引用变量。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python session_state_in_instructions.py
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIResponses
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        session_state={"user_name": "John"},
+        instructions="Users name is {user_name}",
+        markdown=True,
+    )
+
+    agent.print_response("What is my name?", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python session_state_in_instructions.py
+    ```
+  </Step>
+
+</Steps>

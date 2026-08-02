@@ -1,0 +1,70 @@
+---
+title: Sofya
+description: "使用 SofyaTools 搜索网页获取完整页面内容、将页面和文档提取为干净的 markdown，并运行带引用的多来源研究。"
+---
+
+**SofyaTools** 让 Agent 能够使用 [Sofya](https://sofya.co) API 搜索网页、提取页面内容并运行深度研究。搜索返回提取的页面内容而不是摘要，提取将 URL 获取为干净的 markdown（包括 PDF 和 DOCX），研究返回带引用的多来源报告。
+
+## 前提条件
+
+该示例需要 Agno、`openai` 和 `requests` 包、OpenAI API 密钥，以及来自 [Sofya](https://sofya.co) 的 API 密钥。
+
+```shell
+uv pip install -U agno openai requests
+```
+
+```shell
+export OPENAI_API_KEY=***
+export SOFYA_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将使用 Sofya 搜索网页并打印响应。
+
+```python cookbook/91_tools/sofya_tools.py
+from agno.agent import Agent
+from agno.tools.sofya import SofyaTools
+
+agent = Agent(tools=[SofyaTools()])
+agent.print_response("Search for recent developments in the Model Context Protocol", markdown=True)
+```
+
+默认启用搜索。要同时启用提取和研究，传入 `all=True`，或使用 `enable_extract` 和 `enable_research` 打开单个工具。
+
+```python
+from agno.agent import Agent
+from agno.tools.sofya import SofyaTools
+
+agent = Agent(tools=[SofyaTools(all=True)])
+agent.print_response("Write a short report on how AI agents use web search tools", markdown=True)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `api_key` | `Optional[str]` | `None` | Sofya API 密钥。如果未提供，则使用 `SOFYA_API_KEY` 环境变量。 |
+| `base_url` | `Optional[str]` | `None` | Sofya API 基础 URL。如果未提供，则在设置时使用 `SOFYA_BASE_URL`，否则使用 `https://sofya.co`。 |
+| `enable_search` | `bool` | `True` | 启用 `search_web` 工具。 |
+| `enable_extract` | `bool` | `False` | 启用 `extract_url_content` 工具。 |
+| `enable_research` | `bool` | `False` | 启用 `research` 工具。 |
+| `all` | `bool` | `False` | 启用工具包中所有可用的工具。 |
+| `max_results` | `int` | `5` | 返回的最大搜索结果数。限制在 API 的 1-20 范围内。 |
+| `search_depth` | `Literal['snippets', 'basic']` | `'basic'` | 搜索深度。`snippets` 返回结果摘要，`basic` 返回完整页面内容。 |
+| `include_answer` | `bool` | `True` | 在搜索结果中包含 AI 生成的答案摘要。 |
+| `format` | `Literal['json', 'markdown']` | `'markdown'` | 搜索和研究结果的输出格式。`json` 返回原始数据，`markdown` 返回格式化文本。 |
+| `timeout` | `int` | `180` | 请求超时时间（秒）。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `search_web` | 为 `query` 搜索网页并返回提取的页面内容。接受可选的 `max_results`，在单次调用中覆盖工具包默认值。 |
+| `extract_url_content` | 将 URL 列表提取为干净的 markdown。返回带内容、标题和 URL 的结果。 |
+| `research` | 运行带引用的多来源深度研究。接受 `query`（str）和可选的 `max_results`。返回带引用的综合报告。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/sofya.py)
+- [Sofya API 文档](https://docs.sofya.co)

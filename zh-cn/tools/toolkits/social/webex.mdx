@@ -1,0 +1,72 @@
+---
+title: Webex
+description: "WebexTools 让 Agent 能够通过 Webex API 向 Webex 空间发送消息并列出可用房间。"
+---
+
+**WebexTools** 让 Agent 能够与 Cisco Webex 交互，使其可以发送消息和列出房间。
+
+## 前提条件
+
+以下示例需要 `webexpythonsdk` 库和可以从 [Webex 开发者门户](https://developer.webex.com/docs/bots) 获取的 Webex 访问令牌。
+
+开始使用 Webex：
+
+1. **创建 Webex Bot：**
+   - 前往[开发者门户](https://developer.webex.com/)
+   - 导航到 My Webex Apps → Create a Bot
+   - 填写 bot 详细信息并点击 Add Bot
+
+2. **获取你的访问令牌：**
+   - 复制 bot 创建后显示的令牌
+   - 或通过 My Webex Apps → Edit Bot 重新生成
+   - 设置为 WEBEX_ACCESS_TOKEN 环境变量
+
+3. **将 bot 添加到 Webex：**
+   - 启动 Webex 并将 bot 添加到一个空间
+   - 使用 bot 的电子邮件（例如 test@webex.bot）
+
+```shell
+uv pip install openai webexpythonsdk
+```
+
+```shell
+export WEBEX_ACCESS_TOKEN=your_access_token_here
+```
+## 示例
+
+以下 Agent 将列出所有空间并使用 Webex 发送消息：
+
+```python cookbook/91_tools/webex_tools.py
+from agno.agent import Agent
+from agno.tools.webex import WebexTools
+
+agent = Agent(tools=[WebexTools()])
+
+# List all spaces in Webex
+agent.print_response("List all space on our Webex", markdown=True)
+
+# Send a message to a Space in Webex
+agent.print_response(
+    "Send a funny ice-breaking message to the webex Welcome space", markdown=True
+)
+```
+
+## 工具包参数
+
+| 参数      | 类型   | 默认值 | 描述                                                                                |
+| -------------- | ------ | ------- | ------------------------------------------------------------------------------------------ |
+| `access_token` | `Optional[str]`  | `None`  | 用于认证的 Webex 访问令牌。如果未提供，则使用 WEBEX_ACCESS_TOKEN 环境变量。 |
+| `enable_send_message` | `bool` | `True`  | 启用向 Webex 空间发送消息。                                                   |
+| `enable_list_rooms`   | `bool` | `True`  | 启用列出 Webex 空间/房间。                                                         |
+| `all`   | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `send_message` | 向 Webex 空间发送消息。 |
+| `list_rooms` | 列出 Webex 空间。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/webex.py)

@@ -1,0 +1,174 @@
+---
+title: Notion 工具
+description: NotionTools 工具包让 Agent 与你的 Notion 页面交互。
+---
+
+<Badge icon="code-branch" color="orange">
+    <Tooltip tip="Introduced in v2.2.6" cta="View release notes" href="https://github.com/agno-agi/agno/releases/tag/v2.2.6">v2.2.6</Tooltip>
+</Badge>
+
+Notion 是一个工作区管理工具，用于创建、组织和协作处理你的工作。
+
+Agno 提供用于与 Notion 数据库交互的工具，帮助你自动化工作流并简化工作。
+
+## 前提条件
+
+要使用 `NotionTools`，你需要安装 `notion-client` 和 `openai` 库：
+
+```shell
+uv pip install notion-client openai
+```
+
+### 步骤 1：创建 Notion 集成
+
+1. 前往 [https://www.notion.so/my-integrations](https://www.notion.so/my-integrations)
+2. 点击 **"+ New integration"**
+3. 填写详细信息：
+   - **Name**：给它一个名称，如 "Agno Query Classifier"
+   - **Associated workspace**：选择你的工作区
+   - **Type**：内部集成
+4. 点击 **"Submit"**
+5. 复制 **"Internal Integration Token"**（以 `secret_` 开头）
+   - ⚠️ 保密！这是你的 `NOTION_API_KEY`
+
+### 步骤 2：创建 Notion 数据库
+
+1. 打开 Notion 并创建新页面
+2. 添加**数据库**（你可以使用 "/database" 命令）
+
+```
+https://www.notion.so/../{database_id}?v={view_id}
+```
+
+```
+https://www.notion.so/myworkspace/28fee27fd9128039b3f8f47cb7ade7cb?v=...
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 This is your database_id
+```
+
+复制这个 database ID。
+
+```shell
+export NOTION_API_KEY=your_api_key_here
+export NOTION_DATABASE_ID=your_database_id_here
+```
+
+## 示例
+
+以下示例演示如何使用 `NotionTools` 创建、更新和搜索带有特定标签的 Notion 页面。
+
+```python
+from agno.agent import Agent
+from agno.tools.notion import NotionTools
+
+# Create an agent with Notion Tools
+notion_agent = Agent(
+    name="Notion Knowledge Manager",
+    instructions=[
+        "You are a smart assistant that helps organize information in Notion.",
+        "When given content, analyze it and categorize it appropriately.",
+        "Available categories: travel, tech, general-blogs, fashion, documents",
+        "Always search first to avoid duplicate pages with the same tag.",
+        "Be concise and helpful in your responses.",
+    ],
+    tools=[NotionTools()],
+    markdown=True,
+)
+
+def demonstrate_tools():
+    print("  Notion Tools Demonstration\n")
+    print("=" * 60)
+
+    # Example 1: Travel Notes
+    print("\n Example 1: Organizing Travel Information")
+    print("-" * 60)
+    prompt = """
+    I found this amazing travel guide: 
+    'Ha Giang Loop in Vietnam - 4 day motorcycle adventure through stunning mountains.
+    Best time to visit: October to March. Must-see spots include Ma Pi Leng Pass.'
+    
+    Save this to Notion under the travel category.
+    """
+    notion_agent.print_response(prompt)
+
+    # Example 2: Tech Bookmarks
+    print("\n Example 2: Saving Tech Articles")
+    print("-" * 60)
+    prompt = """
+    Save this tech article to Notion:
+    'The Rise of AI Agents in 2025 - How autonomous agents are revolutionizing software development.
+    Key trends include multi-agent systems, agentic workflows, and AI-powered automation.'
+    
+    Categorize this appropriately and add to Notion.
+    """
+    notion_agent.print_response(prompt)
+
+    # Example 3: Multiple Items
+    print("\n Example 3: Batch Processing Multiple Items")
+    print("-" * 60)
+    prompt = """
+    I need to save these items to Notion:
+    1. 'Best fashion trends for spring 2025 - Sustainable fabrics and minimalist designs'
+    2. 'My updated resume and cover letter for job applications'
+    3. 'Quick thoughts on productivity hacks for remote work'
+    
+    Process each one and save them to the appropriate categories.
+    """
+    notion_agent.print_response(prompt)
+
+    # Example 4: Search and Update
+    print("\nExample 4: Finding and Updating Existing Content")
+    print("-" * 60)
+    prompt = """
+    Search for any pages tagged 'tech' and let me know what you find.
+    Then add this new insight to one of them:
+    'Update: AI agents now support structured output with Pydantic models for better type safety.'
+    """
+    notion_agent.print_response(prompt)
+
+    # Example 5: Smart Categorization
+    print("\n Example 5: Automatic Smart Categorization")
+    print("-" * 60)
+    prompt = """
+    I have this content but I'm not sure where it belongs:
+    'Exploring the ancient temples of Angkor Wat in Cambodia. The sunrise view from Angkor Wat 
+    is breathtaking. Best visited during the dry season from November to March.'
+    
+    Analyze this content, decide the best category, and save it to Notion.
+    """
+    notion_agent.print_response(prompt)
+
+    print("\n" + "=" * 60)
+    print(
+        "\nYour Notion database now contains organized content across different categories."
+    )
+    print("Check your Notion workspace to see the results!")
+
+if __name__ == "__main__":
+    demonstrate_tools()
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `api_key` | `Optional[str]` | `None` | Notion API 密钥。如果未设置则使用 NOTION_API_KEY。 |
+| `database_id` | `Optional[str]` | `None` | Notion 数据库 ID。 |
+| `enable_list_pages` | `bool` | `True` | 启用列出页面。 |
+| `enable_get_page` | `bool` | `True` | 启用获取页面。 |
+| `enable_create_page` | `bool` | `True` | 启用创建页面。 |
+| `enable_update_page` | `bool` | `True` | 启用更新页面。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `list_pages` | 列出数据库中的页面。 |
+| `get_page` | 获取页面内容。 |
+| `create_page` | 创建新页面。 |
+| `update_page` | 更新页面。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/notion.py)

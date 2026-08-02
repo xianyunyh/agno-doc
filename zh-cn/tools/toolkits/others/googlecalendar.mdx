@@ -1,0 +1,125 @@
+---
+title: Google Calendar
+description: "GoogleCalendarTools 让 Agent 查看、搜索、安排和管理 Google Calendar 事件并检查可用性。"
+---
+
+让 Agent 与 Google Calendar 协作，查看、搜索、安排会议、检查可用性和管理事件。
+
+## 前提条件
+
+### 安装依赖
+
+```shell
+uv pip install openai google-api-python-client google-auth-httplib2 google-auth-oauthlib
+```
+
+### 设置 Google 项目和 OAuth
+
+参考：https://developers.google.com/calendar/api/quickstart/python
+
+1. 启用 Google Calendar API
+
+   - 前往 [Google Cloud Console](https://console.cloud.google.com/apis/enableflow?apiid=calendar-json.googleapis.com)。
+   - 选择项目并启用。
+
+2. 前往 API & Service -> OAuth Consent Screen
+
+3. 选择用户类型
+
+   - 如果你是 Google Workspace 用户，选择内部。
+   - 否则，选择外部。
+
+4. 填写应用详细信息（应用名称、徽标、支持电子邮件等）。
+
+5. 选择范围
+
+   - 点击 Add or Remove Scope。
+   - 搜索 Google Calendar API（确保已启用 Google Calendar API，否则范围不可见）。
+   - 相应选择范围
+     - 对于只读访问：选择 `/auth/calendar.readonly`
+     - 对于完全访问：选择 `/auth/calendar`
+   - 保存并继续。
+
+6. 添加测试用户
+
+   - 点击 Add Users 并输入测试期间要允许的用户的电子邮件地址。
+
+7. 设置环境变量：
+
+```shell
+export GOOGLE_SERVICE_ACCOUNT_FILE=/path/to/service-account-key.json
+export GOOGLE_DELEGATED_USER=user@yourdomain.com  # Optional for Calendar
+```
+
+## 示例
+
+以下 Agent 将使用 GoogleCalendarTools 查找今天的事件。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.google.calendar import GoogleCalendarTools
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-5.4-mini"),
+    tools=[GoogleCalendarTools()],
+    add_datetime_to_context=True,
+    markdown=True,
+)
+
+agent.print_response("What meetings do I have tomorrow?", stream=True)
+```
+
+## 快速开始示例
+
+```python
+# Minimal example with OAuth
+from agno.agent import Agent
+from agno.tools.google.calendar import GoogleCalendarTools
+
+# OAuth authentication (browser-based)
+agent = Agent(
+    tools=[GoogleCalendarTools(
+        credentials_path="path/to/credentials.json"
+    )],
+    instructions=["You help users manage their Google Calendar."],
+)
+
+# Service account authentication (no browser needed)
+agent = Agent(
+    tools=[GoogleCalendarTools(
+        service_account_path="path/to/service-account.json",
+        delegated_user="user@domain.com"  # Optional
+    )],
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `credentials_path` | `Optional[Path]` | `None` | OAuth 凭据 JSON 路径。 |
+| `token_path` | `Optional[Path]` | `None` | 令牌 JSON 路径。 |
+| `calendar_id` | `str` | `"primary"` | 要使用的日历 ID。 |
+| `enable_view_calendar` | `bool` | `True` | 启用查看日历。 |
+| `enable_search_events` | `bool` | `True` | 启用搜索事件。 |
+| `enable_create_event` | `bool` | `True` | 启用创建事件。 |
+| `enable_update_event` | `bool` | `True` | 启用更新事件。 |
+| `enable_delete_event` | `bool` | `True` | 启用删除事件。 |
+| `enable_check_availability` | `bool` | `True` | 启用检查可用性。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `view_calendar` | 查看日历。 |
+| `search_events` | 搜索事件。 |
+| `create_event` | 创建事件。 |
+| `update_event` | 更新事件。 |
+| `delete_event` | 删除事件。 |
+| `check_availability` | 检查可用性。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/googlecalendar.py)

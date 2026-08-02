@@ -1,0 +1,60 @@
+---
+title: ClickUp
+description: ClickUpTools 让 Agent 能够与 ClickUp 工作区交互，进行项目管理和任务组织。
+---
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库。
+
+```shell
+uv pip install requests openai
+```
+
+```shell
+export CLICKUP_API_KEY="your_api_key"
+export MASTER_SPACE_ID="your_workspace_id"
+```
+
+## 示例
+
+以下 Agent 可以管理 ClickUp 任务和项目：
+
+```python
+from agno.agent import Agent
+from agno.tools.clickup import ClickUpTools
+
+agent = Agent(
+    instructions=[
+        "You are a ClickUp project management assistant",
+        "Help users manage their tasks, projects, and workspaces",
+        "Create, update, and organize tasks efficiently",
+        "Provide clear status updates on task operations",
+    ],
+    tools=[ClickUpTools()],
+)
+
+agent.print_response("Create a new task called 'Review documentation' in the Team Space", stream=True)
+```
+
+## 工具包参数
+
+| 参数         | 类型            | 默认值 | 描述                                               |
+| ----------------- | --------------- | ------- | --------------------------------------------------------- |
+| `api_key`         | `Optional[str]` | `None`  | ClickUp API 密钥。如果未设置则使用 CLICKUP_API_KEY。         |
+| `master_space_id` | `Optional[str]` | `None`  | ClickUp 工作区（团队）ID。如果未设置则使用 MASTER_SPACE_ID。 |
+| `timeout`         | `int`           | `30`    | 请求超时时间（秒）。                               |
+
+## 工具包函数
+
+| 函数      | 描述                                                  |
+| ------------- | ------------------------------------------------------------ |
+| `list_tasks`  | 列出一个空间中的所有任务。                                   |
+| `create_task` | 在空间中创建带名称和描述的新任务。    |
+| `get_task`    | 获取特定任务的详细信息。              |
+| `update_task` | 更新现有任务的属性。                        |
+| `delete_task` | 从 ClickUp 删除任务。                                |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/clickup.py)

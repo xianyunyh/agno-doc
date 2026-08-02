@@ -1,0 +1,108 @@
+---
+title: Salesforce
+description: "使用 SOQL、SOSL 和 REST API 查询、创建、更新和管理 Salesforce CRM 记录。"
+---
+
+**SalesforceTools** 让 Agent 能够与 Salesforce CRM 交互。使用 SOQL 查询记录、使用 SOSL 搜索、管理对象和运行报告。
+
+默认为只读。写操作（创建、更新、删除）需要显式选择启用。
+
+## 前提条件
+
+安装依赖并设置你的 Salesforce 和 OpenAI 凭据。
+
+```shell
+uv pip install -U simple-salesforce openai
+```
+
+```shell
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+**用户名/密码认证**（最常见）：
+
+```shell
+export SALESFORCE_USERNAME="you@example.com"
+export SALESFORCE_PASSWORD="your-password"
+export SALESFORCE_SECURITY_TOKEN="token-from-email"
+export SALESFORCE_DOMAIN="login"
+```
+
+获取你的安全令牌：登录 Salesforce > 点击你的头像（右上角）> Settings > "Reset My Security Token"。
+
+**会话/实例 URL 认证**（当 SOAP 登录被禁用时）：
+
+```python
+SalesforceTools(
+    instance_url="https://your-org.my.salesforce.com",
+    session_id="your-session-id",
+)
+```
+
+## 示例
+
+一个只读 Agent，探索 Salesforce 对象、运行 SOQL 查询并跨组织搜索。
+
+```python cookbook/91_tools/salesforce_tools.py
+from agno.agent import Agent
+from agno.tools.salesforce import SalesforceTools
+
+agent = Agent(tools=[SalesforceTools()])
+agent.print_response("Find the top 5 accounts by name", stream=True)
+```
+
+为完整的 CRM 管理启用写操作：
+
+```python
+from agno.agent import Agent
+from agno.tools.salesforce import SalesforceTools
+
+agent = Agent(
+    tools=[
+        SalesforceTools(
+            enable_create_record=True,
+            enable_update_record=True,
+            enable_delete_record=True,
+        )
+    ],
+)
+agent.print_response(
+    "Create a new lead: Jane Doe, CTO at Acme Corp, email jane@acme.com",
+    stream=True,
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `username` | `Optional[str]` | `None` | Salesforce 用户名。回退到 `SALESFORCE_USERNAME` 环境变量。 |
+| `password` | `Optional[str]` | `None` | Salesforce 密码。回退到 `SALESFORCE_PASSWORD` 环境变量。 |
+| `security_token` | `Optional[str]` | `None` | Salesforce 安全令牌。回退到 `SALESFORCE_SECURITY_TOKEN` 环境变量。 |
+| `domain` | `Optional[str]` | `None` | Salesforce 域。回退到 `SALESFORCE_DOMAIN` 环境变量。 |
+| `session_id` | `Optional[str]` | `None` | 用于会话认证的会话 ID。 |
+| `instance_url` | `Optional[str]` | `None` | 用于会话认证的实例 URL。 |
+| `enable_query_soql` | `bool` | `True` | 启用 SOQL 查询。 |
+| `enable_search_sosl` | `bool` | `True` | 启用 SOSL 搜索。 |
+| `enable_describe_object` | `bool` | `True` | 启用描述对象。 |
+| `enable_list_objects` | `bool` | `True` | 启用列出对象。 |
+| `enable_create_record` | `bool` | `False` | 启用创建记录。 |
+| `enable_update_record` | `bool` | `False` | 启用更新记录。 |
+| `enable_delete_record` | `bool` | `False` | 启用删除记录。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `query_soql` | 使用 SOQL 查询记录。 |
+| `search_sosl` | 使用 SOSL 搜索。 |
+| `describe_object` | 描述对象。 |
+| `list_objects` | 列出对象。 |
+| `create_record` | 创建记录。 |
+| `update_record` | 更新记录。 |
+| `delete_record` | 删除记录。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/salesforce.py)

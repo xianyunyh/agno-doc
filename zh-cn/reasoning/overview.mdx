@@ -1,0 +1,182 @@
+---
+title: 什么是推理？
+sidebarTitle: 概述
+description: 推理让 Agent 在响应前"思考"，并"分析"其行动（即工具调用）的结果，从而大幅提升 Agent 解决需要顺序工具调用的问题的能力。
+keywords: [reasoning agents, reasoning, reasoning teams]
+---
+
+让一个普通 AI Agent 解决复杂的数学问题、分析科学论文或规划多步骤旅行行程，它常常会不假思索地给出答案。结果是错误的计算、不完整的分析或不合逻辑的计划。
+
+推理 Agent 会暂停，逐步思考问题，验证其推理，发现自己的错误，然后才给出答案。
+
+## 为什么推理很重要
+
+没有推理，Agent 很难处理需要以下能力的任务：
+
+- **多步思考** - 将复杂问题分解为逻辑步骤
+- **自我验证** - 在响应前检查自己的工作
+- **错误纠正** - 在过程中发现并修复错误
+- **战略规划** - 提前思考而不是被动反应
+
+**示例：** 让普通 Agent 回答"哪个更大：9.11 还是 9.9？"它可能会错误地回答 9.11（逐位比较而不是比较小数值）。推理 Agent 会先思考小数比较逻辑，然后得出正确答案。
+
+## 推理如何工作
+
+<Note>
+推理功能在 Agent 和团队上均可用。
+</Note>
+
+Agno 中的推理基于两种模式：
+
+**思维链（Chain-of-Thought, CoT）：** 模型在内部逐步思考问题，在生成答案之前将复杂的推理分解为逻辑步骤。推理模型和推理 Agent 都使用这种方式。
+
+**ReAct（推理与行动）：** 一种迭代循环，Agent 在推理和采取行动之间交替：
+
+1. **推理** - 思考问题，规划下一步
+2. **行动** - 采取行动（调用工具、执行计算）
+3. **观察** - 分析结果
+4. **重复** - 基于新信息继续推理，直到解决
+
+这种模式在使用推理工具以及 Agent 需要通过真实世界反馈验证假设时特别有用。
+
+## 三种推理方法
+
+Agno 提供三种为 Agent 添加推理能力的方式，每种适用于不同的用例：
+
+### 1. 推理模型
+
+**是什么：** 回答前原生进行思考的预训练模型（例如 OpenAI gpt-5、启用扩展思考的 Claude Sonnet 4.5、Gemini 2.0 Flash Thinking、DeepSeek-R1）。
+
+**工作原理：** 模型在生成最终响应之前先产生内部思维链。这发生在模型层：你只需使用模型，推理会自动发生。
+
+**最适合：**
+
+- 单次复杂问题（数学、编码、物理）
+- 你信任模型在内部处理推理的问题
+- 不需要控制推理过程的用例
+
+**示例：**
+
+```python gpt_5_2.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+
+# Setup your Agent using a reasoning model
+agent = Agent(model=OpenAIResponses(id="gpt-5.2"))
+
+# Run the Agent
+agent.print_response(
+    "Solve the trolley problem. Evaluate multiple ethical frameworks. Include an ASCII diagram of your solution.",
+    stream=True,
+    show_full_reasoning=True,
+)
+```
+
+更多关于推理模型的内容参见 [推理模型指南](/reasoning/reasoning-models)。
+
+#### 推理模型 + 响应模型
+
+使用一个模型进行推理（如 DeepSeek-R1），另一个模型生成最终响应（如 GPT-4o）。推理模型擅长解决问题，但往往产生机械式或过于技术化的响应。将推理模型与自然的响应模型结合，可以获得准确的思考和精炼的输出。
+
+```python deepseek_plus_claude.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.models.deepseek import DeepSeek
+
+# Setup your Agent using Claude as main model, and DeepSeek as reasoning model
+claude_with_deepseek_reasoner = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    reasoning_model=DeepSeek(id="deepseek-reasoner"),
+)
+
+# Run the Agent
+claude_with_deepseek_reasoner.print_response(
+    "9.11 and 9.9 -- which is bigger?",
+    stream=True,
+    show_full_reasoning=True,
+)
+```
+
+### 2. 推理工具
+
+**是什么：** 为任何模型提供明确的思考工具（如草稿纸或记事本），逐步解决问题。
+
+**工作原理：** 你提供 `think()` 和 `analyze()` 等工具，让 Agent 明确结构化其推理过程。Agent 在响应前调用这些工具来组织思路。
+
+**最适合：**
+
+- 为没有原生思考能力的模型添加推理（如 GPT-4o，或未启用扩展思考的 Claude）
+- 当你想要看到推理过程时
+- 受益于结构化思考的任务（研究、分析、规划）
+
+**示例：**
+
+```python claude_reasoning_tools.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.reasoning import ReasoningTools
+
+# Setup our Agent with the reasoning tools
+reasoning_agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[
+        ReasoningTools(add_instructions=True),
+    ],
+    instructions="Use tables where possible",
+    markdown=True,
+)
+
+# Run the Agent
+reasoning_agent.print_response(
+    "Write a report on NVDA. Only the report, no other text.",
+    stream=True,
+    show_full_reasoning=True,
+)
+```
+
+更多关于推理工具的内容参见 [推理工具指南](/reasoning/reasoning-tools)。
+
+### 3. 推理 Agent
+
+**是什么：** 通过提示工程的思维链处理，将任何常规模型转变为推理系统。
+
+**工作原理：** 在任何 Agent 上设置 `reasoning=True`。Agno 会创建一个单独的推理 Agent，它使用**你的相同模型**（而不是不同的模型），但通过专门的提示词强制逐步思考、工具使用和自我验证。最适合 gpt-4o 或 Claude Sonnet 等非推理模型。对于 gpt-5.2 等推理模型，通常直接使用它们效果更好。
+
+**最适合：**
+
+- 将常规模型转变为推理系统
+- 需要多次顺序工具调用的复杂任务
+- 需要具有迭代和自我纠正的自动化思维链时
+
+**示例：**
+
+```python reasoning_agent.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+
+# Transform a regular model into a reasoning system
+reasoning_agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),  # A regular, non-reasoning model
+    reasoning=True,  # Enables structured chain-of-thought
+    markdown=True,
+)
+
+# The agent will now think step-by-step before responding
+reasoning_agent.print_response(
+    "Solve the trolley problem. Evaluate multiple ethical frameworks. Include an ASCII diagram of your solution.",
+    stream=True,
+    show_full_reasoning=True,
+)
+```
+
+**了解更多：** [推理 Agent 指南](/reasoning/reasoning-agents)
+
+## 选择正确的方法
+
+三种方法的比较：
+
+| 方法             | 透明度                       | 最佳用例                  | 模型要求                |
+| -------------------- | ---------------------------------- | ------------------------------ | --------------------------------- |
+| **推理模型** | 连续（完整推理轨迹）  | 单次复杂问题   | 需要支持推理的模型 |
+| **推理工具**  | 结构化（明确的逐步） | 结构化研究与分析 | 适用于任何模型              |
+| **推理 Agent** | 迭代（Agent 交互）     | 多步骤基于工具的任务    | 适用于任何模型              |

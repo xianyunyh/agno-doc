@@ -1,0 +1,74 @@
+---
+title: Bitbucket
+description: BitbucketTools 让 Agent 能够与 Bitbucket 仓库交互，管理代码、拉取请求和 issue。
+---
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库。
+
+```shell
+uv pip install requests openai
+```
+
+```shell
+export BITBUCKET_USERNAME="your_username"
+export BITBUCKET_PASSWORD="your_app_password"
+```
+
+## 示例
+
+以下 Agent 可以管理 Bitbucket 仓库：
+
+```python
+from agno.agent import Agent
+from agno.tools.bitbucket import BitbucketTools
+
+agent = Agent(
+    instructions=[
+        "You are a Bitbucket repository management assistant",
+        "Help users manage their Bitbucket repositories, pull requests, and issues",
+        "Provide clear information about repository operations",
+        "Handle errors gracefully and suggest solutions",
+    ],
+    tools=[BitbucketTools(
+        workspace="your-workspace",
+        repo_slug="your-repository"
+    )],
+)
+
+agent.print_response("List all pull requests for this repository", stream=True)
+```
+
+## 工具包参数
+
+| 参数     | 类型            | 默认值               | 描述                                                 |
+| ------------- | --------------- | --------------------- | ----------------------------------------------------------- |
+| `server_url`  | `str`           | `"api.bitbucket.org"` | Bitbucket 服务器 URL（用于 Bitbucket Server 实例）。      |
+| `username`    | `Optional[str]` | `None`                | Bitbucket 用户名。如果未设置则使用 BITBUCKET_USERNAME。     |
+| `password`    | `Optional[str]` | `None`                | Bitbucket 应用密码。如果未设置则使用 BITBUCKET_PASSWORD。 |
+| `token`       | `Optional[str]` | `None`                | 访问令牌。如果未设置则使用 BITBUCKET_TOKEN。              |
+| `workspace`   | `Optional[str]` | `None`                | Bitbucket 工作区名称（必需）。                        |
+| `repo_slug`   | `Optional[str]` | `None`                | 仓库 slug 名称（必需）。                            |
+| `api_version` | `str`           | `"2.0"`               | 要使用的 Bitbucket API 版本。                               |
+| `timeout`     | `int`           | `30`                  | 请求超时时间（秒）。                                 |
+
+## 工具包函数
+
+| 函数                   | 描述                                             |
+| -------------------------- | ------------------------------------------------------- |
+| `list_repositories`        | 列出工作区中的仓库。                     |
+| `get_repository_details`   | 获取关于仓库的详细信息。          |
+| `create_repository`        | 在工作区中创建新仓库。               |
+| `list_repository_commits`  | 列出仓库中的提交。                         |
+| `list_all_pull_requests`   | 按状态过滤列出仓库中的拉取请求。 |
+| `get_pull_request_details` | 获取特定拉取请求的详情。                 |
+| `get_pull_request_changes` | 获取拉取请求的差异。                         |
+| `list_issues`              | 列出仓库中的 issue。                          |
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/bitbucket.py)
+- [Bitbucket API 文档](https://developer.atlassian.com/bitbucket/api/2/reference/)

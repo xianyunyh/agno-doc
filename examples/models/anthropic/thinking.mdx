@@ -1,0 +1,75 @@
+---
+title: "Anthropic Thinking"
+description: "Enable Claude extended thinking with a token budget and stream the response."
+source: cookbook/90_models/anthropic/thinking.py
+---
+
+```python thinking.py
+"""
+Anthropic Thinking
+==================
+
+Cookbook example for `anthropic/thinking.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Claude(
+        id="claude-3-7-sonnet-20250219",
+        max_tokens=2048,
+        thinking={"type": "enabled", "budget_tokens": 1024},
+    ),
+    markdown=True,
+)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Share a very scary 2 sentence horror story")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Share a very scary 2 sentence horror story", stream=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno anthropic
+    ```
+  </Step>
+
+  <Step title="Export your Anthropic API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `thinking.py`, then run:
+    ```bash
+    python thinking.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/anthropic/thinking.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/anthropic/thinking.py)

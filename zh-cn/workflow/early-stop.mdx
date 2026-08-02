@@ -1,0 +1,71 @@
+---
+title: 提前停止
+sidebarTitle: 提前停止
+description: 通过在自定义步骤中返回 stop=True 的 StepOutput 来停止 Workflow。
+mode: wide
+---
+
+从自定义步骤返回 `StepOutput(stop=True)`，跳过剩余的 Workflow 步骤。
+
+```python
+from agno.workflow import Step, Workflow, StepInput, StepOutput
+
+
+def security_scan(step_input: StepInput) -> StepOutput:
+    source = str(step_input.input)
+    result = "VULNERABLE" if "exec(" in source else "SECURE"
+    return StepOutput(content=result)
+
+
+def security_gate(step_input: StepInput) -> StepOutput:
+    security_result = step_input.previous_step_content or ""
+
+    if "VULNERABLE" in security_result.upper():
+        return StepOutput(
+            content="SECURITY ALERT: Critical vulnerabilities detected. Deployment blocked.",
+            stop=True,
+        )
+
+    return StepOutput(content="Security check passed.")
+
+
+def deploy_code(step_input: StepInput) -> StepOutput:
+    return StepOutput(content="Code deployed")
+
+
+def configure_monitoring(step_input: StepInput) -> StepOutput:
+    return StepOutput(content="Monitoring configured")
+
+
+workflow = Workflow(
+    name="secure_deployment",
+    steps=[
+        Step(name="security_scan", executor=security_scan),
+        Step(name="security_gate", executor=security_gate),
+        Step(name="deploy_code", executor=deploy_code),
+        Step(name="configure_monitoring", executor=configure_monitoring),
+    ],
+)
+
+run_output = workflow.run("exec(input('Enter command: '))")
+print(run_output.content)
+# SECURITY ALERT: Critical vulnerabilities detected. Deployment blocked.
+```
+
+Workflow 会记录停止步骤的输出，并且不会启动后续的顶层步骤。`Steps`、`Condition`、`Router` 和 `Loop` 会传播来自嵌套步骤的 `stop=True`。当一个分支请求停止时，`Parallel` 中的其他分支可能已经在运行。
+
+<img
+  className="block dark:hidden"
+  src="/images/workflows-early-stop-light.png"
+  alt="Workflow 提前停止示意图"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/workflows-early-stop.png"
+  alt="Workflow 提前停止示意图"
+/>
+
+## 开发者资源
+
+- [提前停止 Workflow](/workflows/usage/early-stop-workflow)
+

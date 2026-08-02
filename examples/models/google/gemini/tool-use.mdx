@@ -1,0 +1,71 @@
+---
+title: "Tool Use"
+description: "Add web search tools to a Gemini agent and run sync, streaming, and async."
+source: cookbook/90_models/google/gemini/tool_use.py
+---
+
+```python tool_use.py
+"""Run `pip install ddgs` to install dependencies."""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Gemini(id="gemini-2.0-flash-001"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Whats happening in France?")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Whats happening in France?", stream=True)
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Whats happening in France?", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/tool_use.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/tool_use.py)

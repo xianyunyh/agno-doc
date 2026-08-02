@@ -1,0 +1,59 @@
+---
+title: Serper
+description: "使用 SerperTools 通过 Serper API 搜索 Google、Google News 和 Google Scholar，并抓取网页。"
+---
+
+**SerperTools** 让 Agent 能够搜索 Google、Google News 和 Google Scholar，并抓取网页。
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库，以及来自 [Serper](https://serper.dev/) 的 API 密钥。
+
+```shell
+uv pip install -U requests openai
+```
+
+```shell
+export SERPER_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将搜索 Google 查询："What's happening in the USA?" 并分享结果。
+
+```python cookbook/91_tools/serper_tools.py
+from agno.agent import Agent
+from agno.tools.serper import SerperTools
+
+agent = Agent(tools=[SerperTools(location="us")])
+agent.print_response("What's happening in the USA?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数  | 类型  | 默认值 | 描述                          |
+| ---------- | ----- | ------- | ------------------------------------ |
+| `api_key`  | `Optional[str]` | `None`       | Serper API 密钥。如果未提供，则使用 SERPER_API_KEY 环境变量。 |
+| `location` | `str` | `"us"`  | 搜索的位置。             |
+| `language` | `str` | `"en"`  | 搜索结果的语言代码。    |
+| `num_results` | `int` | `10` | 检索的默认结果数量。 |
+| `date_range` | `Optional[str]` | `None` | 搜索的默认日期范围过滤器。 |
+| `timeout` | `int` | `30` | 每个请求的 HTTP 超时时间（秒）。 |
+| `enable_search` | `bool` | `True` | 启用搜索功能。 |
+| `enable_search_news` | `bool` | `True` | 启用 search_news 功能。 |
+| `enable_search_scholar` | `bool` | `True` | 启用 search_scholar 功能。 |
+| `enable_scrape_webpage` | `bool` | `True` | 启用 scrape_webpage 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数        | 描述                                |
+| --------------- | ------------------------------------------ |
+| `search_web` | 此函数在 Google 上搜索查询。 |
+| `search_news` | 此函数在 Google News 上搜索查询。 |
+| `search_scholar` | 此函数在 Google Scholar 上搜索查询。 |
+| `scrape_webpage` | 此函数按 URL 抓取网页，可选返回 markdown。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/serper.py)

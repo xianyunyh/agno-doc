@@ -1,0 +1,66 @@
+---
+title: Speech-to-Text
+sidebarTitle: Speech-to-Text
+description: Transcribe audio files with Agno agents.
+keywords: [speech to text, transcription, audio transcription, whisper, stt]
+---
+
+Agno agents can transcribe audio files using different tools and models. This page covers OpenAI transcription; see [Audio to Text Transcription](/multimodal/agent/usage/audio-to-text) for the fully multimodal Gemini approach.
+
+## Using OpenAI Transcription (Cloud)
+
+The following agent uses `OpenAITools` with the `gpt-4o-transcribe` model for audio transcription. `OpenAITools` defaults to `whisper-1` if no `transcription_model` is set.
+
+```python speech_to_text.py
+from pathlib import Path
+
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import download_file
+
+url = "https://agno-public.s3.amazonaws.com/demo_data/sample_conversation.wav"
+
+local_audio_path = Path("tmp/sample_conversation.wav")
+print(f"Downloading file to local path: {local_audio_path}")
+download_file(url, local_audio_path)
+
+transcription_agent = Agent(
+    tools=[OpenAITools(transcription_model="gpt-4o-transcribe")],
+    markdown=True,
+)
+transcription_agent.print_response(
+    f"Transcribe the audio file for this file: {local_audio_path}"
+)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+      $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run Agent">
+    ```bash
+    python speech_to_text.py
+    ```
+  </Step>
+</Steps>

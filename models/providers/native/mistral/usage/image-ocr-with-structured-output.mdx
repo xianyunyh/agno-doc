@@ -1,0 +1,64 @@
+---
+title: Image OCR with Structured Output
+description: Extract a structured bill schema from a receipt image with a Ministral 14B agent.
+---
+
+## Code
+
+```python image_ocr_with_structured_output.py
+from typing import List
+
+from agno.agent import Agent
+from agno.media import Image
+from agno.models.mistral.mistral import MistralChat
+from pydantic import BaseModel
+
+class GroceryItem(BaseModel):
+    item_name: str
+    price: float
+
+class GroceryListElements(BaseModel):
+    bill_number: str
+    items: List[GroceryItem]
+    total_price: float
+
+agent = Agent(
+    model=MistralChat(id="ministral-14b-2512"),
+    instructions=[
+        "Extract the text elements described by the user from the picture",
+    ],
+    output_schema=GroceryListElements,
+    markdown=True,
+)
+
+agent.print_response(
+    "From this restaurant bill, extract the bill number, item names and associated prices, and total price and return it as a string in a Json object",
+    images=[Image(url="https://i.imghippo.com/files/kgXi81726851246.jpg")],
+)
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export MISTRAL_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U mistralai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `image_ocr_with_structured_output.py`, then run:
+    ```bash
+    python image_ocr_with_structured_output.py
+    ```
+  </Step>
+</Steps>

@@ -1,0 +1,79 @@
+---
+title: Traditional RAG with LanceDB
+description: Retrieve from LanceDB for a string input and append references before the first model call.
+---
+
+For a string-input run, set `add_knowledge_to_context=True` to retrieve before the first model call.
+
+```python traditional_rag_lancedb.py
+from agno.agent import Agent
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.models.openai import OpenAIResponses
+from agno.vectordb.lancedb import LanceDb, SearchType
+
+knowledge = Knowledge(
+    vector_db=LanceDb(
+        table_name="recipes",
+        uri="tmp/lancedb",
+        search_type=SearchType.vector,
+        embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+    ),
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    knowledge=knowledge,
+    add_knowledge_to_context=True,
+    search_knowledge=False,
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    knowledge.insert(
+        name="Thai Recipes",
+        url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf",
+    )
+    agent.print_response(
+        "How do I make chicken and galangal in coconut milk soup?",
+        stream=True,
+    )
+```
+
+## Run the Agent
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno lancedb openai pypdf
+    ```
+  </Step>
+
+  <Step title="Export the API key">
+    ```bash
+    export OPENAI_API_KEY=your_openai_api_key_here
+    ```
+  </Step>
+
+  <Step title="Run the agent">
+    ```bash
+    python traditional_rag_lancedb.py
+    ```
+  </Step>
+</Steps>
+
+## How It Works
+
+1. `add_knowledge_to_context=True` searches with the run's string input.
+2. Returned documents are appended to the user message inside a `<references>` block.
+3. `search_knowledge=False` removes the model-callable search tool.
+
+## Next Steps
+
+| Task | Guide |
+|------|-------|
+| Let the model choose when to search | [Agentic RAG with LanceDB](/knowledge/agents/agentic-rag-lancedb) |
+| Change the retrieval signal | [Search and Retrieval](/knowledge/concepts/search-and-retrieval/overview) |
+| Apply metadata filters | [Filtering](/knowledge/concepts/filters/overview) |

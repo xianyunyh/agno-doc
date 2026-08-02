@@ -1,0 +1,70 @@
+---
+title: "OpenAI WebSearch Builtin Tool"
+description: "Combine the built-in web_search_preview tool with FileTools to search and save results to disk."
+source: cookbook/90_models/openai/responses/websearch_builtin_tool.py
+---
+
+```python websearch_builtin_tool.py
+"""
+Openai Websearch Builtin Tool
+=============================
+
+Cookbook example for `openai/responses/websearch_builtin_tool.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.file import FileTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-4o"),
+    tools=[{"type": "web_search_preview"}, FileTools()],
+    instructions="Save the results to a file with a relevant name.",
+    markdown=True,
+)
+agent.print_response("Whats happening in France?")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `websearch_builtin_tool.py`, then run:
+    ```bash
+    python websearch_builtin_tool.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/openai/responses/websearch_builtin_tool.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/openai/responses/websearch_builtin_tool.py)

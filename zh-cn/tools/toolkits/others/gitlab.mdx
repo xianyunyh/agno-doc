@@ -1,0 +1,80 @@
+---
+title: GitLab
+description: GitlabTools 提供对 GitLab 项目、合并请求和 issue 的只读访问。
+---
+
+**GitlabTools** 让 Agent 能够读取 GitLab 项目、合并请求和 issue 数据。
+
+## 前提条件
+
+安装所需依赖：
+
+```shell
+uv pip install -U python-gitlab httpx openai
+```
+
+设置环境变量：
+
+```shell
+export GITLAB_ACCESS_TOKEN="YOUR_GITLAB_ACCESS_TOKEN"
+export GITLAB_BASE_URL="https://gitlab.com"
+```
+
+`GITLAB_BASE_URL` 是可选的。如果未设置，则使用 `https://gitlab.com`。
+
+## 示例
+
+```python cookbook/91_tools/gitlab_tools.py
+from agno.agent import Agent
+from agno.tools.gitlab import GitlabTools
+
+agent = Agent(
+    instructions=[
+        "Use GitLab tools to answer repository questions.",
+        "Use read-only operations unless explicitly asked to modify data.",
+    ],
+    tools=[
+        GitlabTools(
+            enable_list_projects=True,
+            enable_get_projects=True,
+            enable_list_merge_requests=True,
+            enable_get_merge_request=True,
+            enable_list_issues=True,
+        )
+    ],
+)
+
+agent.print_response(
+    "List open merge requests for project 'gitlab-org/gitlab' and summarize the top 5 by recency.",
+    markdown=True,
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `access_token` | `Optional[str]` | `None` | GitLab 访问令牌。如果未提供，则使用 `GITLAB_ACCESS_TOKEN`。 |
+| `base_url` | `Optional[str]` | `None` | GitLab 实例 URL。如果未提供，则使用 `GITLAB_BASE_URL`，然后是 `https://gitlab.com`。 |
+| `timeout` | `float` | `30` | API 请求的 HTTP 超时时间（秒）。 |
+| `enable_list_projects` | `bool` | `True` | 注册 `list_projects` 工具。 |
+| `enable_get_projects` | `bool` | `True` | 注册 `get_project` 工具。 |
+| `enable_list_merge_requests` | `bool` | `True` | 注册 `list_merge_requests` 工具。 |
+| `enable_get_merge_request` | `bool` | `True` | 注册 `get_merge_request` 工具。 |
+| `enable_list_issues` | `bool` | `True` | 注册 `list_issues` 工具。 |
+| `include_tools` | `Optional[list[str]]` | `None` | 只注册这些函数名。 |
+| `exclude_tools` | `Optional[list[str]]` | `None` | 跳过这些函数名。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `list_projects` | 列出项目。 |
+| `get_project` | 获取单个项目的详情。 |
+| `list_merge_requests` | 列出合并请求。 |
+| `get_merge_request` | 获取单个合并请求的详情。 |
+| `list_issues` | 列出 issue。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/gitlab.py)

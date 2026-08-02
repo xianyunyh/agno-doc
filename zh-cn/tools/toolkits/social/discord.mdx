@@ -1,0 +1,58 @@
+---
+title: Discord
+description: "使用 DiscordTools 在 Discord 中发送消息、读取历史和管理频道。"
+---
+
+**DiscordTools** 让 Agent 能够在 Discord 中发送消息、读取消息历史、管理频道和删除消息。
+
+## 前提条件
+
+以下示例需要 `requests` 和 `openai` 库，以及可以从[这里](https://discord.com/developers/applications)获取的 Discord bot 令牌。
+
+```shell
+uv pip install -U requests openai
+```
+
+```shell
+export DISCORD_BOT_TOKEN=***
+```
+
+## 示例
+
+```python cookbook/91_tools/discord_tools.py
+from agno.agent import Agent
+from agno.tools.discord import DiscordTools
+
+agent = Agent(
+    tools=[DiscordTools()],
+    markdown=True,
+)
+
+agent.print_response("Send 'Hello World!' to channel 1234567890", markdown=True)
+```
+
+## 工具包参数
+
+| 参数                   | 类型    | 默认值 | 描述                                                                           |
+| --------------------------- | ------- | ------- | ------------------------------------------------------------------------------------- |
+| `bot_token`                 | `Optional[str]` | `None` | 用于认证的 Discord bot 令牌。回退到 `DISCORD_BOT_TOKEN` 环境变量。 |
+| `enable_send_message`       | `bool`  | `True`  | 是否启用向频道发送消息。                                       |
+| `enable_get_channel_messages` | `bool` | `True` | 是否启用从频道检索消息历史。                           |
+| `enable_get_channel_info`   | `bool`  | `True`  | 是否启用获取频道信息。                                              |
+| `enable_list_channels`      | `bool`  | `True`  | 是否启用列出服务器中的频道。                                       |
+| `enable_delete_message`     | `bool`  | `True`  | 是否启用从频道删除消息。                                    |
+| `all`                       | `bool`  | `False` | 启用所有函数。                                                                 |
+
+## 工具包函数
+
+| 函数                                          | 描述                                    |
+| -------------------------------------------- | --------------------------------------- |
+| `send_message`                               | 向指定频道发送消息。                    |
+| `get_channel_messages`                       | 从频道检索消息历史。                    |
+| `get_channel_info`                           | 获取频道信息。                          |
+| `list_channels`                              | 列出服务器中的频道。                    |
+| `delete_message`                             | 从频道删除消息。                        |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/discord.py)

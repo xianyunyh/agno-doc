@@ -1,0 +1,54 @@
+---
+title: 顺序 Workflow
+description: 按固定顺序运行步骤，并把每个结果传递给后续步骤。
+---
+
+**示例流程**：研究 → 数据处理 → 内容创作 → 最终审查
+
+顺序 Workflow 提供固定的执行顺序。自定义函数从 `StepInput.previous_step_content` 读取前一个结果，或从 `previous_step_outputs` 读取命名结果。
+
+```python sequential_workflow.py
+from agno.workflow import StepInput, StepOutput, Workflow
+
+
+def collect_research(step_input: StepInput) -> StepOutput:
+    topic = str(step_input.input)
+    return StepOutput(content=f"Research notes for {topic}")
+
+
+def process_research(step_input: StepInput) -> StepOutput:
+    research = step_input.previous_step_content or "No research available"
+    return StepOutput(content=f"Processed data:\n{research}")
+
+
+def create_review(step_input: StepInput) -> StepOutput:
+    processed = step_input.previous_step_content or "No processed data available"
+    return StepOutput(content=f"Final review:\n{processed}")
+
+workflow = Workflow(
+    name="Sequential Analysis Pipeline",
+    steps=[
+        collect_research,
+        process_research,
+        create_review,
+    ],
+)
+
+workflow.print_response("Analyze the competitive landscape for fintech startups", markdown=True)
+```
+
+<Note>
+  函数和类执行器参见 [Workflow 中的自定义函数](/workflows/workflow-patterns/custom-function-step-workflow)。
+</Note>
+
+## 开发者资源
+
+- [顺序 Workflow](/workflows/usage/sequence-of-steps)
+
+<Note>
+`StepInput` 和 `StepOutput` 为函数步骤之间的数据流提供标准接口。
+
+参见 [`StepInput`](/reference/workflows/step_input) 和 [`StepOutput`](/reference/workflows/step_output)。
+
+</Note>
+

@@ -1,0 +1,115 @@
+---
+title: Gemini
+description: "使用 Google 的 Gemini API 和 Vertex AI（Imagen 和 Veo）从 Agent 生成图像和视频。"
+---
+
+`GeminiTools` 是一组工具，允许 Agent 与 Google AI API 服务交互以生成图像和视频。
+
+## 前提条件
+
+使用 `GeminiTools` 之前，确保已安装 `google-genai` 和 `openai` 库并配置好凭据。
+
+1. **安装依赖：**
+   ```bash
+   uv pip install google-genai openai agno
+   ```
+
+2. **设置你的凭据：**
+   - 对于 Gemini API：
+     ```bash
+     export GOOGLE_API_KEY="your-google-genai-api-key"
+     ```
+   - 对于 Vertex AI：
+     ```bash
+     export GOOGLE_CLOUD_PROJECT="your-google-cloud-project-id"
+     export GOOGLE_CLOUD_LOCATION="your-google-cloud-location"
+     export GOOGLE_GENAI_USE_VERTEXAI=true
+     ```
+
+## 初始化
+
+导入 `GeminiTools` 并将其添加到 Agent 的工具列表。
+
+```python
+from agno.agent import Agent
+from agno.tools.models.gemini import GeminiTools
+
+agent = Agent(
+    tools=[GeminiTools()],
+    )
+```
+
+## 使用示例
+
+GeminiTools 可以用于各种任务。以下是一些示例：
+### 图像生成
+
+```python image_generation_agent.py
+import base64
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.models.gemini import GeminiTools
+from agno.utils.media import save_base64_data
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[GeminiTools()],
+)
+
+response = agent.run("Create an artistic portrait of a cyberpunk samurai in a rainy city")
+if response.images and response.images[0].content:
+    image_base64 = base64.b64encode(response.images[0].content).decode("utf-8")
+    save_base64_data(image_base64, "tmp/cyberpunk_samurai.png")
+```
+
+### 视频生成
+
+<Note>
+视频生成需要 Vertex AI。
+</Note>
+
+```python video_generation_agent.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.models.gemini import GeminiTools
+from agno.utils.media import save_base64_data
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[GeminiTools(vertexai=True)],
+    debug_mode=True,
+)
+
+response = agent.run("Generate a 5-second video of a kitten playing a piano")
+if response.videos:
+    for video in response.videos:
+        save_base64_data(video.content, f"tmp/kitten_piano_{video.id}.mp4")
+```
+
+## 工具包参数
+
+| 参数                  | 类型           | 默认值                      | 描述                                                                                     |
+| -------------------------- | -------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `api_key`                  | `Optional[str]`| `None`                       | 用于认证的 Google API 密钥。如果未提供，则使用 GOOGLE_API_KEY 环境变量。 |
+| `vertexai`                 | `bool`         | `False`                      | 是否使用 Vertex AI 而不是标准 Gemini API。视频生成需要。        |
+| `project_id`               | `Optional[str]`| `None`                       | Google Cloud 项目 ID。使用 Vertex AI 时需要。                                        |
+| `location`                 | `Optional[str]`| `None`                       | Google Cloud 位置/区域。使用 Vertex AI 时需要。                                   |
+| `image_generation_model`   | `str`          | `"imagen-3.0-generate-002"`  | 用于图像生成的模型。                                                              |
+| `video_generation_model`   | `str`          | `"veo-2.0-generate-001"`     | 用于视频生成的模型。                                                              |
+| `enable_generate_image`    | `bool`         | `True`                       | 启用图像生成函数。                                                           |
+| `enable_generate_video`    | `bool`         | `True`                       | 启用视频生成函数。                                                           |
+| `all`                      | `bool`         | `False`                      | 启用所有可用函数。为 True 时，忽略所有启用标志。                       |
+
+## 工具包函数
+
+| 函数         | 描述                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `generate_image` | 根据文本提示生成图像
+| `generate_video` | 根据文本提示生成视频
+
+## 开发资源
+
+- [工具包](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/models/gemini.py)
+- [图像生成指南](https://ai.google.dev/gemini-api/docs/image-generation)
+- [视频生成指南](https://ai.google.dev/gemini-api/docs/video)

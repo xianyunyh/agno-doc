@@ -1,0 +1,60 @@
+---
+title: Trafilatura
+description: "TrafilaturaTools 包装 trafilatura 库，公开 extract_text、extract_metadata_only、html_to_text、extract_batch 和 crawl_website 函数。"
+---
+
+**TrafilaturaTools** 让 Agent 能够使用 Trafilatura 库从网页提取文本和元数据。
+
+## 前提条件
+
+以下示例需要 `trafilatura` 库。
+
+```shell
+uv pip install -U trafilatura openai
+```
+
+## 示例
+
+以下 Agent 可以提取和分析网页内容：
+
+```python
+from agno.agent import Agent
+from agno.tools.trafilatura import TrafilaturaTools
+
+agent = Agent(
+    instructions=[
+        "You are a web content extraction specialist",
+        "Extract clean text and structured data from web pages",
+        "Provide detailed analysis of web content and metadata",
+        "Help with content research and web data collection",
+    ],
+    tools=[TrafilaturaTools()],
+)
+
+agent.print_response("Extract the main content from https://example.com/article", stream=True)
+```
+
+## 工具包参数
+
+| 参数            | 类型                | 默认值     | 描述                                                    |
+| -------------------- | ------------------- | ----------- | -------------------------------------------------------------- |
+| `output_format`      | `str`               | `"txt"`     | 默认输出格式（txt、json、xml、markdown、csv、html、xmltei）。 |
+| `include_comments`   | `bool`              | `True`      | 是否随正文一起提取评论。            |
+| `include_tables`     | `bool`              | `True`      | 是否包含表格内容。                            |
+| `include_images`     | `bool`              | `False`     | 是否包含图像信息（实验性）。         |
+| `include_formatting` | `bool`              | `False`     | 是否保留文本格式。                         |
+| `include_links`      | `bool`              | `False`     | 是否保留链接（实验性）。                    |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `extract_text` | 从 URL 提取文本。 |
+| `extract_metadata_only` | 仅从 URL 提取元数据。 |
+| `html_to_text` | 将 HTML 转换为文本。 |
+| `extract_batch` | 批量提取多个 URL。 |
+| `crawl_website` | 爬取网站并提取内容。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/trafilatura.py)

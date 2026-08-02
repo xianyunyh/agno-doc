@@ -1,0 +1,113 @@
+---
+title: Browserbase MCP Agent
+description: 使用 Browserbase 由 Stagehand 驱动的 MCP 服务器提取结构化的 Hacker News 摘要。
+---
+
+通过本地 STDIO 将 Agno Agent 连接到 Browserbase 当前的 MCP 服务器。
+
+```python stagehand.py
+import asyncio
+import os
+from textwrap import dedent
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.mcp import MCPTools
+
+
+def require_env(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"Set {name} before running this example.")
+    return value
+
+
+async def main() -> None:
+    require_env("OPENAI_API_KEY")
+    browserbase_env = {
+        name: require_env(name)
+        for name in (
+            "BROWSERBASE_API_KEY",
+            "BROWSERBASE_PROJECT_ID",
+            "GEMINI_API_KEY",
+        )
+    }
+
+    async with MCPTools(
+        command="npx -y @browserbasehq/mcp",
+        env=browserbase_env,
+        timeout_seconds=120,
+    ) as browserbase_tools:
+        agent = Agent(
+            model=OpenAIResponses(id="gpt-5.2"),
+            tools=[browserbase_tools],
+            instructions=dedent("""\
+                Create a concise Hacker News digest.
+
+                1. Call `start` to open a Browserbase session.
+                2. Call `navigate` with the Hacker News URL.
+                3. Use `extract` to collect the top stories. Use `observe` and `act` only when needed.
+                4. Call `end` after collecting the information.
+
+                Include story titles, links, and a short summary of the main themes.
+            """),
+            markdown=True,
+        )
+        await agent.aprint_response(
+            "Create a digest from https://news.ycombinator.com.",
+            stream=True,
+        )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## 运行示例
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="准备 Node.js">
+    安装 Node.js 20 或更高版本，然后验证 `npx` 可用：
+    ```bash
+    node --version
+    npx --version
+    ```
+  </Step>
+
+  <Step title="安装 Python 依赖">
+    ```bash
+    uv pip install -U "agno[mcp]" openai
+    ```
+  </Step>
+
+  <Step title="导出 API 密钥">
+    ```bash
+    export BROWSERBASE_API_KEY="your_browserbase_api_key"
+    export BROWSERBASE_PROJECT_ID="your_browserbase_project_id"
+    export GEMINI_API_KEY="your_gemini_api_key"
+    export OPENAI_API_KEY="your_openai_api_key"
+    ```
+  </Step>
+
+  <Step title="运行 Agent">
+    将上面的代码保存为 `stagehand.py`，然后运行：
+    ```bash
+    python stagehand.py
+    ```
+  </Step>
+</Steps>
+
+## 可用工具
+
+| 工具 | 用途 |
+|------|---------|
+| `start` | 创建或复用 Browserbase 会话 |
+| `navigate` | 导航到 URL |
+| `observe` | 在当前页面上查找可操作的元素 |
+| `act` | 在页面上执行自然语言操作 |
+| `extract` | 从当前页面提取结构化数据 |
+| `end` | 关闭活动的 Browserbase 会话 |
+
+托管传输和高级配置参见 [Browserbase MCP 设置](https://docs.browserbase.com/integrations/mcp/setup)。

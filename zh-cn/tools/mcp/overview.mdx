@@ -1,0 +1,260 @@
+---
+title: 模型上下文协议（MCP）
+sidebarTitle: 概述
+description: 通过标准化的 MCP 接口将 Agent 连接到外部系统。
+---
+
+[模型上下文协议（MCP）](https://modelcontextprotocol.io) 让 Agent 能够通过标准化接口与外部系统交互。
+你可以使用 Agno 的 MCP 集成将 Agent 连接到任何 MCP 服务器。
+
+```bash
+pip install "agno[mcp]" anthropic openai
+```
+
+下面是一个将 Agent 连接到 Agno MCP 服务器的简单示例：
+
+```python
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.mcp import MCPTools
+
+# Create the Agent
+agno_agent = Agent(
+    name="Agno Agent",
+    model=Claude(id="claude-sonnet-4-5"),
+    # Add the Agno MCP server to the Agent
+    tools=[MCPTools(transport="streamable-http", url="https://docs.agno.com/mcp")],
+)
+```
+
+## 基本流程
+
+<Steps>
+    <Step title="找到你想使用的 MCP 服务器">
+    你可以使用任何可用的 MCP 服务器。要查看一些示例，可以查看 MCP 维护者自己的[这个 GitHub 仓库](https://github.com/modelcontextprotocol/servers)。
+    </Step>
+
+    <Step title="初始化 MCP 集成">
+    初始化 `MCPTools` 类并连接到 MCP 服务器。
+    定义 MCP 服务器的推荐方式是使用 `command` 或 `url` 参数。
+    使用 `command`，你可以传入用于运行目标 MCP 服务器的命令。使用 `url`，你可以传入要使用的正在运行的 MCP 服务器的 URL。
+
+    例如，要连接到 Agno 文档 MCP 服务器，你可以这样做：
+
+    ```python
+    from agno.tools.mcp import MCPTools
+
+    # Initialize and connect to the MCP server
+    mcp_tools = MCPTools(transport="streamable-http", url="https://docs.agno.com/mcp")
+    await mcp_tools.connect()
+    ```
+
+    </Step>
+
+    <Step title="将 MCPTools 提供给 Agent">
+    初始化 Agent 时，在 `tools` 参数中传入 `MCPTools` 实例。完成后记得关闭连接。
+
+    Agent 现在将准备好使用 MCP 服务器：
+
+    ```python
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIResponses
+    from agno.tools.mcp import MCPTools
+
+    # Initialize and connect to the MCP server
+    mcp_tools = MCPTools(url="https://docs.agno.com/mcp")
+    await mcp_tools.connect()
+
+    try:
+        # Setup and run the agent
+        agent = Agent(model=OpenAIResponses(id="gpt-5.2"), tools=[mcp_tools])
+        await agent.aprint_response("Tell me more about MCP support in Agno", stream=True)
+    finally:
+        # Always close the connection when done
+        await mcp_tools.close()
+    ```
+    </Step>
+
+</Steps>
+
+
+### 示例：文件系统 Agent
+
+以下是一个文件系统 Agent，它使用 [Filesystem MCP 服务器](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) 探索和分析文件：
+
+```python filesystem_agent.py
+import asyncio
+from pathlib import Path
+from textwrap import dedent
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.mcp import MCPTools
+
+
+async def run_agent(message: str) -> None:
+    """Run the filesystem agent with the given message."""
+
+    file_path = "<path to the directory you want to explore>"
+
+    # Initialize and connect to the MCP server to access the filesystem
+    mcp_tools = MCPTools(command=f"npx -y @modelcontextprotocol/server-filesystem {file_path}")
+    await mcp_tools.connect()
+
+    try:
+        agent = Agent(
+            model=OpenAIResponses(id="gpt-5.2"),
+            tools=[mcp_tools],
+            instructions=dedent("""\
+                You are a filesystem assistant. Help users explore files and directories.
+
+                - Navigate the filesystem to answer questions
+                - Use the list_allowed_directories tool to find directories that you can access
+                - Provide clear context about files you examine
+                - Use headings to organize your responses
+                - Be concise and focus on relevant information\
+            """),
+            markdown=True,
+        )
+
+        # Run the agent
+        await agent.aprint_response(message, stream=True)
+    finally:
+        # Always close the connection when done
+        await mcp_tools.close()
+
+
+# Example usage
+if __name__ == "__main__":
+    # Basic example - exploring project license
+    asyncio.run(run_agent("What is the license for this project?"))
+```
+
+## 连接你的 MCP 服务器
+
+### 使用 `connect()` 和 `close()`
+
+建议使用 `connect()` 和 `close()` 方法管理 MCP 服务器的连接生命周期。
+
+```python
+mcp_tools = MCPTools(command="uvx mcp-server-git")
+await mcp_tools.connect()
+```
+
+完成后，你应该关闭与 MCP 服务器的连接。
+
+```python
+await mcp_tools.close()
+```
+
+<Check>
+当使用 `Agent` 或 `Team` 实例时，这是管理 MCP 服务器连接生命周期的推荐方式。
+</Check>
+
+### 自动连接管理
+
+如果你在未先调用 `connect()` 的情况下将 `MCPTools` 实例传递给 `Agent` 或 `Team` 实例，连接将自动管理。
+
+例如：
+
+```python
+mcp_tools = MCPTools(command="uvx mcp-server-git")
+agent = Agent(model=OpenAIResponses(id="gpt-5.2"), tools=[mcp_tools])
+await agent.aprint_response("What is the license for this project?", stream=True)  # The connection is established and closed on each run.
+```
+
+<Note>
+这里与 MCP 服务器（对于托管 MCP 服务器）的连接在每次运行中建立和关闭。
+此外，可用工具列表会在每次运行中刷新。
+
+这会影响性能，不建议用于生产环境。
+</Note>
+
+### 使用异步上下文管理器
+
+如果你愿意，也可以将 `MCPTools` 或 `MultiMCPTools` 用作异步上下文管理器，实现自动资源清理：
+
+```python
+async with MCPTools(command="uvx mcp-server-git") as mcp_tools:
+    agent = Agent(model=OpenAIResponses(id="gpt-5.2"), tools=[mcp_tools])
+    await agent.aprint_response("What is the license for this project?", stream=True)
+```
+
+这种模式会自动处理连接和清理，但显式的 `.connect()` 和 `.close()` 方法提供对连接生命周期的更多控制。
+
+### AgentOS 中的自动连接管理
+
+在 AgentOS 中使用 MCPTools 时，生命周期会自动管理。无需手动连接或断开 `MCPTools` 实例。这不会自动刷新连接。你可以使用 [`refresh_connection`](#connection-refresh) 来刷新。
+
+更多详情参见 [AgentOS + MCPTools](/agent-os/mcp/tools) 页面。
+
+<Check>
+当使用 `AgentOS` 时，这是管理 MCP 服务器连接生命周期的推荐方式。
+</Check>
+
+## 连接刷新
+
+你可以设置 `MCPTools` 和 `MultiMCPTools` 实例上的 `refresh_connection`，在每次运行中刷新与 MCP 服务器的连接。
+
+```python
+mcp_tools = MCPTools(command="uvx mcp-server-git", refresh_connection=True)
+await mcp_tools.connect()
+
+agent = Agent(model=OpenAIResponses(id="gpt-5.2"), tools=[mcp_tools])
+await agent.aprint_response("What is the license for this project?", stream=True)  # The connection will be refreshed on each run.
+
+await mcp_tools.close()
+```
+
+### 工作原理
+
+- 当你调用 `connect()` 方法时，会与 MCP 服务器建立新会话。如果该服务器变得不可用，该连接会被关闭，必须建立新连接。
+- 如果你将 `refresh_connection` 设置为 `True`，每次运行 Agent 时都会检查与 MCP 服务器的连接，并在需要时重新建立，然后刷新可用工具列表。
+- 这对于容易重启或经常更改模式或工具列表的托管 MCP 服务器特别有用。
+- 建议仅在你手动管理 MCP 服务器的连接生命周期时，或在 [`AgentOS` 中使用 `MCPTools`](/agent-os/mcp/tools) 的 Agent/团队时使用。
+
+## 传输方式
+
+模型上下文协议（MCP）中的传输方式定义了消息如何发送和接收。Agno 集成支持现有的三种类型：
+- [stdio](https://modelcontextprotocol.io/docs/basics/transports#standard-input%2Foutput-stdio) -> 参见 [stdio 传输文档](/tools/mcp/transports/stdio)
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/draft/basic/transports#streamable-http) -> 参见 [streamable HTTP 传输文档](/tools/mcp/transports/streamable_http)
+- [SSE](https://modelcontextprotocol.io/docs/basics/transports#server-sent-events-sse) -> 参见 [SSE 传输文档](/tools/mcp/transports/sse)
+
+<Note>
+stdio（标准输入/输出）传输是 Agno 的 `MCPTools` 和 `MultiMCPTools` 的默认传输方式。
+</Note>
+
+
+## 最佳实践
+
+1. **资源清理**：完成后始终关闭 MCP 连接以防止资源泄漏：
+```python
+mcp_tools = MCPTools(command="uvx mcp-server-git")
+await mcp_tools.connect()
+
+try:
+    # Your agent code here
+    pass
+finally:
+    await mcp_tools.close()
+```
+
+2. **错误处理**：始终为 MCP 服务器连接和操作包含适当的错误处理。
+
+3. **明确指令**：为你的 Agent 提供清晰具体的指令：
+
+```python
+instructions = """
+You are a filesystem assistant. Help users explore files and directories.
+- Navigate the filesystem to answer questions
+- Use the list_allowed_directories tool to find accessible directories
+- Provide clear context about files you examine
+- Be concise and focus on relevant information
+"""
+```
+
+## 开发资源
+
+- 查看如何在此处使用 MCP 与 AgentOS [这里](/agent-os/mcp/tools)。
+- 在此处查找使用 MCP 的 Agent 示例 [这里](/tools/mcp/usage/airbnb)。
+- 在此处查找 MCP 服务器集合 [这里](https://github.com/modelcontextprotocol/servers)。

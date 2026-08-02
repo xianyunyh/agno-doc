@@ -1,0 +1,54 @@
+---
+title: Brave Search
+description: "使用 BraveSearchTools 通过 Brave Search API 搜索网页。"
+---
+
+**BraveSearch** 让 Agent 能够使用 Brave 搜索引擎搜索网页信息。
+
+## 前提条件
+
+以下示例需要 `brave-search` 和 `openai` 库。
+
+```shell
+uv pip install -U brave-search openai
+```
+```shell
+export BRAVE_API_KEY=***
+```
+
+## 示例
+
+```python cookbook/91_tools/bravesearch_tools.py
+from agno.agent import Agent
+from agno.tools.bravesearch import BraveSearchTools
+
+agent = Agent(
+    tools=[BraveSearchTools()],
+    description="You are a news agent that helps users find the latest news.",
+    instructions=[
+        "Given a topic by the user, respond with 4 latest news items about that topic."
+    ],
+)
+
+agent.print_response("AI Agents", markdown=True)
+```
+
+## 工具包参数
+
+| 参数              | 类型           | 默认值 | 描述                                                                        |
+| ---------------------- | -------------- | ------- | ---------------------------------------------------------------------------------- |
+| `api_key`              | `Optional[str]` | `None`  | Brave API 密钥。如果未提供，将使用 BRAVE_API_KEY 环境变量。      |
+| `fixed_max_results`    | `Optional[int]` | `None`  | 固定的最大结果数。                                                |
+| `fixed_language`       | `Optional[str]` | `None`  | 搜索结果的固定语言。                                          |
+| `enable_brave_search`  | `bool`          | `True`  | 启用或禁用 brave_search 函数。                                      |
+| `all`                  | `bool`          | `False` | 启用工具包中所有可用的函数。                                    |
+
+## 工具包函数
+
+| 函数        | 描述                                                                                                                                                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brave_search` | 在 Brave 上搜索指定查询。参数包括 `query`（str）搜索词、`max_results`（int，默认=5）最大结果数、`country`（str，默认="US"）搜索结果的国家代码，以及 `search_lang`（str，默认="en"）搜索结果的语言。返回包含搜索结果的 JSON 格式字符串。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/bravesearch.py)

@@ -1,0 +1,73 @@
+---
+title: 带推理工具的 Azure OpenAI
+description: "在 AzureOpenAI gpt-4o-mini Agent 上将 ReasoningTools 与 WebSearchTools 配对，研究和推理撰写报告。"
+---
+
+
+
+
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python azure_openai_reasoning_tools.py
+    from agno.agent import Agent
+    from agno.models.azure.openai_chat import AzureOpenAI
+    from agno.tools.reasoning import ReasoningTools
+    from agno.tools.websearch import WebSearchTools
+
+    reasoning_agent = Agent(
+        model=AzureOpenAI(id="gpt-4o-mini"),
+        tools=[
+            WebSearchTools(),
+            ReasoningTools(
+                enable_think=True,
+                enable_analyze=True,
+                add_instructions=True,
+                add_few_shot=True,
+            ),
+        ],
+        instructions="Use tables where possible. Think about the problem step by step.",
+        markdown=True,
+    )
+
+    reasoning_agent.print_response(
+        "Write a report comparing NVDA to TSLA.",
+        stream=True,
+        show_full_reasoning=True,
+    )
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai ddgs
+    ```
+  </Step>
+
+  <Step title="导出你的 Azure OpenAI 凭据">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export AZURE_OPENAI_API_KEY="your_azure_openai_api_key_here"
+      export AZURE_OPENAI_ENDPOINT="your_azure_openai_endpoint_here"
+      export AZURE_OPENAI_DEPLOYMENT="your_azure_openai_deployment_here"
+    ```
+
+    ```bash Windows
+      $Env:AZURE_OPENAI_API_KEY="your_azure_openai_api_key_here"
+      $Env:AZURE_OPENAI_ENDPOINT="your_azure_openai_endpoint_here"
+      $Env:AZURE_OPENAI_DEPLOYMENT="your_azure_openai_deployment_here"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python azure_openai_reasoning_tools.py
+    ```
+  </Step>
+
+</Steps>

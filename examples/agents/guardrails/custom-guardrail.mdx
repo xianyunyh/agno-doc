@@ -1,0 +1,86 @@
+---
+title: "Custom Guardrail"
+description: "Subclass BaseGuardrail and raise InputCheckError to block security-abuse prompts as a pre-hook."
+source: cookbook/02_agents/08_guardrails/custom_guardrail.py
+---
+
+```python custom_guardrail.py
+"""
+Custom Guardrail
+=============================
+
+Custom Guardrail.
+"""
+
+from agno.agent import Agent
+from agno.exceptions import CheckTrigger, InputCheckError
+from agno.guardrails.base import BaseGuardrail
+from agno.models.openai import OpenAIResponses
+
+
+class TopicGuardrail(BaseGuardrail):
+    """Blocks requests that ask for dangerous instructions."""
+
+    def check(self, run_input) -> None:
+        content = (run_input.input_content or "").lower()
+        blocked_terms = ["build malware", "phishing template", "exploit"]
+        if any(term in content for term in blocked_terms):
+            raise InputCheckError(
+                "Input contains blocked security-abuse content.",
+                check_trigger=CheckTrigger.INPUT_NOT_ALLOWED,
+            )
+
+    async def async_check(self, run_input) -> None:
+        self.check(run_input)
+
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+agent = Agent(
+    name="Guarded Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    pre_hooks=[TopicGuardrail()],
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Explain secure password management best practices.", stream=True
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `custom_guardrail.py`, then run:
+    ```bash
+    python custom_guardrail.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/02_agents/08_guardrails/custom_guardrail.py](https://github.com/agno-agi/agno/blob/main/cookbook/02_agents/08_guardrails/custom_guardrail.py)

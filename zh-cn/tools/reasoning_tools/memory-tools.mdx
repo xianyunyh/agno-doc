@@ -1,0 +1,81 @@
+---
+title: Memory Tools
+sidebarTitle: Memory Tools
+description: "使用 MemoryTools 工具包的 think、get_memories、add_memory、update_memory、delete_memory 和 analyze 工具，为 Agent 提供对已存储用户记忆的创建、更新和删除访问权限。"
+---
+
+`MemoryTools` 工具包让 Agent 能够通过创建、更新和删除操作管理用户记忆。该工具包与提供记忆存储的数据库集成。
+
+该工具包实现了一个 "Think → Operate → Analyze" 循环，让 Agent 能够：
+1. 思考记忆管理需求并规划操作
+2. 在数据库上执行记忆操作（添加、更新、删除）
+3. 分析结果以确保操作成功完成并满足需求
+
+这种方法让 Agent 能够跨对话持久化存储、检索和管理用户信息、偏好和上下文。
+
+该工具包包含以下工具：
+
+- `think`：用于规划记忆操作、头脑风暴内容和优化方法的草稿纸。这些想法对 Agent 保持内部可见，不会展示给用户。
+- `get_memories`：从数据库获取当前用户的记忆列表。
+- `add_memory`：使用指定的内容和可选主题在数据库中创建新记忆。
+- `update_memory`：按记忆 ID 修改现有记忆，允许更新内容和主题。
+- `delete_memory`：按记忆 ID 从数据库中移除记忆。
+- `analyze`：评估记忆操作是否成功完成并产生预期结果。
+
+## 示例
+
+以下是使用 `MemoryTools` 工具包的示例：
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.tools.memory import MemoryTools
+
+# Create a database connection
+db = SqliteDb(
+    db_file="tmp/memory.db"
+)
+
+memory_tools = MemoryTools(
+    db=db,
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[memory_tools],
+    markdown=True,
+)
+
+agent.print_response(
+    "My name is John Doe and I like to hike in the mountains on weekends. "
+    "I like to travel to new places and experience different cultures. "
+    "I am planning to travel to Africa in December. ",
+    user_id="john_doe@example.com",
+    stream=True
+)
+
+# This won't use the session history, but instead will use the memory tools to get the memories
+agent.print_response("What have you remembered about me?", stream=True, user_id="john_doe@example.com")
+```
+
+
+以下是配置该工具包的方式：
+
+```python
+from agno.tools.memory import MemoryTools
+
+memory_tools = MemoryTools(
+    db=my_database,
+    enable_think=True,            # Enable the think tool (true by default)
+    enable_get_memories=True,     # Enable the get_memories tool (true by default)
+    enable_add_memory=True,       # Enable the add_memory tool (true by default)
+    enable_update_memory=True,    # Enable the update_memory tool (true by default)
+    enable_delete_memory=True,    # Enable the delete_memory tool (true by default)
+    enable_analyze=True,          # Enable the analyze tool (true by default)
+    add_instructions=True,        # Add default instructions
+    instructions=None,            # Optional custom instructions
+    add_few_shot=True,           # Add few-shot examples
+    few_shot_examples=None,      # Optional custom few-shot examples
+)
+```

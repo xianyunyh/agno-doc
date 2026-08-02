@@ -1,0 +1,106 @@
+---
+title: "Fireworks Structured Output"
+description: "Return a MovieScript Pydantic object from a Fireworks GPT OSS 120B agent."
+source: cookbook/90_models/fireworks/structured_output.py
+---
+
+<Warning>
+  This example uses a Llama 3.1 405B model that requires an on-demand deployment. Replace it with the serverless `accounts/fireworks/models/gpt-oss-120b` model before running. See [Fireworks GPT OSS 120B](https://fireworks.ai/models/fireworks/gpt-oss-120b).
+</Warning>
+
+```python structured_output.py
+"""
+Fireworks Structured Output
+===========================
+
+Cookbook example for `fireworks/structured_output.py`.
+"""
+
+from typing import List
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.fireworks import Fireworks
+from pydantic import BaseModel, Field
+from rich.pretty import pprint  # noqa
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+class MovieScript(BaseModel):
+    setting: str = Field(
+        ..., description="Provide a nice setting for a blockbuster movie."
+    )
+    ending: str = Field(
+        ...,
+        description="Ending of the movie. If not available, provide a happy ending.",
+    )
+    genre: str = Field(
+        ...,
+        description="Genre of the movie. If not available, select action, thriller or romantic comedy.",
+    )
+    name: str = Field(..., description="Give a name to this movie")
+    characters: List[str] = Field(..., description="Name of characters for this movie.")
+    storyline: str = Field(
+        ..., description="3 sentence storyline for the movie. Make it exciting!"
+    )
+
+
+# Agent that uses JSON mode
+agent = Agent(
+    model=Fireworks(id="accounts/fireworks/models/llama-v3p1-405b-instruct"),
+    description="You write movie scripts.",
+    output_schema=MovieScript,
+)
+
+# Get the response in a variable
+response: RunOutput = agent.run("New York")
+pprint(response.content)
+
+# agent.print_response("New York")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your Fireworks API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export FIREWORKS_API_KEY="your_fireworks_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:FIREWORKS_API_KEY="your_fireworks_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Use the current Fireworks model">
+    Replace `accounts/fireworks/models/llama-v3p1-405b-instruct` with `accounts/fireworks/models/gpt-oss-120b` in the saved file.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `structured_output.py`, then run:
+    ```bash
+    python structured_output.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/fireworks/structured_output.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/fireworks/structured_output.py)

@@ -1,0 +1,50 @@
+---
+title: Crawl4AI
+description: "Crawl4aiTools 公开一个 crawl 函数，使用 Crawl4ai 的 AsyncWebCrawler 获取一个或多个 URL，并返回提取的 markdown 内容，可选择使用 BM25 按搜索查询过滤。"
+---
+
+**Crawl4aiTools** 让 Agent 能够使用 Crawl4ai 库执行网页爬取和抓取任务。
+
+## 前提条件
+
+以下示例需要 `crawl4ai` 库。
+
+```shell
+uv pip install -U crawl4ai openai
+```
+
+## 示例
+
+以下 Agent 将抓取 https://github.com/agno-agi/agno 网页的内容：
+
+```python
+from agno.agent import Agent
+from agno.tools.crawl4ai import Crawl4aiTools
+
+agent = Agent(tools=[Crawl4aiTools(max_length=None)])
+agent.print_response("Tell me about https://github.com/agno-agi/agno.")
+```
+
+## 工具包参数
+
+| 参数    | 类型  | 默认值 | 描述                                                               |
+| ------------ | ----- | ------- | ------------------------------------------------------------------------- |
+| `max_length` | `Optional[int]` | `5000`  | 指定要返回的网页文本的最大长度。 |
+| `timeout` | `int` | `60` | 网页爬取操作的超时时间（秒）。 |
+| `use_pruning` | `bool` | `False` | 启用内容修剪以移除不太相关的内容。 |
+| `pruning_threshold` | `float` | `0.48` | 内容修剪相关性评分的阈值。 |
+| `bm25_threshold` | `float` | `1.0` | 内容相关性的 BM25 评分阈值。 |
+| `headless` | `bool` | `True` | 以无头模式运行浏览器。 |
+| `wait_until` | `str` | `"domcontentloaded"` | 爬取前的浏览器等待条件（例如 "domcontentloaded"、"load"、"networkidle"）。 |
+| `proxy_config` | `Optional[Dict[str, Any]]` | `None` | 传递给浏览器的代理配置。 |
+| `enable_crawl` | `bool` | `True` | 启用爬取功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `crawl` | 抓取一个或多个 URL 并返回提取的 markdown 内容，可选择使用 BM25 按查询过滤。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/crawl4ai.py)

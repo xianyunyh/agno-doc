@@ -1,0 +1,135 @@
+---
+title: "Registry"
+sidebarTitle: "Registry"
+description: "Register tools, models, databases, and schemas for use in AgentOS Studio."
+---
+
+**The Registry manages non-serializable components (tools, models, databases, schemas, functions, etc.) that Studio depends on.**
+
+
+## Component Types
+
+- **Tools**: `Toolkit` instances, `Function` objects, or plain callables.
+- **Models**: model provider instances (OpenAI, Anthropic, etc.).
+- **Databases**: `BaseDb` instances for storage.
+- **Vector DBs**: `VectorDb` instances for knowledge bases.
+- **Schemas**: Pydantic `BaseModel` subclasses for structured I/O.
+- **Functions**: Python callables used as workflow evaluators, selectors, or executors.
+- **Knowledge**: `Knowledge` instances for RAG.
+- **Memory Managers**: `MemoryManager` instances for managing user memories.
+- **Session Summary Managers**: `SessionSummaryManager` instances for generating session summaries.
+- **Teams**: `Team` instances to reuse as members in teams and workflows.
+- **Agents**: `Agent` instances to reuse as members in teams and workflows.
+
+
+<img
+  src="/images/agent-os-studio-registry.png"
+  alt="Open Studio Registry from the Studio navigation"
+  style={{ borderRadius: "8px" }}
+/>
+
+
+
+Example of registry configuration:
+
+```python
+from agno.db.postgres import PostgresDb
+from agno.knowledge.knowledge import Knowledge
+from agno.memory import MemoryManager
+from agno.models.anthropic import Claude
+from agno.models.openai import OpenAIChat, OpenAIResponses
+from agno.os import AgentOS
+from agno.registry import Registry
+from agno.session import SessionSummaryManager
+from agno.tools.calculator import CalculatorTools
+from agno.tools.websearch import WebSearchTools
+from agno.vectordb.pgvector import PgVector
+from agno.workflow import StepInput
+from pydantic import BaseModel
+
+DB_URL = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+class InputSchema(BaseModel):
+    input: str
+    description: str
+
+def custom_evaluator(step_input: StepInput) -> bool:
+    return "urgent" in (step_input.input or "").lower()
+
+db = PostgresDb(db_url=DB_URL, id="postgres_db")
+user_memory_manager = MemoryManager(
+    model=Claude(id="claude-sonnet-4-5"),
+    db=db,
+    additional_instructions="""
+    IMPORTANT: Don't store any memories about the user's name. Just say "The User" instead of referencing the user's name.
+    """,
+)
+concise_summary_manager = SessionSummaryManager(
+    model=OpenAIResponses(id="gpt-5-mini"),
+    session_summary_prompt=(
+        "Summarize the conversation in 3-5 bullet points focused on decisions, "
+        "open questions, and any follow-ups required."
+    ),
+    last_n_runs=10,
+)
+agent_knowledge = Knowledge(
+    name="Agent Knowledge",
+    description="Example knowledge base for agents",
+    vector_db=PgVector(table_name="agent_knowledge_documents", db_url=DB_URL),
+    contents_db=db,
+)
+
+registry = Registry(
+    name="My Registry",
+    tools=[CalculatorTools(), WebSearchTools()],
+    models=[OpenAIChat(id="gpt-5-mini"), Claude(id="claude-sonnet-4-5")],
+    dbs=[db],
+    vector_dbs=[PgVector(db_url=DB_URL, table_name="embeddings")],
+    schemas=[InputSchema],
+    functions=[custom_evaluator],
+    memory_managers=[user_memory_manager],
+    session_summary_managers=[concise_summary_manager],
+    knowledge=[agent_knowledge],
+)
+
+agent_os = AgentOS(id="my-app", registry=registry, db=db)
+app = agent_os.get_app()
+```
+
+## Registry API
+
+The registry exposes a [`GET /registry`](/reference-api/schema/registry/list-registry) endpoint through AgentOS with filtering and pagination.
+
+### Query Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `resource_type` | `string` | `None` | Filter by type: `tool`, `model`, `db`, `vector_db`, `schema`, `function`, `agent`, `team`, `knowledge`, `memory_manager`, `session_summary_manager` |
+| `name` | `string` | `None` | Partial name match (case-insensitive) |
+| `page` | `int` | `1` | Page number |
+| `limit` | `int` | `20` | Items per page (1-100) |
+
+### Response Metadata
+
+Each component in the response includes type-specific metadata:
+
+| Component Type | Metadata Fields |
+|---------------|-----------------|
+| Tool | `class_path`, `parameters`, `signature`, toolkit `functions` |
+| Model | `provider`, `model_id` |
+| Database | `db_id` |
+| Vector DB | `collection`, `table_name` |
+| Schema | JSON schema definition |
+| Function | `signature`, `parameters` |
+| Knowledge | `class_path`, `vector_db_class`, `contents_db_class`, `max_results`, `num_readers` |
+| Memory Manager | `class_path`, `model_class`, `model_id`, `db_class`, memory flags (`add_memories`, `update_memories`, `delete_memories`, `clear_memories`) |
+| Session Summary Manager | `class_path`, `model_class`, `model_id`, `last_n_runs`, `conversation_limit` |
+| Team | `id`, `class_path` |
+| Agent | `id`, `class_path` |
+
+## Developer Resources
+
+- [AgentOS reference](/reference/agent-os/agent-os)
+- [Registry API reference](/reference-api/schema/registry/list-registry)
+- [Studio overview](/agent-os/studio/introduction)
+- [Studio workflows](/agent-os/studio/workflows)

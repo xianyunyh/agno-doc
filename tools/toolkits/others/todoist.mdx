@@ -1,0 +1,85 @@
+---
+title: Todoist
+description: "Enable an Agent to create, update, and manage tasks and projects in Todoist."
+---
+
+**TodoistTools** enables an Agent to interact with [Todoist](https://www.todoist.com/).
+
+## Prerequisites
+
+The following example requires the `todoist-api-python` library and a Todoist API token, which you can get from the [Todoist Developer Portal](https://app.todoist.com/app/settings/integrations/developer).
+
+```shell
+uv pip install todoist-api-python google-genai
+```
+
+```shell
+export TODOIST_API_TOKEN=***
+export GOOGLE_API_KEY=***
+```
+
+## Example
+
+The following agent will create a new task in Todoist.
+
+```python cookbook/91_tools/todoist_tools.py
+"""
+Example showing how to use the Todoist Tools with Agno
+
+Requirements:
+- Sign up/login to Todoist and get a Todoist API Token (get from https://app.todoist.com/app/settings/integrations/developer)
+- uv pip install todoist-api-python
+
+Usage:
+- Set the following environment variables:
+    export TODOIST_API_TOKEN="your_api_token"
+
+- Or provide them when creating the TodoistTools instance
+"""
+
+from agno.agent import Agent
+from agno.models.google.gemini import Gemini
+from agno.tools.todoist import TodoistTools
+
+todoist_agent_all = Agent(
+    name="Todoist Agent - All Functions",
+    role="Manage your todoist tasks with full capabilities",
+    instructions=[
+        "You have access to all Todoist operations.",
+        "You can create, read, update, delete tasks and manage projects.",
+    ],
+    id="todoist-agent-all",
+    model=Gemini("gemini-3.5-flash"),
+    tools=[TodoistTools()],
+    markdown=True,
+)
+
+print("\n=== Create a task ===")
+todoist_agent_all.print_response(
+    "Create a todoist task to buy groceries tomorrow at 10am"
+)
+```
+
+## Toolkit Params
+
+| Parameter   | Type  | Default | Description                                           |
+| ----------- | ----- | ------- | ----------------------------------------------------- |
+| `api_token` | `Optional[str]` | `None`  | Todoist API token. Uses the TODOIST_API_TOKEN environment variable if not set. |
+
+## Toolkit Functions
+
+| Function           | Description                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `create_task`      | Creates a new task in Todoist with optional project assignment, due date, priority, and labels. |
+| `get_task`         | Fetches a specific task.                                                                        |
+| `update_task`      | Updates an existing task with new properties such as content, due date, priority, etc.          |
+| `close_task`       | Marks a task as completed.                                                                      |
+| `delete_task`      | Deletes a specific task from Todoist.                                                           |
+| `get_active_tasks` | Retrieves all active (non-completed) tasks.                                                     |
+| `get_projects`     | Retrieves all projects in Todoist.                                                              |
+
+You can use `include_tools` or `exclude_tools` to modify the list of tools the agent has access to. Learn more about [selecting tools](/tools/selecting-tools).
+
+## Developer Resources
+
+- [Tools](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/todoist.py)

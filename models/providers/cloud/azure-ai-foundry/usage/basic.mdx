@@ -1,0 +1,46 @@
+---
+title: Basic Agent
+description: Run a basic Azure AI Foundry agent and print its response.
+---
+
+## Code
+
+```python basic.py
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.azure import AzureAIFoundry
+
+agent = Agent(model=AzureAIFoundry(id="Phi-4"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response on the terminal
+agent.print_response("Share a 2 sentence horror story")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export AZURE_API_KEY=xxx
+    export AZURE_ENDPOINT=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U azure-ai-inference aiohttp agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

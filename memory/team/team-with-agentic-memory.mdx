@@ -1,0 +1,71 @@
+---
+title: "Team with Agentic Memory"
+description: "Let a team create and update user memories during a run."
+---
+
+Set `enable_agentic_memory=True` to give a team the `update_user_memory` tool for creating and updating user memories during a run.
+
+## Code
+
+```python team_with_agentic_memory.py
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+db = PostgresDb(db_url=db_url)
+
+john_doe_id = "john_doe@example.com"
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[agent],
+    db=db,
+    enable_agentic_memory=True,
+)
+
+team.print_response(
+    "My name is John Doe and I like to hike in the mountains on weekends.",
+    stream=True,
+    user_id=john_doe_id,
+)
+
+team.print_response("What are my hobbies?", stream=True, user_id=john_doe_id)
+```
+
+## Usage
+
+<Steps>
+
+    <Snippet file="create-venv-step.mdx" />
+
+    <Step title="Install dependencies">
+        ```bash
+        uv pip install -U agno openai 'psycopg[binary]' sqlalchemy
+        ```
+    </Step>
+
+    <Step title="Start PostgreSQL database">
+        ```bash
+        ./cookbook/scripts/run_pgvector.sh
+        ```
+    </Step>
+
+    <Step title="Set environment variables">
+        ```bash
+        export OPENAI_API_KEY=your_openai_api_key_here
+        ```
+    </Step>
+
+    <Step title="Run the example">
+        ```bash
+        python team_with_agentic_memory.py
+        ```
+    </Step>
+
+</Steps>

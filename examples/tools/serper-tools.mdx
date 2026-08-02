@@ -1,0 +1,75 @@
+---
+title: "Serper"
+description: "Run Google web, Scholar, and page-scrape queries via SerperTools using a SERPER_API_KEY."
+---
+
+Enable Agno agents to search Google, query Google Scholar, and scrape pages through Serper.
+
+```python
+from agno.agent import Agent
+from agno.tools.serper import SerperTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    tools=[SerperTools()],
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Search for the latest news about artificial intelligence developments",
+        markdown=True,
+    )
+
+    # Example 2: Google Scholar Search
+    # agent.print_response(
+    #     "Find 2 recent academic papers about large language model safety and alignment",
+    #     markdown=True,
+    # )
+
+    # Example 3: Web Scraping
+    # agent.print_response(
+    #     "Scrape and summarize the main content from this OpenAI blog post: https://openai.com/index/gpt-4/",
+    #     markdown=True
+    # )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai requests
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export SERPER_API_KEY="your_serper_api_key_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:SERPER_API_KEY="your_serper_api_key_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `serper_tools.py`, then run:
+    ```bash
+    python serper_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/serper_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/serper_tools.py)

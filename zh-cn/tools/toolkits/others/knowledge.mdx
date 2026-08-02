@@ -1,0 +1,76 @@
+---
+title: Knowledge Tools
+description: KnowledgeTools 提供基于知识库的智能搜索和分析能力，并集成推理。
+---
+
+## 前提条件
+
+以下示例需要 `agno`、`fastembed`、`openai` 和 `qdrant-client` 库。它连接到 `localhost:6333` 上的 Qdrant。
+
+```shell
+uv pip install agno fastembed openai qdrant-client
+docker run -d --name qdrant -p 6333:6333 qdrant/qdrant:latest
+```
+
+设置你的 OpenAI API 密钥：
+
+```shell
+export OPENAI_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 可以搜索和分析知识库：
+
+```python
+from agno.agent import Agent
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.models.openai import OpenAIChat
+from agno.tools.knowledge import KnowledgeTools
+from agno.vectordb.qdrant import Qdrant
+from agno.vectordb.search import SearchType
+
+knowledge = Knowledge(
+    vector_db=Qdrant(
+        collection="knowledge_tools_demo",
+        url="http://localhost:6333",
+        search_type=SearchType.hybrid,
+        embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+    ),
+)
+knowledge.insert(url="https://docs.agno.com/llms-full.txt")
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    tools=[KnowledgeTools(knowledge=knowledge)],
+    markdown=True,
+)
+
+agent.print_response("How do I build a team of agents in Agno?", stream=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型                | 默认值 | 描述                                                    |
+| ------------------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `knowledge`         | `Knowledge`         | -       | 知识库实例（必需）。                           |
+| `enable_think`      | `bool`              | `True`  | 启用推理能力。                                |
+| `enable_search`     | `bool`              | `True`  | 启用知识搜索功能。                       |
+| `enable_analyze`    | `bool`              | `True`  | 启用知识分析能力。                      |
+| `instructions`      | `Optional[str]`     | `None`  | 知识操作的自定义指令。                |
+| `add_instructions`  | `bool`              | `False` | 是否添加默认指令。 |
+| `add_few_shot`      | `bool`              | `False` | 是否添加 few-shot 示例。 |
+| `all`               | `bool`              | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `think` | 规划搜索策略的草稿纸。 |
+| `search_knowledge` | 搜索知识库。 |
+| `analyze` | 分析搜索结果。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/knowledge.py)

@@ -1,0 +1,77 @@
+---
+title: "Agno MCP"
+description: "Query the Agno docs MCP server over streamable HTTP with MCPTools and a Claude agent."
+source: cookbook/91_tools/mcp/agno_mcp.py
+---
+
+```python agno_mcp.py
+"""
+Agno Mcp
+=============================
+
+Demonstrates agno mcp.
+"""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.mcp import MCPTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+async def run_agent(message: str) -> None:
+    async with MCPTools(
+        transport="streamable-http", url="https://docs.agno.com/mcp"
+    ) as agno_mcp_server:
+        agent = Agent(
+            model=Claude(id="claude-sonnet-4-5"),
+            tools=[agno_mcp_server],
+            markdown=True,
+        )
+        await agent.aprint_response(input=message, stream=True)
+
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    asyncio.run(run_agent("What is Agno?"))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U "agno[mcp]" anthropic
+    ```
+  </Step>
+
+  <Step title="Export your Anthropic API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `agno_mcp.py`, then run:
+    ```bash
+    python agno_mcp.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/mcp/agno_mcp.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/mcp/agno_mcp.py)

@@ -1,0 +1,90 @@
+---
+title: 带存储的 Agent
+sidebarTitle: 带存储的 Agent
+description: "跨运行持久化对话历史。"
+mode: wide
+---
+
+存储让你的 Agent 记住对话。使用相同的 `session_id`，即使重启后，它也会从上次中断的地方继续。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python agent_with_storage.py
+    from agno.agent import Agent
+    from agno.db.sqlite import SqliteDb
+    from agno.models.openai import OpenAIResponses
+    from agno.tools.yfinance import YFinanceTools
+
+    db = SqliteDb(db_file="tmp/agents.db")
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        tools=[YFinanceTools(all=True)],
+        db=db,
+        add_history_to_context=True,
+        num_history_runs=5,
+        markdown=True,
+    )
+
+    session_id = "finance-session"
+
+    # Turn 1: Analyze a stock
+    agent.print_response(
+        "Give me a quick analysis of NVIDIA",
+        session_id=session_id,
+        stream=True,
+    )
+
+    # Turn 2: The agent remembers NVDA from turn 1
+    agent.print_response(
+        "Compare that to AMD",
+        session_id=session_id,
+        stream=True,
+    )
+
+    # Turn 3: Ask based on full conversation
+    agent.print_response(
+        "Which looks like the better investment?",
+        session_id=session_id,
+        stream=True,
+    )
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai yfinance sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```powershell Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python agent_with_storage.py
+    ```
+  </Step>
+
+</Steps>
+
+## 关键概念
+
+- **会话：** 由 `session_id` 标识的对话线程
+- **相同的 `session_id` = 连续对话**，即使跨脚本运行
+- **`add_history_to_context=True`：** 在上下文中包含先前的消息
+- **`num_history_runs=5`：** 要包含的先前运行次数

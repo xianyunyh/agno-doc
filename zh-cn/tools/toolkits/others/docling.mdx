@@ -1,0 +1,94 @@
+---
+title: Docling
+description: "将 PDF、DOCX、HTML、图像和其他文档转换为 Markdown、JSON、HTML 等多种格式。"
+---
+
+**DoclingTools** 让 Agent 能够使用 [Docling 库](https://github.com/docling-project/docling) 将多种输入格式（PDF、DOCX、PPTX、XLSX、HTML、图像、音频、视频等）的文档转换为 Markdown、JSON、YAML、HTML、DocTags 等输出格式。
+
+## 前提条件
+
+以下示例需要 `docling` 库。
+
+```shell
+uv pip install -U docling
+
+# Required for the OCR example
+uv pip install -U easyocr
+
+# Required for audio/video processing
+uv pip install -U openai-whisper
+```
+
+**ffmpeg** 也是音频/视频处理所必需的：
+- **macOS**：`brew install ffmpeg`
+- **Ubuntu**：`sudo apt-get install ffmpeg`
+- **Windows**：从 [ffmpeg.org](https://ffmpeg.org/download.html) 下载
+
+## 示例
+
+以下 Agent 将 PDF 转换为 Markdown：
+
+```python
+from agno.agent import Agent
+from agno.tools.docling import DoclingTools
+
+agent = Agent(
+    tools=[DoclingTools(all=True)],
+    description="You are an agent that converts documents from all Docling parsers and exports to all supported output formats.",
+)
+
+agent.print_response(
+    "Convert to Markdown: cookbook/07_knowledge/testing_resources/cv_1.pdf",
+    markdown=True,
+)
+```
+
+### OCR 配置
+
+为扫描的 PDF 或带嵌入图像的文档配置 OCR 设置。
+
+
+```python cookbook/91_tools/docling_tools/ocr_example.py
+from agno.agent import Agent
+from agno.tools.docling import DoclingTools
+
+ocr_tools = DoclingTools(
+    pdf_enable_ocr=True,
+    pdf_ocr_engine="easyocr",
+    pdf_ocr_lang=["pt", "en"],
+    pdf_force_full_page_ocr=True,
+    pdf_enable_table_structure=True,
+    pdf_enable_picture_description=False,
+    pdf_document_timeout=120.0,
+)
+
+ocr_agent = Agent(
+    tools=[ocr_tools],
+    description="You are an agent that converts PDFs using advanced OCR.",
+)
+
+ocr_agent.print_response(
+    "Convert to Markdown: cookbook/07_knowledge/testing_resources/cv_1.pdf",
+    markdown=True,
+)
+```
+
+## 工具包参数
+
+| 参数                          | 类型                      | 默认值  | 描述                                                                 |
+| ---------------------------------- | ------------------------- | -------- | --------------------------------------------------------------------------- |
+| `converter`                        | `Optional[DocumentConverter]` | `None`   | 预配置的 Docling `DocumentConverter` 实例 |
+| `export_type`                      | `str`                     | `"markdown"` | 输出格式：markdown、json、yaml、html、doctags 等。 |
+| `enable_convert_document`          | `bool`                    | `True`    | 启用文档转换功能。 |
+| `all`                              | `bool`                    | `False`   | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `convert_document` | 将文档转换为指定的输出格式。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/docling.py)
+- [Docling 文档](https://docling-project.github.io/docling/)

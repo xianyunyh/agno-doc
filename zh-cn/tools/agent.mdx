@@ -1,0 +1,104 @@
+---
+title: Agent 工具
+sidebarTitle: 概述
+description: 为 Agent 配备函数和工具包以执行外部操作。
+---
+
+**Agent 使用工具采取行动并与外部系统交互**。
+
+工具是 Agent 可以运行以实现任务的函数。例如：搜索网页、运行 SQL、发送电子邮件或调用 API。你可以使用任何 Python 函数作为工具，或使用 Agno 预构建的**工具包**。
+
+一般语法是：
+
+```python
+from agno.agent import Agent
+
+agent = Agent(
+    # Add functions or Toolkits
+    tools=[...],
+)
+```
+
+工具列表也可以是可调用的工厂函数，在运行时解析。
+
+## 使用工具包
+
+Agno 提供许多可以添加到 Agent 的预构建**工具包**。例如，添加 HackerNews 工具包以获取技术新闻。
+
+<Tip>
+  你可以在 [工具包](/tools/toolkits/overview) 指南中找到更多工具包。
+</Tip>
+
+<Steps>
+  <Step title="创建新闻 Agent">
+    创建一个文件 `news_agent.py`
+
+    ```python news_agent.py
+    from agno.agent import Agent
+    from agno.tools.hackernews import HackerNewsTools
+
+    agent = Agent(tools=[HackerNewsTools()], markdown=True)
+    agent.print_response("What are the top stories on HackerNews?", stream=True)
+    ```
+
+  </Step>
+  <Step title="运行 Agent">
+    安装依赖
+
+    ```shell
+    uv pip install openai agno
+    ```
+
+    运行 Agent
+
+    ```shell
+    python news_agent.py
+    ```
+
+  </Step>
+</Steps>
+
+## 编写你自己的工具
+
+为了获得更多控制，编写你自己的 Python 函数并将其作为工具添加到 Agent。例如，以下是如何向 Agent 添加 `get_top_hackernews_stories` 工具。
+
+```python hn_agent.py
+import json
+import httpx
+
+from agno.agent import Agent
+
+def get_top_hackernews_stories(num_stories: int = 10) -> str:
+    """Use this function to get top stories from Hacker News.
+
+    Args:
+        num_stories (int): Number of stories to return. Defaults to 10.
+    """
+
+    # Fetch top story IDs
+    response = httpx.get('https://hacker-news.firebaseio.com/v0/topstories.json')
+    story_ids = response.json()
+
+    # Fetch story details
+    stories = []
+    for story_id in story_ids[:num_stories]:
+        story_response = httpx.get(f'https://hacker-news.firebaseio.com/v0/item/{story_id}.json')
+        story = story_response.json()
+        if "text" in story:
+            story.pop("text", None)
+        stories.append(story)
+    return json.dumps(stories)
+
+agent = Agent(tools=[get_top_hackernews_stories], markdown=True)
+agent.print_response("Summarize the top 5 stories on HackerNews?", stream=True)
+```
+
+了解更多：
+
+- [可用工具包](/tools/toolkits/overview)
+- [创建你自己的工具](/tools/creating-tools/overview)
+
+## 开发资源
+
+- [Agent schema](/reference/agents/agent)
+- [Cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/91_tools/)

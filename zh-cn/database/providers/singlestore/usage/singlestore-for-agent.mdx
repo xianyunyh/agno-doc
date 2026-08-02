@@ -1,0 +1,69 @@
+---
+title: 用于 Agent 的 SingleStore
+sidebarTitle: Agent
+description: 使用 SingleStoreDb 在 SingleStore 中存储 Agent 会话和运行历史。
+---
+
+`SingleStoreDb` 在 SingleStore 中存储 Agent 的会话和运行历史。
+
+## 用法
+
+安装依赖：
+
+```shell
+uv pip install agno openai ddgs sqlalchemy pymysql
+```
+
+从 [SingleStore 门户](https://portal.singlestore.com/) 获取你的 SingleStore 凭据，然后设置连接值和 OpenAI API 密钥：
+
+<CodeGroup>
+```bash macOS / Linux
+export SINGLESTORE_USERNAME="your_singlestore_username"
+export SINGLESTORE_PASSWORD="your_singlestore_password"
+export SINGLESTORE_HOST="your_singlestore_host"
+export SINGLESTORE_PORT="your_singlestore_port"
+export SINGLESTORE_DATABASE="your_singlestore_database"
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+```powershell Windows
+$Env:SINGLESTORE_USERNAME="your_singlestore_username"
+$Env:SINGLESTORE_PASSWORD="your_singlestore_password"
+$Env:SINGLESTORE_HOST="your_singlestore_host"
+$Env:SINGLESTORE_PORT="your_singlestore_port"
+$Env:SINGLESTORE_DATABASE="your_singlestore_database"
+$Env:OPENAI_API_KEY="your_openai_api_key_here"
+```
+</CodeGroup>
+
+```python singlestore_for_agent.py
+from os import getenv
+
+from agno.agent import Agent
+from agno.db.singlestore import SingleStoreDb
+from agno.tools.websearch import WebSearchTools
+
+USERNAME = getenv("SINGLESTORE_USERNAME")
+PASSWORD = getenv("SINGLESTORE_PASSWORD")
+HOST = getenv("SINGLESTORE_HOST")
+PORT = getenv("SINGLESTORE_PORT")
+DATABASE = getenv("SINGLESTORE_DATABASE")
+
+db_url = (
+    f"mysql+pymysql://{USERNAME}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}?charset=utf8mb4"
+)
+
+db = SingleStoreDb(db_url=db_url)
+
+agent = Agent(
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+)
+agent.print_response("How many people live in Canada?")
+agent.print_response("What is their national anthem called?")
+```
+
+## 参数
+
+<Snippet file="db-singlestore-params.mdx" />

@@ -1,0 +1,79 @@
+---
+title: Eleven Labs
+description: "使用 ElevenLabs API 从文本生成语音和音效。"
+---
+
+**ElevenLabsTools** 让 Agent 能够使用 [ElevenLabs](https://elevenlabs.io/docs/product/introduction) 执行音频生成任务
+
+## 前提条件
+
+你需要安装 `elevenlabs` 库和可以从 [Eleven Labs](https://elevenlabs.io/) 获取的 API 密钥
+
+```bash
+uv pip install elevenlabs google-genai
+```
+
+设置 `ELEVEN_LABS_API_KEY` 环境变量。
+
+```bash
+export ELEVEN_LABS_API_KEY=****
+```
+
+## 示例
+
+以下 Agent 将使用 Eleven Labs 根据用户提示生成音频。
+
+```python cookbook/91_tools/elevenlabs_tools.py
+import base64
+
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.eleven_labs import ElevenLabsTools
+from agno.utils.media import save_base64_data
+
+audio_agent = Agent(
+    model=Gemini(id="gemini-2.5-pro"),
+    tools=[
+        ElevenLabsTools(
+            voice_id="21m00Tcm4TlvDq8ikWAM",
+            model_id="eleven_multilingual_v2",
+        )
+    ],
+    description="You are an AI agent that can generate audio using the ElevenLabs API.",
+    instructions=[
+        "Use the `text_to_speech` tool to convert text into natural voice audio.",
+        "Use the `generate_sound_effect` tool to create sound effects from text descriptions.",
+    ],
+    markdown=True,
+)
+
+response = audio_agent.run("Generate an audio summary of the french revolution")
+
+if response.audio:
+    print("Agent response:", response.content)
+    base64_audio = base64.b64encode(response.audio[0].content).decode("utf-8")
+    save_base64_data(base64_audio, "tmp/french_revolution.mp3")
+```
+
+## 工具包参数
+
+| 参数          | 类型            | 默认值                  | 描述                                                                                                                                                                    |
+| ------------------ | --------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `api_key`          | `Optional[str]` | `None`                   | 用于认证的 Eleven Labs API 密钥                                                                                                                                     |
+| `voice_id`         | `str`           | `JBFqnCBsd6RMkjVDRZzb`   | 用于文本转语音的默认声音 ID。 |
+| `model_id`         | `str`           | `"eleven_multilingual_v2"` | 用于文本转语音的模型 ID。 |
+| `output_format`    | `str`           | `"mp3_44100_128"`        | 输出音频格式。 |
+| `enable_generate_speech` | `bool`      | `True`                   | 启用文本转语音功能。 |
+| `enable_generate_sound_effects` | `bool` | `True`                  | 启用音效生成功能。 |
+| `all`              | `bool`           | `False`                  | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `generate_speech` | 从文本生成语音。 |
+| `generate_sound_effects` | 从文本提示生成音效。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/eleven_labs.py)

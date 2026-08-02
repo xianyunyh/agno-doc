@@ -1,0 +1,103 @@
+---
+title: 用于Workflow的 MongoDB
+sidebarTitle: Workflow
+description: 使用 MongoDb 在 MongoDB 中存储Workflow会话和运行历史。
+---
+
+`MongoDb` 在 MongoDB 中存储 Workflow 的会话和运行历史。
+
+## 用法
+
+提供 `db_url` 或 `db_client`。默认数据库名为 `agno`；设置 `db_name` 以使用其他数据库。以下示例使用 `db_url`。
+
+安装 `agno`、`pymongo`、`openai` 和 `ddgs` 包：
+
+```shell
+uv pip install agno pymongo openai ddgs
+```
+
+### 运行 MongoDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `27017` 上启动 MongoDB：
+
+```bash
+docker run -d \
+  --name local-mongo \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=mongoadmin \
+  -e MONGO_INITDB_ROOT_PASSWORD=secret \
+  mongo
+```
+
+```python mongodb_for_workflow.py
+from agno.agent import Agent
+from agno.db.mongo import MongoDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.websearch import WebSearchTools
+from agno.workflow.step import Step
+from agno.workflow.workflow import Workflow
+
+db_url = "mongodb://mongoadmin:secret@localhost:27017"
+
+db = MongoDb(db_url=db_url)
+
+# Define agents
+hackernews_agent = Agent(
+    name="HackerNews Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    role="Extract key insights and content from HackerNews posts",
+)
+web_agent = Agent(
+    name="Web Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[WebSearchTools()],
+    role="Search the web for the latest news and trends",
+)
+
+# Define research team for complex analysis
+research_team = Team(
+    name="Research Team",
+    members=[hackernews_agent, web_agent],
+    instructions="Research tech topics from HackerNews and the web",
+)
+
+content_planner = Agent(
+    name="Content Planner",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions=[
+        "Plan a content schedule over 4 weeks for the provided topic and research content",
+        "Ensure there are 3 posts per week",
+    ],
+)
+
+# Define steps
+research_step = Step(
+    name="Research Step",
+    team=research_team,
+)
+
+content_planning_step = Step(
+    name="Content Planning Step",
+    agent=content_planner,
+)
+
+# Create and use workflow
+if __name__ == "__main__":
+    content_creation_workflow = Workflow(
+        name="Content Creation Workflow",
+        description="Automated content creation from blog posts to social media",
+        db=db,
+        steps=[research_step, content_planning_step],
+    )
+    content_creation_workflow.print_response(
+        input="Recent AI trends",
+        markdown=True,
+    )
+```
+
+## 参数
+
+<Snippet file="db-mongodb-params.mdx" />

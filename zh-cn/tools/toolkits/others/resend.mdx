@@ -1,0 +1,52 @@
+---
+title: Resend
+description: "使用 ResendTools 和 Resend API 从 Agent 发送事务性电子邮件。"
+---
+
+**ResendTools** 让 Agent 能够使用 Resend 发送电子邮件。
+
+## 前提条件
+
+以下示例需要 `resend` 库和来自 [Resend](https://resend.com/) 的 API 密钥。
+
+```shell
+uv pip install -U resend openai
+```
+
+```shell
+export RESEND_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将使用 Resend 发送电子邮件。
+
+```python cookbook/91_tools/resend_tools.py
+from agno.agent import Agent
+from agno.tools.resend import ResendTools
+
+from_email = "<enter_from_email>"
+to_email = "<enter_to_email>"
+
+agent = Agent(tools=[ResendTools(from_email=from_email)])
+agent.print_response(f"Send an email to {to_email} greeting them with hello world")
+```
+
+## 工具包参数
+
+| 参数    | 类型  | 默认值 | 描述                                                   |
+| ------------ | ----- | ------- | ------------------------------------------------------------- |
+| `api_key`    | `str` | `None`  | Resend API 密钥。如果未提供，则使用 RESEND_API_KEY 环境变量。 |
+| `from_email` | `str` | `None`  | 电子邮件通信中用作发件人的电子邮件地址。 |
+| `enable_send_email` | `bool` | `True` | 启用 send_email 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数     | 描述                         |
+| ------------ | ----------------------------------- |
+| `send_email` | 使用 Resend API 发送电子邮件。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/resend.py)

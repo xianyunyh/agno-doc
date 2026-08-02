@@ -1,0 +1,41 @@
+---
+title: Basic Stream
+description: "Stream a Neosantara agent's response with stream=True."
+---
+
+## Code
+
+```python basic.py
+from agno.agent import Agent
+from agno.models.neosantara import Neosantara
+
+agent = Agent(model=Neosantara(id="grok-4.1-fast-non-reasoning"), markdown=True)
+
+# Print the response in the terminal
+agent.print_response("Share a 2 sentence horror story", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export NEOSANTARA_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

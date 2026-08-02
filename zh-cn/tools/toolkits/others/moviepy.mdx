@@ -1,0 +1,85 @@
+---
+title: MoviePy 视频工具
+description: Agno MoviePyVideoTools 让 Agent 处理视频、提取音频、生成 SRT 字幕文件，并嵌入丰富的逐词高亮字幕。
+---
+
+## 前提条件
+
+要使用 `MoviePyVideoTools`，你需要在系统上安装 `moviepy` 和 `ffmpeg` 二进制文件。下面的示例还使用 `OpenAITools`，它需要 `openai`：
+
+```shell
+uv pip install moviepy openai
+```
+
+使用你的系统包管理器安装 `ffmpeg` 本身：
+
+- macOS：`brew install ffmpeg`
+- Ubuntu：`sudo apt-get install ffmpeg`
+- Windows：从 https://ffmpeg.org/download.html 下载
+
+**字幕工作流的重要说明：**
+`create_srt` 和 `embed_captions` 工具需要视频音频的转录。`MoviePyVideoTools` 本身不执行语音转文本。你通常会使用另一个工具（例如带 `transcribe_audio` 函数的 `OpenAITools`）生成转录（通常是 SRT 格式），然后由这些工具使用。
+
+## 示例
+
+以下示例演示了一个完整工作流，Agent 将 `MoviePyVideoTools` 与 `OpenAITools` 结合使用：
+1. 从视频文件提取音频
+2. 使用 OpenAI 的语音转文本转录音频
+3. 从转录生成 SRT 字幕文件
+4. 将字幕嵌入视频并带逐词高亮
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.moviepy_video import MoviePyVideoTools
+from agno.tools.openai import OpenAITools
+
+video_tools = MoviePyVideoTools(
+    enable_process_video=True, enable_generate_captions=True, enable_embed_captions=True
+)
+
+openai_tools = OpenAITools()
+
+video_caption_agent = Agent(
+    name="Video Caption Generator Agent",
+    model=OpenAIResponses(
+        id="gpt-5.2",
+    ),
+    tools=[video_tools, openai_tools],
+    description="You are an AI agent that can generate and embed captions for videos.",
+    instructions=[
+        "When a user provides a video, process it to generate captions.",
+        "Use the video processing tools in this sequence:",
+        "1. Extract audio from the video using extract_audio",
+        "2. Transcribe the audio using transcribe_audio",
+        "3. Generate SRT captions using create_srt",
+        "4. Embed captions into the video using embed_captions",
+    ],
+    markdown=True,
+)
+
+video_caption_agent.print_response(
+    "Generate captions for {video with location} and embed them in the video"
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `enable_extract_audio` | `bool` | `True` | 启用提取音频。 |
+| `enable_create_srt` | `bool` | `True` | 启用生成 SRT 文件。 |
+| `enable_embed_captions` | `bool` | `True` | 启用嵌入字幕。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `extract_audio` | 从视频文件提取音频。 |
+| `create_srt` | 从转录生成 SRT 字幕文件。 |
+| `embed_captions` | 将字幕嵌入视频并带逐词高亮。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/moviepy.py)

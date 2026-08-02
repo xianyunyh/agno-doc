@@ -1,0 +1,50 @@
+---
+title: Async Tool Use
+description: "Run a Neosantara agent with WebSearchTools asynchronously."
+---
+
+## Code
+
+```python tool_use.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.neosantara import Neosantara
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Neosantara(id="grok-4.1-fast-non-reasoning"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+asyncio.run(
+    agent.aprint_response("What is the current stock price of NVDA?", stream=True)
+)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export NEOSANTARA_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

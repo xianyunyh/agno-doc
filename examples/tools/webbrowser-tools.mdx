@@ -1,0 +1,87 @@
+---
+title: "WebBrowser Tools"
+description: "Search for a page with WebSearchTools and open it in a local browser with WebBrowserTools."
+source: cookbook/91_tools/webbrowser_tools.py
+---
+
+```python webbrowser_tools.py
+"""
+Webbrowser Tools
+=============================
+
+Demonstrates webbrowser tools.
+"""
+
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.webbrowser import WebBrowserTools
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+# Example 1: Enable specific WebBrowser functions
+agent = Agent(
+    model=Gemini("gemini-2.0-flash"),
+    tools=[WebBrowserTools(enable_open_page=True), WebSearchTools()],
+    instructions=[
+        "Find related websites and pages using DuckDuckGo",
+        "Use web browser to open the site",
+    ],
+    markdown=True,
+)
+
+# Example 2: Enable all WebBrowser functions
+agent_all = Agent(
+    model=Gemini("gemini-2.0-flash"),
+    tools=[WebBrowserTools(all=True), WebSearchTools()],
+    instructions=[
+        "Find related websites and pages using DuckDuckGo",
+        "Use web browser to open the site with full functionality",
+    ],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Find an article explaining MCP and open it in the web browser."
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `webbrowser_tools.py`, then run:
+    ```bash
+    python webbrowser_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/webbrowser_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/webbrowser_tools.py)

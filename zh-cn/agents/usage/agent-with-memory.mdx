@@ -1,0 +1,100 @@
+---
+title: 带记忆的 Agent
+description: "存储跨对话持久化的用户偏好。"
+mode: wide
+---
+
+记忆让你的 Agent 记住关于用户的跨对话事实。与存储（持久化对话历史）不同，记忆存储用户级别的信息，如偏好和上下文。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python agent_with_memory.py
+    from agno.agent import Agent
+    from agno.db.sqlite import SqliteDb
+    from agno.memory import MemoryManager
+    from agno.models.openai import OpenAIResponses
+    from agno.tools.yfinance import YFinanceTools
+    from rich.pretty import pprint
+
+    db = SqliteDb(db_file="tmp/agents.db")
+
+    memory_manager = MemoryManager(
+        model=OpenAIResponses(id="gpt-5.2"),
+        db=db,
+    )
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        tools=[YFinanceTools(all=True)],
+        db=db,
+        memory_manager=memory_manager,
+        enable_agentic_memory=True,
+        markdown=True,
+    )
+
+    user_id = "investor@example.com"
+
+    # Tell the agent about yourself
+    agent.print_response(
+        "I'm interested in AI and semiconductor stocks. My risk tolerance is moderate.",
+        user_id=user_id,
+        stream=True,
+    )
+
+    # The agent now knows your preferences
+    agent.print_response(
+        "What stocks would you recommend for me?",
+        user_id=user_id,
+        stream=True,
+    )
+
+    # View stored memories
+    memories = agent.get_user_memories(user_id=user_id)
+    print("\nStored Memories:")
+    pprint(memories)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai yfinance sqlalchemy rich
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```powershell Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python agent_with_memory.py
+    ```
+  </Step>
+
+</Steps>
+
+## 记忆与存储
+
+| 特性 | 存储 | 记忆 |
+|---------|---------|--------|
+| 存储内容 | 对话历史 | 用户偏好和事实 |
+| 范围 | 每个会话 | 每个用户（跨所有会话） |
+| 用例 | "我们讨论了什么？" | "你了解我的哪些信息？" |
+
+## 启用记忆
+
+1. **`enable_agentic_memory=True`**（上方使用）：添加一个 `update_user_memory` 工具。模型决定是否调用它。已有的记忆会添加到上下文中。
+2. **`update_memory_on_run=True`**：为每个非空用户输入运行记忆管理器。这会增加一次模型调用，并且不保证每个细节都会成为记忆。

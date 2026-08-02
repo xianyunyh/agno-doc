@@ -1,0 +1,144 @@
+---
+title: 对话式 Workflow
+description: 使用 WorkflowAgent 在 Workflow 历史和运行之间路由消息。
+tag: beta
+---
+
+<Badge icon="code-branch" color="orange">
+    <Tooltip tip="Introduced in v2.2.6" cta="View release notes" href="https://github.com/agno-agi/agno/releases/tag/v2.2.6">v2.2.6</Tooltip>
+</Badge>
+
+添加一个 `WorkflowAgent`，为 Workflow 提供多轮交互接口。对于每条消息，Agent 要么根据最近的 Workflow 历史回答，要么为新的工作运行 Workflow。
+
+## 快速开始
+
+```python
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.workflow import Step, WorkflowAgent
+from agno.workflow.types import StepInput, StepOutput
+from agno.workflow.workflow import Workflow
+
+
+def draft_response(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Processed: {step_input.input}")
+
+
+workflow_agent = WorkflowAgent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    num_history_runs=4,
+)
+
+workflow = Workflow(
+    name="support_workflow",
+    description="Process support requests",
+    agent=workflow_agent,
+    steps=[Step(name="draft_response", executor=draft_response)],
+    db=SqliteDb(db_file="workflow.db"),
+)
+```
+
+`WorkflowAgent` 是专为 Workflow 编排配置的受限 `Agent`。Workflow 提供其 `run_workflow` 工具。
+
+## 架构
+
+<img
+  className="block dark:hidden"
+  src="/images/workflow-agent-flow-light.png"
+  alt="Workflow 对话式工作流示意图"
+  style={{ maxWidth: '500px', width: '100%', height: 'auto' }}
+/>
+<img
+  className="hidden dark:block"
+  src="/images/workflow-agent-flow-dark.png"
+  alt="Workflow 对话式工作流示意图"
+  style={{ maxWidth: '500px', width: '100%', height: 'auto' }}
+/>
+
+## 对话式 Workflow 的 Workflow 历史
+
+`WorkflowAgent` 接收当前会话中最近的 Workflow 运行。该上下文支持追问以及跨先前结果的比较。
+
+| 参数 | 默认值 | 描述 |
+|-----------|---------|-------------|
+| `add_workflow_history` | `True` | 将最近的 Workflow 运行添加到 Agent 上下文 |
+| `num_history_runs` | `5` | 包含的最近运行的最大数量 |
+
+在 Workflow 上配置数据库，以便在进程重启后持久化会话历史。参见 [Workflow 历史](/history/workflow/overview)。
+
+## WorkflowAgent 的指令
+
+默认指令引导 Agent 尽可能根据历史回答，并为新工作调用一次 `run_workflow`。传入 `instructions` 可以替换该决策策略。除非指令已经包含 `{workflow_context}`，否则 Workflow 上下文会自动追加。
+
+```python
+workflow_agent = WorkflowAgent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    num_history_runs=4,
+    instructions="You are a helpful assistant that can answer questions and run workflows when new processing is needed.",
+)
+```
+
+## 用法示例
+
+```python
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIResponses
+from agno.workflow import WorkflowAgent
+from agno.workflow.types import StepInput
+from agno.workflow.workflow import Workflow
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+
+story_writer = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions="Write a 100-word story about the requested topic.",
+)
+
+story_formatter = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions="Format the story into a prologue, body, and epilogue.",
+)
+
+
+def add_references(step_input: StepInput) -> str:
+    previous_output = step_input.previous_step_content or ""
+    return previous_output + "\n\nReferences: https://www.agno.com"
+
+
+workflow_agent = WorkflowAgent(model=OpenAIResponses(id="gpt-5.2"), num_history_runs=4)
+
+workflow = Workflow(
+    name="Story Generation Workflow",
+    description="A workflow that generates stories, formats them, and adds references",
+    agent=workflow_agent,
+    steps=[story_writer, story_formatter, add_references],
+    db=PostgresDb(db_url),
+)
+
+# New topic
+workflow.print_response(
+    "Tell me a story about a dog named Rocky", stream=True
+)
+
+# Follow-up about a previous result
+workflow.print_response(
+    "What was Rocky's personality?", stream=True
+)
+
+# Another new topic
+workflow.print_response(
+    "Now tell me a story about a cat named Luna", stream=True
+)
+
+# Comparison across previous results
+workflow.print_response(
+    "Compare Rocky and Luna", stream=True
+)
+```
+
+## 开发者资源
+
+- [Workflow Agent 示例](/examples/workflows/advanced-concepts/workflow-agent/overview)
+

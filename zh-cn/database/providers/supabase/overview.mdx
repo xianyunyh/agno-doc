@@ -1,0 +1,43 @@
+---
+title: Supabase
+description: 使用 Supabase PostgreSQL 进行 Agent 会话存储。
+sidebarTitle: 概述
+---
+
+Agno 支持使用 `PostgresDb` 类与 [Supabase](https://supabase.com/) 集成。
+
+你可以按照他们的 [Get Started 指南](https://supabase.com/docs/guides/getting-started) 开始使用 Supabase。
+
+你可以在其章节中阅读更多关于 [`PostgresDb` 类](/database/providers/postgres/overview) 的内容。
+
+## 用法
+
+安装 `sqlalchemy`、`psycopg` 和 `openai` 包：
+
+```shell
+uv pip install sqlalchemy psycopg openai
+```
+
+```python supabase_for_agent.py
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from os import getenv
+
+# Get your Supabase project and password
+SUPABASE_PROJECT = getenv("SUPABASE_PROJECT")
+SUPABASE_PASSWORD = getenv("SUPABASE_PASSWORD")
+
+SUPABASE_DB_URL = (
+    f"postgresql+psycopg://postgres:{SUPABASE_PASSWORD}@db.{SUPABASE_PROJECT}.supabase.co:5432/postgres"
+)
+
+# Setup the Supabase database
+db = PostgresDb(db_url=SUPABASE_DB_URL)
+
+# Setup your Agent with the Database
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-postgres-params.mdx" />

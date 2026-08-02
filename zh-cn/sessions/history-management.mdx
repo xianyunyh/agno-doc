@@ -1,0 +1,107 @@
+---
+title: 历史管理
+sidebarTitle: 历史管理
+description: 控制会话历史的访问和使用方式
+keywords: [sessions, history, conversation history, chat history, context management]
+---
+
+配置了数据库的 Agent 和团队会自动跟踪消息和运行历史。你有多种方式访问和使用这些历史，为你的 Agent 和团队提供对过去对话的"记忆"。
+
+## 常见模式
+
+### 自动历史记录（最常见）
+
+启用 `add_history_to_context=True` 以在每次运行中自动包含最近的消息：
+
+<CodeGroup>
+```python Agent
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/data.db"),
+    add_history_to_context=True,
+    num_history_runs=3,  # Last 3 conversation turns
+)
+```
+
+```python Team
+team = Team(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/data.db"),
+    add_history_to_context=True,
+    num_history_runs=3,  # Last 3 conversation turns
+)
+```
+</CodeGroup>
+
+**何时使用：** 聊天类产品、快速原型，以及任何需要先前轮次上下文才能响应的场景。
+
+### 按需历史访问
+
+启用 `read_chat_history=True` 让模型决定何时查找历史记录：
+
+```python
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=SqliteDb(db_file="tmp/data.db"),
+    read_chat_history=True,  # Model can call get_chat_history() tool
+)
+```
+
+**何时使用：** 分析、审计，或当你希望模型有选择地访问历史而不是始终包含它时。
+
+### 编程式访问
+
+直接在代码中检索历史记录：
+
+```python
+# User and assistant messages for the session
+chat_history = agent.get_chat_history()
+
+# All session messages, excluding those tagged as history in previous runs
+messages = agent.get_session_messages()
+
+# Last run output with metrics and tool calls
+last_run = agent.get_last_run_output()
+```
+
+**何时使用：** 构建自己的 UI、分析、调试，或当你需要原始记录时。
+
+## 选择模式
+
+- **短对话：** 保持默认（关闭历史）或启用 `add_history_to_context` 并设置 `num_history_runs=3`
+- **长生命周期线程：** 将有限的历史（`num_history_runs=2`）与[会话摘要](/sessions/session-summaries)结合，以保持 token 可控
+- **工具密集型 Agent：** 使用 `max_tool_calls_from_history` 限制上下文中的工具调用噪音
+- **审计/调试流程：** 启用 `read_chat_history=True`，让模型仅在需要时查询
+- **跨会话回忆：** 使用 `search_past_sessions=True` 和 `num_past_sessions_to_search=2`（保持较低以避免上下文限制）
+- **编程式工作流：** 在代码中直接调用 `get_session_messages()` / `get_chat_history()`
+
+## 了解更多
+
+全面的指南、详细示例和高级模式：
+
+<CardGroup cols={3}>
+  <Card
+    title="Agent 中的聊天历史"
+    icon="robot"
+    iconType="duotone"
+    href="/history/agent/overview"
+  >
+    Agent 历史管理的完整指南，包含详细示例和高级模式。
+  </Card>
+  <Card
+    title="团队中的聊天历史"
+    icon="users"
+    iconType="duotone"
+    href="/history/team/overview"
+  >
+    团队特定的历史功能、成员协作和共享上下文模式。
+  </Card>
+  <Card
+    title="聊天历史概述"
+    icon="book"
+    iconType="duotone"
+    href="/history/overview"
+  >
+    跨 Agent、团队和 Workflow 的所有历史功能概述。
+  </Card>
+</CardGroup>

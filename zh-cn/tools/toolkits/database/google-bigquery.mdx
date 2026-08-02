@@ -1,0 +1,71 @@
+---
+title: Google BigQuery
+description: GoogleBigQueryTools 让 Agent 能够与 Google BigQuery 交互，进行大规模数据分析和 SQL 查询。
+sidebarTitle: Google BigQuery
+keywords: [google bigquery, database]
+---
+
+**GoogleBigQueryTools** 让 Agent 能够在 Google BigQuery 中运行 SQL 查询和分析大规模数据集。
+
+## 前提条件
+
+以下示例需要 `google-cloud-bigquery` 和 `openai` 库。
+
+```shell
+uv pip install -U google-cloud-bigquery openai
+```
+
+设置你的 Google Cloud 项目和位置。两者都是必需的，可以作为参数或环境变量提供。
+
+```shell
+export GOOGLE_CLOUD_PROJECT=your-project-id
+export GOOGLE_CLOUD_LOCATION=your-location
+```
+
+## 示例
+
+以下 Agent 可以查询和分析 BigQuery 数据集：
+
+```python
+from agno.agent import Agent
+from agno.tools.google.bigquery import GoogleBigQueryTools
+
+agent = Agent(
+    instructions=[
+        "You are a data analyst assistant that helps with BigQuery operations",
+        "Execute SQL queries to analyze large datasets",
+        "Provide insights and summaries of query results",
+        "Help with data exploration and table analysis",
+    ],
+    tools=[GoogleBigQueryTools(dataset="your_dataset_name")],
+)
+
+agent.print_response("List all tables in the dataset and describe the sales table", stream=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型                | 默认值 | 描述                                                    |
+| ------------------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `dataset`           | `str`               | -       | BigQuery 数据集名称（必需）。                            |
+| `project`           | `Optional[str]`     | `None`  | Google Cloud 项目 ID。回退到 GOOGLE_CLOUD_PROJECT。两者必须设置一个。 |
+| `location`          | `Optional[str]`     | `None`  | BigQuery 位置。回退到 GOOGLE_CLOUD_LOCATION。两者必须设置一个。 |
+| `credentials`       | `Optional[Any]`     | `None`  | Google Cloud 凭据对象。                             |
+| `list_tables`       | `bool`              | `True`  | 启用表列出功能。                         |
+| `describe_table`    | `bool`              | `True`  | 启用表描述功能。                     |
+| `run_sql_query`     | `bool`              | `True`  | 启用 SQL 查询执行功能。                   |
+| `all`               | `bool`              | `False` | 为 True 时启用所有功能。                 |
+
+## 工具包函数
+
+| 函数         | 描述                                                      |
+| ---------------- | ---------------------------------------------------------------- |
+| `list_tables`    | 列出指定 BigQuery 数据集中的所有表。              |
+| `describe_table` | 获取特定表的详细模式信息。         |
+| `run_sql_query`  | 在 BigQuery 数据集上执行 SQL 查询。                       |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/google/bigquery.py)
+- [BigQuery 文档](https://cloud.google.com/bigquery/docs)
+- [BigQuery SQL 参考](https://cloud.google.com/bigquery/docs/reference/standard-sql/)

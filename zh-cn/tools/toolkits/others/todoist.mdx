@@ -1,0 +1,82 @@
+---
+title: Todoist
+description: "让 Agent 在 Todoist 中创建、更新和管理任务与项目。"
+---
+
+**TodoistTools** 让 Agent 能够与 [Todoist](https://www.todoist.com/) 交互。
+
+## 前提条件
+
+以下示例需要 `todoist-api-python` 库和 Todoist API 令牌，你可以从 [Todoist 开发者门户](https://app.todoist.com/app/settings/integrations/developer) 获取。
+
+```shell
+uv pip install todoist-api-python google-genai
+```
+
+```shell
+export TODOIST_API_TOKEN=***
+export GOOGLE_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将在 Todoist 中创建新任务。
+
+```python cookbook/91_tools/todoist_tools.py
+"""
+Example showing how to use the Todoist Tools with Agno
+
+Requirements:
+- Sign up/login to Todoist and get a Todoist API Token (get from https://app.todoist.com/app/settings/integrations/developer)
+- uv pip install todoist-api-python
+
+Usage:
+- Set the following environment variables:
+    export TODOIST_API_TOKEN="your_api_token"
+
+- Or provide them when creating the TodoistTools instance
+"""
+
+from agno.agent import Agent
+from agno.models.google.gemini import Gemini
+from agno.tools.todoist import TodoistTools
+
+todoist_agent_all = Agent(
+    name="Todoist Agent - All Functions",
+    role="Manage your todoist tasks with full capabilities",
+    instructions=[
+        "You have access to all Todoist operations.",
+        "You can create, read, update, delete tasks and manage projects.",
+    ],
+    id="todoist-agent-all",
+    model=Gemini("gemini-3.5-flash"),
+    tools=[TodoistTools()],
+    markdown=True,
+)
+
+print("\n=== Create a task ===")
+todoist_agent_all.print_response(
+    "Create a todoist task to buy groceries tomorrow at 10am"
+)
+```
+
+## 工具包参数
+
+| 参数   | 类型  | 默认值 | 描述                                           |
+| ----------- | ----- | ------- | ----------------------------------------------------- |
+| `api_token` | `Optional[str]` | `None`  | Todoist API 令牌。如果未设置则使用 TODOIST_API_TOKEN 环境变量。 |
+
+## 工具包函数
+
+| 函数           | 描述                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `create_task`      | 在 Todoist 中创建新任务，可选择分配到项目。 |
+| `update_task`      | 更新现有任务。 |
+| `close_task`       | 关闭任务。 |
+| `list_tasks`       | 列出任务。 |
+| `create_project`   | 创建新项目。 |
+| `list_projects`    | 列出项目。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/todoist.py)

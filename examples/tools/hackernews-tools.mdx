@@ -1,0 +1,70 @@
+---
+title: "HackerNews Tools"
+description: "Pull top HackerNews stories with HackerNewsTools and stream a report on trending startups."
+source: cookbook/91_tools/hackernews_tools.py
+---
+
+```python hackernews_tools.py
+"""
+Hackernews Tools
+=============================
+
+Demonstrates hackernews tools.
+"""
+
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Write a report on trending startups and products.", stream=True
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno anthropic
+    ```
+  </Step>
+
+  <Step title="Export your Anthropic API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `hackernews_tools.py`, then run:
+    ```bash
+    python hackernews_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/hackernews_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/hackernews_tools.py)

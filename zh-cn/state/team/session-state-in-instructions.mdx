@@ -1,0 +1,46 @@
+---
+title: "指令中的状态"
+sidebarTitle: "指令中的状态"
+mode: wide
+description: "使用模板语法将会话状态变量注入团队指令。"
+---
+
+使用模板语法直接在团队指令中使用会话状态变量。这些值会自动注入到指令中，因此团队可以在执行期间使用它们。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python session_state_in_instructions.py
+    from agno.team.team import Team
+
+    team = Team(
+        members=[],
+        # Initialize the session state with a variable
+        session_state={"user_name": "John"},
+        instructions="Users name is {user_name}",
+        markdown=True,
+    )
+
+    team.print_response("What is my name?", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python session_state_in_instructions.py
+    ```
+  </Step>
+
+</Steps>

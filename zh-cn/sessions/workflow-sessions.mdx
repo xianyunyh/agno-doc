@@ -1,0 +1,243 @@
+---
+title: Workflow 会话
+sidebarTitle: Workflow 会话
+description: 使用会话历史跟踪多步骤 Workflow 执行。
+keywords: [sessions, workflow sessions, workflow history, workflow execution]
+---
+
+
+Workflow 会话跟踪你的 Workflow 的执行历史。与存储对话消息的 Agent 或团队会话不同，Workflow 会话存储完整的 **Workflow 运行**，每次运行代表从输入到最终输出的所有 Workflow 步骤的一次完整执行。
+
+| 会话类型 | 存储内容 |
+|--------------|--------|
+| Agent/团队会话 | 对话历史（消息） |
+| Workflow 会话 | 执行历史（包含结果的完整管道运行） |
+
+## 何时使用 Workflow 会话
+
+当你需要以下功能时使用 Workflow 会话：
+
+- **跨多次运行跟踪 Workflow 执行历史**
+- **在 Workflow 的步骤之间共享状态**（如在管道阶段之间传递数据）
+- **通过访问过去的输入和输出，让 Workflow 从先前的运行中学习**
+- **持久化 Workflow 结果**用于分析和调试
+- **在多次 Workflow 执行之间保持上下文**
+
+<Tip>
+大多数情况下，建议为你的 Workflow 添加会话持久化。
+</Tip>
+
+## Workflow 会话如何工作
+
+当你使用数据库创建 Workflow 时，Agno 会自动为你管理会话：
+
+```python
+from agno.workflow import Workflow
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="Research Pipeline",
+    db=SqliteDb(db_file="workflows.db"),
+    steps=[...],
+)
+
+# Each run creates or updates the workflow session
+result = workflow.run(input="AI trends", session_id="session_123")
+```
+
+每次运行 Workflow 时，Agno 会：
+
+1. 为本次执行创建唯一的 `run_id`
+2. 存储输入、输出和所有步骤结果
+3. 使用新运行更新会话
+4. 使历史可供未来的运行使用
+
+### Workflow 会话结构
+
+Workflow 会话存储：
+
+```python
+@dataclass
+class WorkflowSession:
+    session_id: str           # Unique session identifier
+    user_id: str | None       # User who owns this session
+    workflow_id: str | None   # Which workflow this belongs to
+    workflow_name: str | None # Name of the workflow
+    
+    # List of all workflow runs (executions)
+    runs: List[WorkflowRunOutput] | None
+    
+    # Session-specific data
+    session_data: Dict | None    # Includes session_name, session_state
+    workflow_data: Dict | None   # Workflow configuration
+    metadata: Dict | None        # Custom metadata
+    
+    created_at: int | None    # Unix timestamp
+    updated_at: int | None    # Unix timestamp
+```
+
+<Note>
+与 Agent 会话不同，Workflow 会话没有 `summary` 字段。Workflow 存储完整的运行结果，而不是创建摘要。
+</Note>
+
+### 存储的内容
+
+每次 Workflow 运行都会存储：
+
+- **输入：** 传递给 `workflow.run()` 的数据
+- **输出：** Workflow 的最终结果
+- **步骤结果：** 管道中每个步骤的输出
+- **运行数据：** 执行时间、状态、指标
+- **会话状态：** 步骤之间共享的数据（如果使用）
+
+### 与 Agent/团队会话的主要区别
+
+如果你熟悉 Agent 或团队会话，以下是主要区别：
+
+| 特性 | Agent/团队会话 | Workflow 会话 |
+|---------|-------------------|------------------|
+| **存储内容** | 消息和对话轮次 | 包含步骤结果的完整 Workflow 运行 |
+| **历史类型** | 基于消息（聊天历史） | 基于运行（执行历史） |
+| **摘要** | 支持 `enable_session_summaries` | 不支持（存储完整运行） |
+| **历史格式** | LLM 上下文中的消息 | 先前运行结果前置到步骤输入 |
+
+
+### 数据库选项
+
+Workflow 会话需要数据库来持久化执行历史。Agno 支持多种数据库类型：
+
+```python
+from agno.db.sqlite import SqliteDb
+
+# Quick start - SQLite
+workflow = Workflow(
+    name="Research Pipeline",
+    db=SqliteDb(db_file="workflows.db"),
+    steps=[...],
+)
+```
+
+<Card title="数据库配置指南" icon="database" href="/database/overview">
+  查看所有支持的数据库、连接选项和生产环境建议
+</Card>
+
+
+## Workflow 历史
+
+Workflow 历史让 Workflow 步骤可以访问先前运行的结果。启用后，Agno 会格式化先前运行的结果并将其前置到每个步骤输入，以便未来的执行可以基于该上下文继续。
+
+### 为你的步骤启用历史
+
+```python
+from agno.workflow import Workflow
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="Content Pipeline",
+    db=SqliteDb(db_file="workflows.db"),
+    steps=[...],
+    add_workflow_history_to_steps=True,  # Include previous runs
+    num_history_runs=5,                  # Limit how many runs to load
+)
+```
+
+<Check>
+为什么有帮助：
+
+- **访问先前的运行**而不是重复工作
+- **参考过去的决策**以保持输出一致
+- **跨多次运行的 Workflow 保持上下文**
+- **基于先前结果**进行更丰富的分析
+</Check>
+
+### 历史格式
+
+Agno 将过去的运行包装在结构化 XML 块中，然后插入到每个步骤输入：
+
+```xml
+<workflow_history_context>
+[Workflow Run-1]
+User input: Create a blog post about AI
+Workflow output: [Full output from run]
+
+[Workflow Run-2]
+User input: Write about machine learning
+Workflow output: [Full output from run]
+</workflow_history_context>
+```
+
+高级控制、按步骤覆盖和编程式访问模式参见 [Workflow 历史实现指南](/history/workflow/overview)。
+
+## 会话命名
+
+为你的 Workflow 会话提供有意义的名称，便于识别：
+
+### 手动命名
+
+```python
+from agno.workflow import Workflow
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="Research Pipeline",
+    db=SqliteDb(db_file="workflows.db"),
+    steps=[...],
+)
+
+workflow.run(input="Analyze AI trends", session_id="session_123")
+workflow.set_session_name(session_id="session_123", session_name="AI Trends Analysis Q4 2024")
+
+# Retrieve the name
+name = workflow.get_session_name(session_id="session_123")
+print(name)  # "AI Trends Analysis Q4 2024"
+```
+
+### 自动生成
+
+Workflow 会话可以自动生成基于时间戳的名称：
+
+```python
+workflow = Workflow(
+    name="Research Pipeline",
+    description="Automated research and analysis pipeline",
+    db=SqliteDb(db_file="workflows.db"),
+    steps=[...],
+)
+
+workflow.run(input="Research topic", session_id="session_123")
+workflow.set_session_name(session_id="session_123", autogenerate=True)
+
+name = workflow.get_session_name(session_id="session_123")
+print(name)  # "Automated research and analysis pipeline - 2024-11-19 14:30"
+```
+
+## 下一步
+
+现在你已经了解了 Workflow 会话，探索以下功能：
+
+<CardGroup cols={2}>
+  <Card title="Workflow 历史" icon="clock-rotate-left" href="/history/workflow/overview">
+    让 Workflow 从先前的运行中学习
+  </Card>
+  <Card title="会话状态" icon="database" href="/state/workflows/overview">
+    在多次运行之间跨 Workflow 步骤共享数据
+  </Card>
+  <Card title="会话管理" icon="tag" href="/sessions/session-management">
+    管理会话名称、ID 和组织
+  </Card>
+  <Card title="对话式 Workflow" icon="comments" href="/workflows/conversational-workflows">
+    使用 WorkflowAgent 让 Workflow 具有交互性
+  </Card>
+  <Card title="指标" icon="chart-line" href="/sessions/metrics/workflow">
+    跟踪 Workflow 性能和用量
+  </Card>
+  <Card title="数据库设置" icon="database" href="/database/overview">
+    配置数据库以进行会话存储
+  </Card>
+</CardGroup>
+
+## 开发资源
+
+- [Workflow schema](/reference/workflows/workflow)
+- [WorkflowSession schema](/reference/workflows/session)
+- [Workflow 会话示例](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows)

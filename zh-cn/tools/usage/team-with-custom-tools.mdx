@@ -1,0 +1,100 @@
+---
+title: "带自定义工具的团队"
+description: "将 `@tool` 装饰的 FAQ 查询与网页搜索 Agent 成员结合，让团队首先从知识库回答，并在需要时回退到搜索。"
+---
+
+创建一个团队，它使用自定义工具和 Agent 工具，从知识库回答问题，并在需要时回退到网页搜索。
+
+## 代码
+
+```python team_with_custom_tools.py
+from agno.agent import Agent
+from agno.team import Team
+from agno.tools import tool
+from agno.tools.websearch import WebSearchTools
+
+
+@tool()
+def answer_from_known_questions(question: str) -> str:
+    """Answer a question from a small built-in FAQ."""
+    faq = {
+        "What is the capital of France?": "Paris",
+        "What is the capital of Germany?": "Berlin",
+        "What is the capital of Italy?": "Rome",
+        "What is the capital of Spain?": "Madrid",
+        "What is the capital of Portugal?": "Lisbon",
+        "What is the capital of Greece?": "Athens",
+        "What is the capital of Turkey?": "Ankara",
+    }
+
+    if question in faq:
+        return f"From my knowledge base: {faq[question]}"
+    return "I don't have that information in my knowledge base. Try asking the web search agent."
+
+
+# Create web search agent for fallback
+web_agent = Agent(
+    name="Web Agent",
+    role="Search the web for information",
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Create team with custom tool and agent members
+team = Team(name="Q & A team", members=[web_agent], tools=[answer_from_known_questions])
+
+# Test the team
+team.print_response("What is the capital of France?", stream=True)
+
+# Display session information
+print("\nTeam Session Info:")
+print(f"   Session ID: {team.session_id}")
+print(f"   Session State: {team.session_state}")
+
+# Show team capabilities
+print("\nTeam Tools Available:")
+for t in team.tools:
+    print(f"   - {t.name}: {t.description}")
+
+print("\nTeam Members:")
+for member in team.members:
+    print(f"   - {member.name}: {member.role}")
+```
+
+## 用法
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    使用上面的代码创建 `team_with_custom_tools.py`。
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai ddgs
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python team_with_custom_tools.py
+    ```
+  </Step>
+
+</Steps>

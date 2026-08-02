@@ -1,0 +1,50 @@
+---
+title: Google Cloud Storage（GCS）上的 JSON 文件数据库
+sidebarTitle: 概述
+description: 使用 Google Cloud Storage 进行基于 JSON 的 Agent 会话存储。
+---
+
+Agno 支持使用 `GcsJsonDb` 类将 [Google Cloud Storage (GCS)](https://cloud.google.com/storage) 用作数据库。
+会话数据将以 JSON blob 的形式存储在 GCS 存储桶中。
+
+你可以按照他们的 [Get Started 指南](https://cloud.google.com/docs/get-started) 开始使用 GCS。
+
+## 用法
+
+安装所需包：
+
+```shell
+uv pip install google-auth google-cloud-storage openai
+```
+
+```python gcs_for_agent.py
+import uuid
+import google.auth
+from agno.agent import Agent
+from agno.db.gcs_json import GcsJsonDb
+
+# Obtain the default credentials and project id from your gcloud CLI session.
+credentials, project_id = google.auth.default()
+
+# Generate a unique bucket name using a base name and a UUID4 suffix.
+base_bucket_name = "example-gcs-bucket"
+unique_bucket_name = f"{base_bucket_name}-{uuid.uuid4().hex[:12]}"
+print(f"Using bucket: {unique_bucket_name}")
+
+# Initialize GcsJsonDb with explicit credentials, unique bucket name, and project.
+db = GcsJsonDb(
+    bucket_name=unique_bucket_name,
+    prefix="agent/",
+    project=project_id,
+    credentials=credentials,
+)
+
+# Setup your Agent with the Database
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-gcs-params.mdx" />
+
+完整示例参见 [这里](/database/providers/gcs/usage/gcs-for-agent)。

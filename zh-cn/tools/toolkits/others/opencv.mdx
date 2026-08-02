@@ -1,0 +1,59 @@
+---
+title: OpenCV
+description: OpenCVTools 让 Agent 使用 OpenCV 计算机视觉库从网络摄像头捕获图像和视频。
+---
+
+## 前提条件
+
+以下示例需要 `opencv-python` 和 `openai` 库。
+
+```shell
+uv pip install -U opencv-python openai
+```
+
+```shell
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+授予运行示例的终端或 IDE 摄像头访问权限。在 macOS 上，使用**系统设置 > 隐私与安全 > 摄像头**。在 Windows 上，使用**设置 > 隐私和安全 > 摄像头**并允许桌面应用。在 Linux 和容器中，确保进程可以访问摄像头设备，例如 `/dev/video0`。
+
+## 示例
+
+以下 Agent 可以从你的网络摄像头捕获图像和视频：
+
+```python
+from agno.agent import Agent
+from agno.tools.opencv import OpenCVTools
+
+agent = Agent(
+    instructions=[
+        "You are a computer vision assistant that can capture images and videos",
+        "Use the webcam to take photos or record videos as requested",
+        "Provide clear feedback about capture operations",
+        "Help with basic computer vision tasks",
+    ],
+    tools=[OpenCVTools()],
+)
+
+agent.print_response("Take a photo using the webcam", stream=True)
+```
+
+## 工具包参数
+
+| 参数            | 类型    | 默认值 | 描述                                                    |
+| -------------------- | ------- | ------- | -------------------------------------------------------------- |
+| `show_preview`       | `bool`  | `False` | 捕获期间是否显示摄像头预览窗口。         |
+| `enable_capture_image` | `bool` | `True`  | 启用图像捕获功能。                           |
+| `enable_capture_video` | `bool` | `True`  | 启用视频捕获功能。                           |
+| `all`                 | `bool`  | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `capture_image` | 从网络摄像头捕获图像。 |
+| `capture_video` | 从网络摄像头捕获视频。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/opencv.py)

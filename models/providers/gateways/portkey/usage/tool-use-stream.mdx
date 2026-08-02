@@ -1,0 +1,52 @@
+---
+title: Agent with Tools and Streaming
+description: Stream a Portkey agent's tool-calling response as it searches the web with WebSearchTools.
+---
+
+## Code
+
+```python tool_use.py
+import os
+
+from agno.agent import Agent
+from agno.models.portkey import Portkey
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Portkey(
+        id="@first-integrati-707071/gpt-5-nano",
+        portkey_api_key=os.getenv("PORTKEY_API_KEY"),
+    ),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+agent.print_response("What are the latest developments in AI gateways?", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API keys">
+    ```bash
+    export PORTKEY_API_KEY=***
+    export PORTKEY_VIRTUAL_KEY=***
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U portkey-ai openai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

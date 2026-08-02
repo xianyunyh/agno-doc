@@ -1,0 +1,90 @@
+---
+title: "Learning Machine"
+description: "Attach a LearningMachine that builds an agentic user profile and recalls it in a new session."
+source: cookbook/02_agents/06_memory_and_learning/learning_machine.py
+---
+
+```python learning_machine.py
+"""
+Learning Machine
+=============================
+
+Learning Machine.
+"""
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.learn import LearningMachine, LearningMode, UserProfileConfig
+from agno.models.openai import OpenAIResponses
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+agent_db = SqliteDb(db_file="tmp/agents.db")
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+agent = Agent(
+    name="Learning Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=agent_db,
+    learning=LearningMachine(
+        user_profile=UserProfileConfig(mode=LearningMode.AGENTIC),
+    ),
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    user_id = "learning-demo-user"
+
+    agent.print_response(
+        "My name is Alex, and I prefer concise responses.",
+        user_id=user_id,
+        session_id="learning_session_1",
+        stream=True,
+    )
+
+    agent.print_response(
+        "What do you remember about me?",
+        user_id=user_id,
+        session_id="learning_session_2",
+        stream=True,
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `learning_machine.py`, then run:
+    ```bash
+    python learning_machine.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/02_agents/06_memory_and_learning/learning_machine.py](https://github.com/agno-agi/agno/blob/main/cookbook/02_agents/06_memory_and_learning/learning_machine.py)

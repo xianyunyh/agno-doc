@@ -1,0 +1,67 @@
+---
+title: "运行时更改状态"
+sidebarTitle: "运行时更改状态"
+mode: wide
+description: "每次运行传入 session_state，为不同的用户和会话设置并持久化独立的状态。"
+---
+
+通过在运行时传递会话状态，为不同的用户和会话设置状态。状态在同一会话内的多次交互之间持久化。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python change_state_on_run.py
+    from agno.db.in_memory import InMemoryDb
+    from agno.models.openai import OpenAIResponses
+    from agno.team import Team
+
+    team = Team(
+        db=InMemoryDb(),
+        model=OpenAIResponses(id="gpt-5.2"),
+        members=[],
+        instructions="Users name is {user_name} and age is {age}",
+    )
+
+    # Sets the session state for the session with the id "user_1_session_1"
+    team.print_response(
+        "What is my name?",
+        session_id="user_1_session_1",
+        user_id="user_1",
+        session_state={"user_name": "John", "age": 30},
+    )
+
+    # Will load the session state from the session with the id "user_1_session_1"
+    team.print_response("How old am I?", session_id="user_1_session_1", user_id="user_1")
+
+    # Sets the session state for the session with the id "user_2_session_1"
+    team.print_response(
+        "What is my name?",
+        session_id="user_2_session_1",
+        user_id="user_2",
+        session_state={"user_name": "Jane", "age": 25},
+    )
+
+    # Will load the session state from the session with the id "user_2_session_1"
+    team.print_response("How old am I?", session_id="user_2_session_1", user_id="user_2")
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python change_state_on_run.py
+    ```
+  </Step>
+
+</Steps>

@@ -1,0 +1,76 @@
+---
+title: "Siliconflow Basic"
+description: "Run gpt-oss-120b on SiliconFlow with sync, streaming, and async response calls."
+source: cookbook/90_models/siliconflow/basic.py
+---
+
+```python basic.py
+"""
+Siliconflow Basic
+=================
+
+Cookbook example for `siliconflow/basic.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.siliconflow import Siliconflow
+import asyncio
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Siliconflow(id="openai/gpt-oss-120b"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Explain quantum computing in simple terms")
+# print(run.content)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Explain quantum computing in simple terms")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Explain quantum computing in simple terms", stream=True)
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Share a 2 sentence horror story", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your SiliconFlow API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export SILICONFLOW_API_KEY="your_siliconflow_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:SILICONFLOW_API_KEY="your_siliconflow_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/siliconflow/basic.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/siliconflow/basic.py)

@@ -1,0 +1,80 @@
+---
+title: Slack
+description: "SlackTools 让 Agent 能够通过 12 个可配置方法对 Slack 频道、线程、文件和用户进行消息、搜索和管理。"
+---
+
+**SlackTools** 让 Agent 能够与 Slack API 交互。12 个方法涵盖消息、频道、文件管理、搜索、线程和用户查找。
+
+## 前提条件
+
+```shell
+uv pip install -U "agno[slack]" openai
+```
+
+```shell
+export SLACK_TOKEN=***
+```
+
+## 示例
+
+以下 Agent 向 Slack 频道发送消息、列出频道并检索消息历史。消息、频道和文件工具默认启用，因此 `SlackTools()` 不需要配置。
+
+```python
+from agno.agent import Agent
+from agno.tools.slack import SlackTools
+
+agent = Agent(tools=[SlackTools()])
+
+# Example 1: Send a message to a Slack channel
+agent.print_response("Send a message 'Hello from Agno!' to the channel #general", markdown=True)
+
+# Example 2: List all channels in the Slack workspace
+agent.print_response("List all channels in our Slack workspace", markdown=True)
+
+# Example 3: Get the message history of a specific channel by channel ID
+agent.print_response("Get the last 10 messages from the channel 1231241", markdown=True)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `token` | `Optional[str]` | `None` | Slack API 令牌。回退到 `SLACK_TOKEN` 环境变量。 |
+| `user_token` | `Optional[str]` | `None` | `search_messages` 使用的用户令牌（xoxp-）。回退到 `SLACK_USER_TOKEN` 环境变量，或者当它是用户令牌时回退到 `token`。 |
+| `markdown` | `bool` | `True` | 在消息中启用 Slack mrkdwn 格式。 |
+| `output_directory` | `Optional[str]` | `None` | 本地保存下载文件的目录。设置此值意味着 `save_downloads=True`。 |
+| `save_downloads` | `bool` | `False` | 为 `True` 时，将下载的文件保存到磁盘（在 `output_directory` 或当前目录中）。为 `False` 时，以 base64 返回文件内容。 |
+| `enable_send_message` | `bool` | `True` | 启用 `send_message` 工具。 |
+| `enable_send_message_thread` | `bool` | `True` | 启用 `send_message_thread` 工具。 |
+| `enable_list_channels` | `bool` | `True` | 启用 `list_channels` 工具。 |
+| `enable_get_channel_history` | `bool` | `True` | 启用 `get_channel_history` 工具。 |
+| `enable_upload_file` | `bool` | `True` | 启用 `upload_file` 工具。 |
+| `enable_download_file` | `bool` | `True` | 启用 `download_file` 工具。 |
+| `enable_search_messages` | `bool` | `False` | 启用 `search_messages` 工具。需要用户令牌和 `search:read` OAuth 范围。 |
+| `enable_search_workspace` | `bool` | `False` | 启用 `search_workspace` 工具。使用 Slack 的 `assistant.search.context` API。需要 `search:read.public`、`search:read.files` 和 `search:read.users` bot 范围。只能通过 Slack 界面使用（需要 `action_token`）。 |
+| `enable_get_thread` | `bool` | `False` | 启用 `get_thread` 工具。 |
+| `enable_list_users` | `bool` | `False` | 启用 `list_users` 工具。 |
+| `enable_get_user_info` | `bool` | `False` | 启用 `get_user_info` 工具。 |
+| `enable_get_channel_info` | `bool` | `False` | 启用 `get_channel_info` 工具。 |
+| `all` | `bool` | `False` | 启用所有工具。覆盖单个启用标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `send_message` | 向频道或用户发送消息。 |
+| `send_message_thread` | 在线程中发送消息。 |
+| `list_channels` | 列出工作区中的频道。 |
+| `get_channel_history` | 获取频道的消息历史。 |
+| `upload_file` | 向频道上传文件。 |
+| `download_file` | 从 Slack 下载文件。 |
+| `search_messages` | 搜索消息。需要用户令牌。 |
+| `search_workspace` | 使用 Slack 的 assistant 搜索 API 搜索工作区。 |
+| `get_thread` | 获取线程中的消息。 |
+| `list_users` | 列出工作区中的用户。 |
+| `get_user_info` | 获取用户信息。 |
+| `get_channel_info` | 获取频道信息。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/slack.py)

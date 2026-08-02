@@ -1,0 +1,52 @@
+---
+title: Agent with Tools
+description: Give a Requesty agent web search tools.
+---
+
+## Code
+
+```python tool_use.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.requesty import Requesty
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Requesty(id="openai/gpt-4o"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    # --- Sync + Streaming ---
+    agent.print_response("Whats happening in France?", stream=True)
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Whats happening in France?", stream=True))
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export REQUESTY_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

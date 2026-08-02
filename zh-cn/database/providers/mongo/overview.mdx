@@ -1,0 +1,48 @@
+---
+title: MongoDB
+description: 使用 MongoDb 在 MongoDB 中存储 Agent 会话和运行历史。
+sidebarTitle: 概述
+---
+
+`MongoDb` 将 Agent 会话和运行历史存储在 [MongoDB](https://www.mongodb.com/) 中。
+
+<Tip>
+v1 到 v2 的迁移脚本支持 MongoDB。参见 [迁移指南](/other/v2-migration)。
+</Tip>
+
+## 用法
+
+安装 `agno`、`pymongo` 和 `openai` 包：
+
+```shell
+uv pip install agno pymongo openai
+```
+
+### 运行 MongoDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `27017` 上启动 MongoDB：
+
+```bash
+docker run -d \
+  --name local-mongo \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=mongoadmin \
+  -e MONGO_INITDB_ROOT_PASSWORD=secret \
+  mongo
+```
+
+传入 `db_url` 或 `db_client`。默认数据库名为 `agno`；设置 `db_name` 以使用其他数据库。
+
+```python mongodb_for_agent.py
+from agno.agent import Agent
+from agno.db.mongo import MongoDb
+
+db_url = "mongodb://mongoadmin:secret@localhost:27017"
+db = MongoDb(db_url=db_url)
+
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-mongodb-params.mdx" />

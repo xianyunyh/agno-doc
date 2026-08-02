@@ -1,0 +1,12 @@
+---
+title: Code Chunking
+sidebarTitle: Code
+description: "CodeChunking splits code at AST boundaries like functions and classes using the Chonkie library."
+---
+
+Code chunking splits code based on its structure, leveraging Abstract Syntax Trees (ASTs) to create contextually relevant segments.
+It uses the Chonkie library to identify natural code boundaries like functions, classes, and blocks.
+This preserves code semantics better than fixed-size chunking by ensuring related code stays together in the same chunk, while splitting occurs at meaningful structural boundaries.
+
+
+<Snippet file="chunking-code.mdx" />

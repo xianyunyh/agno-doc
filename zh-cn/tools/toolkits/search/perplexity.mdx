@@ -1,0 +1,79 @@
+---
+title: Perplexity
+description: "使用 Perplexity Search API 搜索网页，支持过滤、时效和域名限制。"
+---
+
+**PerplexitySearch** 让 Agent 能够使用 Perplexity Search API 搜索网页，并返回带标题、URL、摘要和发布日期的排名结果。
+
+## 前提条件
+
+以下示例需要 `httpx` 和 `openai` 库，以及来自 [Perplexity](https://console.perplexity.ai/) 的 API 密钥。
+
+```shell
+uv pip install -U httpx openai
+```
+
+```shell
+export PERPLEXITY_API_KEY=***
+```
+
+## 示例
+
+基本搜索：
+
+```python
+from agno.agent import Agent
+from agno.tools.perplexity import PerplexitySearch
+
+agent = Agent(tools=[PerplexitySearch()], markdown=True)
+agent.print_response("What are the latest developments in AI?")
+```
+
+带过滤器的搜索（过去一周的新闻、特定域名）：
+
+```python
+agent_filtered = Agent(
+    tools=[
+        PerplexitySearch(
+            max_results=10,
+            search_recency_filter="week",
+            search_domain_filter=["cnbc.com", "reuters.com", "bloomberg.com"],
+        )
+    ],
+    markdown=True,
+)
+agent_filtered.print_response("Latest AI industry developments")
+```
+
+## 何时使用
+
+当你需要以下功能时使用 PerplexitySearch：
+- 带发布日期的当前排名网页搜索结果
+- 按时效过滤（过去一天、一周、一月或一年）
+- 限制到特定域名或语言
+- 与需要最新信息的 Agent 集成
+
+## 工具包参数
+
+| 参数                | 类型                    | 默认值  | 描述                                                                          |
+| ------------------------ | ----------------------- | -------- | ------------------------------------------------------------------------------------ |
+| `api_key`                | `Optional[str]`         | `None`   | Perplexity API 密钥。如果未提供，则使用 PERPLEXITY_API_KEY 环境变量。   |
+| `max_results`            | `int`                   | `5`      | 每次查询返回的最大结果数。                                       |
+| `max_tokens_per_page`    | `int`                   | `2048`   | 每个结果的最大内容长度（token）。                                         |
+| `search_recency_filter`  | `Optional[str]`         | `None`   | 按时效过滤结果：`day`、`week`、`month` 或 `year`。                        |
+| `search_domain_filter`   | `Optional[List[str]]`   | `None`   | 要限制或排除搜索结果的域名列表。                          |
+| `search_language_filter` | `Optional[List[str]]`   | `None`   | 按语言过滤结果的 ISO 语言代码列表。                             |
+| `show_results`           | `bool`                  | `False`  | 记录搜索结果以进行调试。                                                    |
+
+## 工具包函数
+
+| 函数  | 描述                                                                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`  | 使用 Perplexity Search API 搜索网页。接受 `query`（str）和可选的 `max_results`（int）。返回带 url、title、snippet 和 date 的结果 JSON 数组。 |
+| `asearch` | `search` 的异步变体。使用 `httpx.AsyncClient` 进行非阻塞请求。                                                                                  |
+
+## 开发资源
+
+- [示例](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/perplexity_tools.py)
+- [PerplexitySearch 源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/perplexity.py)
+- [Perplexity API 文档](https://docs.perplexity.ai/)

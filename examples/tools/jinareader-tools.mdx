@@ -1,0 +1,65 @@
+---
+title: "Jinareader Tools"
+description: "Fetch a GitHub page with JinaReaderTools and have the agent summarize its content."
+source: cookbook/91_tools/jinareader_tools.py
+---
+
+```python jinareader_tools.py
+"""
+Jinareader Tools
+=============================
+
+Demonstrates jinareader tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.jina import JinaReaderTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(tools=[JinaReaderTools()])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response("Summarize: https://github.com/agno-agi/agno")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export JINA_API_KEY="your_jina_api_key_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:JINA_API_KEY="your_jina_api_key_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `jinareader_tools.py`, then run:
+    ```bash
+    python jinareader_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/jinareader_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/jinareader_tools.py)

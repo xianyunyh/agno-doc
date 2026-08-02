@@ -1,0 +1,52 @@
+---
+title: Agent with Tools (Interactions)
+description: "Call WebSearchTools from a GeminiInteractions agent in sync, streaming, and async modes."
+---
+
+## Code
+
+```python tool_use.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.google import GeminiInteractions
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=GeminiInteractions(id="gemini-3.5-flash"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    agent.print_response("Whats happening in France?")
+
+    agent.print_response("Whats happening in France?", stream=True)
+
+    asyncio.run(agent.aprint_response("Whats happening in France?", stream=True))
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export GOOGLE_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U "google-genai>=2.0" ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

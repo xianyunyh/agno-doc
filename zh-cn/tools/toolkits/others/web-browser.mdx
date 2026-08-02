@@ -1,0 +1,50 @@
+---
+title: 网页浏览器工具
+description: WebBrowser 工具让 Agent 在网页浏览器中打开 URL。
+---
+
+## 前提条件
+
+以下示例需要 `google-genai` 和 `ddgs` 库。
+
+```shell
+uv pip install -U google-genai ddgs
+```
+
+## 示例
+
+```python cookbook/91_tools/webbrowser_tools.py
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.webbrowser import WebBrowserTools
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Gemini("gemini-2.0-flash"),
+    tools=[WebBrowserTools(enable_open_page=True), WebSearchTools()],
+    instructions=[
+        "Find related websites and pages using DuckDuckGo",
+        "Use web browser to open the site",
+    ],
+    markdown=True,
+)
+agent.print_response("Find an article explaining MCP and open it in the web browser.")
+```
+
+## 工具包参数
+
+| 参数          | 类型   | 默认值 | 描述                                       |
+| ------------------ | ------ | ------- | ------------------------------------------------- |
+| `enable_open_page` | `bool` | `True`  | 启用打开浏览器中 URL 的功能    |
+| `all`              | `bool` | `False` | 为 True 时启用所有功能       |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| -------- | ----------- |
+| `open_page` | 在网页浏览器中打开 URL |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/webbrowser.py)
+- [Cookbook 示例](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/webbrowser_tools.py)

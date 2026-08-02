@@ -1,0 +1,60 @@
+---
+title: Email
+description: "使用 EmailTools 通过 Gmail SMTP 发送电子邮件。"
+---
+
+**EmailTools** 让 Agent 能够向用户发送电子邮件。Agent 可以向用户发送具有特定主题和正文的电子邮件。
+
+## 前提条件
+
+以下示例需要 `openai` 库。
+
+```shell
+uv pip install -U openai
+```
+
+## 示例
+
+```python cookbook/91_tools/email_tools.py
+from agno.agent import Agent
+from agno.tools.email import EmailTools
+
+receiver_email = "<receiver_email>"
+sender_email = "<sender_email>"
+sender_name = "<sender_name>"
+sender_passkey = "<sender_passkey>"
+
+agent = Agent(
+    tools=[
+        EmailTools(
+            receiver_email=receiver_email,
+            sender_email=sender_email,
+            sender_name=sender_name,
+            sender_passkey=sender_passkey,
+        )
+    ]
+)
+
+agent.print_response("send an email to <receiver_email>")
+```
+
+## 工具包参数
+
+| 参数          | 类型              | 默认值 | 描述                         |
+| ------------------ | ----------------- | ------- | ----------------------------------- |
+| `receiver_email`   | `Optional[str]`   | `None`  | 收件人的电子邮件地址。  |
+| `sender_name`      | `Optional[str]`   | `None`  | 发件人的名称。             |
+| `sender_email`     | `Optional[str]`   | `None`  | 发件人的电子邮件地址。    |
+| `sender_passkey`   | `Optional[str]`   | `None`  | 发件人电子邮件的密码。 |
+| `enable_email_user`| `bool`            | `True`  | 启用 email_user 函数。     |
+| `all`              | `bool`            | `False` | 启用所有可用的函数。     |
+
+## 工具包函数
+
+| 函数     | 描述                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `email_user` | 使用给定的主题和正文向用户发送电子邮件。参数包括 `subject`（str）电子邮件主题和 `body`（str）电子邮件内容。目前适用于 Gmail。返回 "email sent successfully" 或错误消息。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/email.py)

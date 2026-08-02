@@ -1,0 +1,73 @@
+---
+title: "Reasoning With Model"
+description: "Use a separate reasoning model with configurable step limits."
+source: cookbook/02_agents/13_reasoning/reasoning_with_model.py
+---
+
+```python reasoning_with_model.py
+"""
+Reasoning With Model
+=============================
+
+Use a separate reasoning model with configurable step limits.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    # Use a separate model for the reasoning/thinking step
+    reasoning_model=OpenAIResponses(id="gpt-5-mini"),
+    reasoning=True,
+    reasoning_min_steps=2,
+    reasoning_max_steps=5,
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "A farmer has 17 sheep. All but 9 die. How many sheep are left?",
+        stream=True,
+        show_full_reasoning=True,
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `reasoning_with_model.py`, then run:
+    ```bash
+    python reasoning_with_model.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/02_agents/13_reasoning/reasoning_with_model.py](https://github.com/agno-agi/agno/blob/main/cookbook/02_agents/13_reasoning/reasoning_with_model.py)

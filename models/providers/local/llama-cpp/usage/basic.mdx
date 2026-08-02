@@ -1,0 +1,46 @@
+---
+title: Basic
+description: "Run a basic agent against a local LlamaCpp server and print its markdown response."
+---
+
+## Code
+
+```python basic.py
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.llama_cpp import LlamaCpp
+
+agent = Agent(model=LlamaCpp(id="ggml-org/gpt-oss-20b-GGUF"), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+agent.print_response("Share a 2 sentence horror story")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install LlamaCpp">
+    Follow the [LlamaCpp installation guide](https://github.com/ggerganov/llama.cpp) and start the server:
+    ```bash
+    llama-server -hf ggml-org/gpt-oss-20b-GGUF --ctx-size 0 --jinja -ub 2048 -b 2048
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

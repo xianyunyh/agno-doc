@@ -1,0 +1,251 @@
+---
+title: Workflow 中的人工参与（Human-in-the-Loop）
+sidebarTitle: 概览
+description: "暂停 Workflow 执行，以收集用户确认、输入、决策或工具审批。状态持久化到数据库，用户响应后可以恢复执行。"
+keywords: [workflow, HITL, human-in-the-loop, confirmation, user input, pause, step, executor, nested, human review]
+mode: wide
+---
+
+Workflow 可以在三个层级暂停以等待用户操作：
+
+| 层级 | 暂停的内容 | 配置位置 | 指南 |
+|-------|-------------|---------------|-------|
+| **步骤级** | Workflow 原语，在其执行前或执行后 | `Step`、`Loop`、`Router`、`Condition`、`Steps` | [步骤级 HITL](/workflows/hitl/step) |
+| **执行器级** | 运行步骤的 Agent 或 Team 内部的工具调用 | `@tool` 装饰器 | [执行器级 HITL](/workflows/hitl/executor) |
+| **嵌套** | 同一步骤上的两个闸门，按顺序 | 上述两者 | [嵌套 HITL](/workflows/hitl/nested) |
+
+暂停状态会持久化到 Workflow 的数据库中。用户解决需求后，调用 `workflow.continue_run(run_output)` 从暂停处恢复执行。
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="data_pipeline",
+    db=SqliteDb(db_file="workflow.db"),  # Required for HITL
+    steps=[
+        Step(name="fetch_data", agent=fetch_agent),
+        Step(
+            name="process_data",
+            agent=process_agent,
+            human_review=HumanReview(
+                requires_confirmation=True,
+                confirmation_message="Process sensitive data?",
+                on_reject=OnReject.skip,
+            ),
+        ),
+    ],
+)
+
+run_output = workflow.run("Process user data")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_confirmation:
+        req.confirm()  # or req.reject()
+    run_output = workflow.continue_run(run_output)
+```
+
+## 选择层级
+
+| 你想要... | 使用 |
+|----------------|-----|
+| 在步骤运行前批准整个步骤 | [步骤确认](/workflows/hitl/step#confirmation) |
+| 在步骤运行前收集参数 | [步骤用户输入](/workflows/hitl/step#user-input) |
+| 在步骤运行后审查其输出 | [输出审查](/workflows/hitl/output-review) |
+| 让用户选择执行哪个 Router 分支 | [Router 选择](/workflows/hitl/router#user-selection) |
+| 审查 Loop 的每次迭代 | [Loop 迭代审查](/workflows/hitl/loop#iteration-review) |
+| 暂停 Agent 内的特定工具调用 | [执行器确认](/workflows/hitl/executor#confirmation) |
+| 让 Agent 的工具向用户询问参数值 | [执行器用户输入](/workflows/hitl/executor#user-input) |
+| 将工具执行推迟到外部系统 | [外部执行](/workflows/hitl/executor#external-execution) |
+| 在同一步骤上组合步骤闸门和工具闸门 | [嵌套 HITL](/workflows/hitl/nested) |
+| 步骤出错时暂停 | [错误处理](/workflows/hitl/error-handling) |
+| 用户响应过慢时自动解决暂停 | [超时](/workflows/hitl/timeout) |
+
+## 步骤级与执行器级
+
+| 方面 | 步骤级 | 执行器级 |
+|--------|-----------|----------------|
+| 配置位置 | Workflow 原语（`Step`、`Loop` 等） | 工具，通过 `@tool(...)` |
+| 暂停时机 | 步骤执行前或执行后 | 步骤执行期间，Agent 调用工具时 |
+| `pause_kind` | `"step"` | `"executor"` |
+| 暂停事件 | `StepPausedEvent`、`RouterPausedEvent`、`StepOutputReviewEvent` | `StepExecutorPausedEvent` |
+| 继续事件 | `StepContinuedEvent` | `StepExecutorContinuedEvent` |
+| 使用场景 | 为整个步骤设置闸门 | 为特定工具调用设置闸门 |
+| 解决方式 | `req.confirm()`、`req.set_user_input(...)`、`req.select(...)` | 修改需求字典（参见 [执行器 HITL](/workflows/hitl/executor)） |
+
+## 支持的原语
+
+| 原语 | 确认 | 用户输入 | 输出审查 | 迭代审查 | 路由选择 | 执行器 HITL |
+|-----------|--------------|------------|---------------|------------------|-----------------|---------------|
+| [Step](/workflows/hitl/step) | ✓ | ✓ | [✓](/workflows/hitl/output-review) | - | - | [✓](/workflows/hitl/executor)（设置 `agent` / `team` 时） |
+| [Steps](/workflows/hitl/steps) | ✓ | - | - | - | - | [✓](/workflows/hitl/executor#composite-steps)（通过内部 Step） |
+| [Condition](/workflows/hitl/condition) | ✓ | - | - | - | - | [✓](/workflows/hitl/executor#composite-steps)（通过内部 Step） |
+| [Loop](/workflows/hitl/loop) | ✓ | - | - | [✓](/workflows/hitl/loop#iteration-review) | - | [✓](/workflows/hitl/executor#composite-steps)（通过内部 Step） |
+| [Router](/workflows/hitl/router) | ✓ | - | [✓](/workflows/hitl/router#output-review) | - | ✓ | [✓](/workflows/hitl/executor#composite-steps)（通过所选分支） |
+
+<Note>
+目前用户输入只在 `Step`（收集参数）和 `Router`（选择路由）上受支持。`Steps` 和 `Condition` 只支持确认；`Loop` 额外支持迭代审查。
+</Note>
+
+## 要求
+
+HITL Workflow 需要一个数据库来在暂停之间持久化状态。
+
+```python
+from agno.db.sqlite import SqliteDb       # SQLite for development
+from agno.db.postgres import PostgresDb   # PostgreSQL for production
+
+workflow = Workflow(db=SqliteDb(db_file="workflow.db"))
+workflow = Workflow(db=PostgresDb(db_url="postgresql+psycopg://user:password@localhost:5432/dbname"))
+```
+
+## 运行输出属性
+
+Workflow 暂停时，检查 `WorkflowRunOutput`：
+
+| 属性 | 描述 |
+|----------|-------------|
+| `is_paused` | 等待用户操作时为 `True` |
+| `pause_kind` | `"step"` 或 `"executor"` |
+| `paused_step_name` | 发生暂停的步骤名称 |
+| `step_requirements` | 运行的所有需求（最后一条是当前活动的） |
+| `steps_requiring_confirmation` | 过滤器：需要确认/拒绝的步骤 |
+| `steps_requiring_user_input` | 过滤器：需要用户输入值的步骤 |
+| `steps_requiring_output_review` | 过滤器：需要输出审查的步骤 |
+| `steps_requiring_route` | 过滤器：需要路由选择的 Router |
+| `steps_with_errors` | 使用 `on_error="pause"` 失败的步骤 |
+
+对于嵌套 HITL，始终读取 `step_requirements` 中的**最后**一条来确定当前的暂停类型。较早的条目是历史记录。参见 [嵌套 HITL](/workflows/hitl/nested)。
+
+每个暂停对象（`WorkflowRunOutput`、`StepRequirement` 和执行器需求）的完整结构以及解决每个对象的方法，参见 [暂停剖析](/workflows/hitl/pause-anatomy)。
+
+## OnReject 行为
+
+`on_reject` 控制用户拒绝步骤时发生什么。
+
+| 值 | 行为 |
+|-------|----------|
+| `OnReject.skip` | 跳过步骤并继续（大多数原语的默认值） |
+| `OnReject.cancel` | 取消整个 Workflow |
+| `OnReject.retry` | 重新执行步骤。配合 `reject(feedback=...)` 发送反馈。参见 [输出审查](/workflows/hitl/output-review#reject-with-retry) |
+| `OnReject.else_branch` | 仅限 `Condition`：执行 `else_steps`（`Condition` 的默认值） |
+
+## 超时
+
+步骤确认和输出审查暂停可以设置截止时间。如果用户没有及时响应，`on_timeout` 决定发生什么。其他原语忽略超时字段。
+
+```python
+from agno.workflow import OnTimeout
+from agno.workflow.types import HumanReview
+
+Step(
+    name="approve_deploy",
+    agent=deploy_agent,
+    human_review=HumanReview(
+        requires_confirmation=True,
+        confirmation_message="Approve deployment?",
+        timeout=300,                       # 5 minutes
+        on_timeout=OnTimeout.approve,      # approve | skip | cancel
+    ),
+)
+```
+
+完整的行为集参见 [超时](/workflows/hitl/timeout)。
+
+## 流式传输
+
+HITL 支持流式传输。监听暂停事件；从会话中读取暂停的运行。
+
+```python
+from agno.run.workflow import StepPausedEvent, StepExecutorPausedEvent
+
+for event in workflow.run("input", stream=True):
+    if isinstance(event, (StepPausedEvent, StepExecutorPausedEvent)):
+        pass
+
+session = workflow.get_session()
+run_output = session.runs[-1]
+
+if run_output.is_paused:
+    # resolve requirements...
+    for event in workflow.continue_run(run_output, stream=True):
+        pass
+```
+
+完整的 `WorkflowRunOutput`（包括 `step_requirements`）会持久化到数据库，不会作为流事件产出。
+
+## @pause 装饰器
+
+为自定义函数步骤标记 HITL 配置。
+
+```python
+from agno.workflow.decorators import pause
+from agno.workflow.types import StepInput, StepOutput, UserInputField
+
+@pause(
+    requires_user_input=True,
+    user_input_message="Enter parameters:",
+    user_input_schema=[
+        UserInputField(name="threshold", field_type="float", required=True),
+    ],
+)
+def process_data(step_input: StepInput) -> StepOutput:
+    threshold = step_input.additional_data["user_input"]["threshold"]
+    return StepOutput(content=f"Processed with threshold {threshold}")
+
+Step(name="process", executor=process_data)
+```
+
+## 指南
+
+<CardGroup cols={3}>
+  <Card title="HumanReview 配置" icon="gear" href="/workflows/hitl/human-review">
+    单个配置对象中的全部 HITL 设置
+  </Card>
+  <Card title="步骤级 HITL" icon="pause" href="/workflows/hitl/step">
+    步骤上的确认、用户输入和输出审查
+  </Card>
+  <Card title="执行器级 HITL" icon="wrench" href="/workflows/hitl/executor">
+    Agent 和 Team 内部的工具级 HITL
+  </Card>
+  <Card title="嵌套 HITL" icon="layer-group" href="/workflows/hitl/nested">
+    在同一步骤上组合步骤级和执行器级
+  </Card>
+  <Card title="暂停剖析" icon="diagram-project" href="/workflows/hitl/pause-anatomy">
+    暂停运行暴露的对象以及如何解决它们
+  </Card>
+  <Card title="输出审查" icon="eye" href="/workflows/hitl/output-review">
+    步骤运行后审查、编辑或拒绝输出
+  </Card>
+  <Card title="Router HITL" icon="route" href="/workflows/hitl/router">
+    路由选择、确认和输出审查
+  </Card>
+  <Card title="Condition HITL" icon="code-branch" href="/workflows/hitl/condition">
+    用户控制的分支决策
+  </Card>
+  <Card title="Loop HITL" icon="rotate" href="/workflows/hitl/loop">
+    开始确认和逐迭代审查
+  </Card>
+  <Card title="Steps HITL" icon="layer-group" href="/workflows/hitl/steps">
+    执行管道前确认
+  </Card>
+  <Card title="超时" icon="clock" href="/workflows/hitl/timeout">
+    截止时间后自动解决 HITL 暂停
+  </Card>
+  <Card title="错误处理" icon="triangle-exclamation" href="/workflows/hitl/error-handling">
+    重试或跳过失败的步骤
+  </Card>
+</CardGroup>
+
+## 开发者资源
+
+- [HumanReview 配置](/workflows/hitl/human-review)
+- [Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop)
+- [Step 参考](/reference/workflows/step)
+- [Router 参考](/reference/workflows/router-steps)
+- [Condition 参考](/reference/workflows/conditional-steps)
+- [Loop 参考](/reference/workflows/loop-steps)
+- [Steps 参考](/reference/workflows/steps-step)
+

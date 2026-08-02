@@ -1,0 +1,61 @@
+---
+title: "Ollama Demo Phi4"
+description: "Run Microsoft Phi-4 locally through Ollama with a one-shot story prompt."
+source: cookbook/90_models/ollama/chat/demo_phi4.py
+---
+
+```python demo_phi4.py
+"""
+Ollama Demo Phi4
+================
+
+Cookbook example for `ollama/chat/demo_phi4.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.ollama import Ollama
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Ollama(id="phi4"), markdown=True)
+
+# Print the response in the terminal
+agent.print_response("Tell me a scary story in exactly 10 words.")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ollama
+    ```
+  </Step>
+
+  <Step title="Prepare Ollama">
+    Install and start Ollama, then pull the model used by this example:
+    ```bash
+    ollama pull phi4
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `demo_phi4.py`, then run:
+    ```bash
+    python demo_phi4.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/ollama/chat/demo_phi4.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/ollama/chat/demo_phi4.py)

@@ -1,0 +1,91 @@
+---
+title: 带知识的 Agent
+description: "为你的 Agent 提供可搜索的知识库（Agentic RAG）。"
+mode: wide
+---
+
+知识为你的 Agent 提供运行时可以搜索的信息。这种模式被称为 Agentic RAG。Agent 根据用户的问题决定何时搜索。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python agent_with_knowledge.py
+    from agno.agent import Agent
+    from agno.knowledge.embedder.openai import OpenAIEmbedder
+    from agno.knowledge.knowledge import Knowledge
+    from agno.models.openai import OpenAIResponses
+    from agno.vectordb.lancedb import LanceDb, SearchType
+
+    knowledge = Knowledge(
+        vector_db=LanceDb(
+            uri="tmp/lancedb",
+            table_name="recipes",
+            search_type=SearchType.hybrid,
+            embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+        ),
+    )
+
+    # Load a PDF into the knowledge base
+    knowledge.insert(
+        url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf",
+    )
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        knowledge=knowledge,
+        instructions="Search your knowledge base for Thai recipes. Be concise.",
+        markdown=True,
+    )
+
+    agent.print_response("How do I make Pad Thai?", stream=True)
+    agent.print_response("What ingredients do I need for green curry?", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai lancedb pypdf
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```powershell Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python agent_with_knowledge.py
+    ```
+  </Step>
+
+</Steps>
+
+## 工作原理
+
+1. **知识库：** 文档被分块、嵌入并存储在向量数据库中
+2. **搜索：** Agent 使用混合搜索（语义 + 关键词）搜索知识库
+3. **上下文：** 在生成响应之前，相关块会被添加到上下文中
+
+## 添加不同类型的内容
+```python
+# From a URL
+knowledge.insert(url="https://example.com/document.pdf")
+
+# From a local file
+knowledge.insert(path="./documents/guide.pdf")
+
+# From text
+knowledge.insert(text_content="Your content here...")
+```

@@ -1,0 +1,81 @@
+---
+title: "Nebius Tool Use"
+description: "Use WebSearchTools with Nebius Qwen3 across sync, async, and streaming runs."
+source: cookbook/90_models/nebius/tool_use.py
+---
+
+```python tool_use.py
+"""
+Nebius Tool Use
+===============
+
+Cookbook example for `nebius/tool_use.py`.
+"""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Nebius(id="Qwen/Qwen3-30B-A3B"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Print the response in the terminal
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response("Whats happening in France?")
+
+    # --- Sync + Streaming ---
+    agent.print_response("Whats happening in France?", stream=True)
+
+    # --- Async ---
+    asyncio.run(agent.aprint_response("Whats happening in France?"))
+
+    # --- Async + Streaming ---
+    asyncio.run(agent.aprint_response("Whats happening in France?", stream=True))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your Nebius API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export NEBIUS_API_KEY="your_nebius_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:NEBIUS_API_KEY="your_nebius_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/nebius/tool_use.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/nebius/tool_use.py)

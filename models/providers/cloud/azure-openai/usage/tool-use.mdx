@@ -1,0 +1,47 @@
+---
+title: Agent with Tools
+description: Give an AzureOpenAI agent web search with WebSearchTools.
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.azure import AzureOpenAI
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=AzureOpenAI(id="gpt-4o-mini"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+agent.print_response("Whats happening in France?", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export AZURE_OPENAI_API_KEY=xxx
+    export AZURE_OPENAI_ENDPOINT=xxx
+    export AZURE_OPENAI_DEPLOYMENT=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

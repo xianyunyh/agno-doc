@@ -1,0 +1,87 @@
+---
+title: Zoom
+description: "使用 ZoomTools 和 Server-to-Server OAuth 凭据计划、列出和管理 Zoom 会议与录制。"
+---
+
+**Zoom** 让 Agent 能够与 Zoom 交互，使其可以通过 Zoom API 计划会议、管理录制和处理各种与会议相关的操作。该工具包使用 Zoom 的 Server-to-Server OAuth 认证进行安全的 API 访问。
+
+## 前提条件
+
+Zoom 工具包需要以下设置：
+
+1. 安装所需依赖：
+
+```shell
+uv pip install requests openai
+```
+
+2. 在 Zoom Marketplace 中设置 Server-to-Server OAuth 应用：
+
+   - 前往 [Zoom Marketplace](https://marketplace.zoom.us/)
+   - 点击 "Develop" → "Build App"
+   - 选择 "Server-to-Server OAuth" 应用类型
+   - 使用所需范围配置应用：
+     - `meeting:write:admin`
+     - `meeting:read:admin`
+     - `cloud_recording:read:admin`
+   - 记录你的 Account ID、Client ID 和 Client Secret
+
+3. 设置环境变量：
+
+```shell
+export ZOOM_ACCOUNT_ID=your_account_id
+export ZOOM_CLIENT_ID=your_client_id
+export ZOOM_CLIENT_SECRET=your_client_secret
+```
+
+## 示例用法
+
+```python
+from agno.agent import Agent
+from agno.tools.zoom import ZoomTools
+
+# Initialize Zoom tools with credentials
+zoom_tools = ZoomTools(
+    account_id="your_account_id",
+    client_id="your_client_id",
+    client_secret="your_client_secret"
+)
+
+# Create an agent with Zoom capabilities
+agent = Agent(tools=[zoom_tools])
+
+# Schedule a meeting
+agent.print_response("""
+Schedule a team meeting with the following details:
+- Topic: Weekly Team Sync
+- Time: Tomorrow at 2 PM UTC
+- Duration: 45 minutes
+""", markdown=True)
+```
+
+## 工具包参数
+
+| 参数       | 类型            | 默认值 | 描述                                                                        |
+| --------------- | --------------- | ------- | ---------------------------------------------------------------------------------- |
+| `account_id`    | `Optional[str]` | `None`  | Zoom 账户 ID。如果未提供，则使用 ZOOM_ACCOUNT_ID 环境变量。       |
+| `client_id`     | `Optional[str]` | `None`  | Zoom 客户端 ID。如果未提供，则使用 ZOOM_CLIENT_ID 环境变量。         |
+| `client_secret` | `Optional[str]` | `None`  | Zoom 客户端密钥。如果未提供，则使用 ZOOM_CLIENT_SECRET 环境变量。 |
+| `timeout`       | `int`           | `30`    | 每个请求的 HTTP 超时时间（秒）。                                               |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `schedule_meeting` | 计划新会议。 |
+| `list_meetings` | 列出会议。 |
+| `get_meeting` | 获取单个会议的详情。 |
+| `update_meeting` | 更新会议。 |
+| `delete_meeting` | 删除会议。 |
+| `list_recordings` | 列出录制。 |
+| `get_recording` | 获取单个录制的详情。 |
+| `delete_recording` | 删除录制。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/zoom.py)
+- [Zoom API 文档](https://developers.zoom.us/docs/api/)

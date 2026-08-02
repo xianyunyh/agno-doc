@@ -1,0 +1,53 @@
+---
+title: 文件
+description: FileTools 工具包让 Agent 能够在本地文件系统上读写文件。
+---
+
+## 示例
+
+以下 Agent 将生成答案并将其保存在文件中。
+
+```python cookbook/91_tools/file_tools.py
+from agno.agent import Agent
+from agno.tools.file import FileTools
+
+agent = Agent(tools=[FileTools()])
+agent.print_response("What is the most advanced LLM currently? Save the answer to a file.", markdown=True)
+```
+
+## 工具包参数
+
+| 参数             | 类型   | 默认值 | 描述                                                    |
+| --------------------- | ------ | ------- | -------------------------------------------------------------- |
+| `base_dir`            | `Path` | `None`  | 指定文件操作的基础目录路径         |
+| `enable_save_file`    | `bool` | `True`  | 启用保存文件的功能                           |
+| `enable_delete_file`  | `bool` | `False` | 启用删除文件的功能                         |
+| `enable_read_file`    | `bool` | `True`  | 启用读取文件的功能                           |
+| `enable_read_file_chunk` | `bool` | `True` | 启用分块读取文件的功能               |
+| `enable_replace_file_chunk` | `bool` | `True` | 启用分块更新文件的功能          |
+| `enable_list_files`   | `bool` | `True`  | 启用列出目录中文件的功能            |
+| `enable_search_files` | `bool` | `True`  | 启用按名称模式搜索文件的功能     |
+| `enable_search_content` | `bool` | `True` | 启用搜索文件内容的功能（`search_content`） |
+| `all`                 | `bool` | `False` | 为 True 时启用所有功能                    |
+| `expose_base_directory` | `bool` | `False` | 为 True 时在工具响应中添加 'base_directory'  |
+| `exclude_patterns` | `Optional[List[str]]` | 噪音目录 | `list_files`、`search_files` 和 `search_content` 跳过的 fnmatch 风格模式。传入 `[]` 禁用排除。不解析 `.gitignore`。 |
+| `max_file_length` | `int` | `10000000` | 最大解码文本长度，以 Python 字符计。如果解码内容更长，读取将失败。 |
+| `max_file_lines` | `int` | `100000` | 从文件读取的最大行数。如果文件行数更多，读取将失败。 |
+| `line_separator` | `str` | `"\n"` | 与块交互时使用的分隔符。 |
+
+## 工具包函数
+
+| 名称         | 描述                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `save_file`  | 将内容保存到名为 `file_name` 的文件，成功时返回文件名。 |
+| `read_file`  | 读取文件 `file_name` 的内容，成功时返回内容。       |
+| `read_file_chunk` | 从文件 `file_name` 读取一个行范围，成功时返回内容。 |
+| `replace_file_chunk` | 部分替换文件 `file_name` 的内容  |
+| `delete_file` | 成功时删除文件 `file_name`。 |
+| `list_files` | 返回基础目录中的文件列表                                            |
+| `search_files` | 使用 fnmatch 风格的 `pattern` 按名称查找文件。 |
+| `search_content` | 在可选的 `directory` 中搜索文件内容的 `query`，最多返回 `limit` 个匹配。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/file.py)

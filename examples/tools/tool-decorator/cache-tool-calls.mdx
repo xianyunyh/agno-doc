@@ -1,0 +1,89 @@
+---
+title: "Cache Tool Calls"
+description: "Combine cache_results and stop_after_tool_call on a @tool-decorated function."
+source: cookbook/91_tools/tool_decorator/cache_tool_calls.py
+---
+
+```python cache_tool_calls.py
+"""
+Cache Tool Calls
+=============================
+
+Demonstrates cache tool calls.
+"""
+
+import json
+
+import httpx
+from agno.agent import Agent
+from agno.tools import tool
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+@tool(stop_after_tool_call=True, cache_results=True)
+def get_top_hackernews_stories(num_stories: int = 5) -> str:
+    # Fetch top story IDs
+    response = httpx.get("https://hacker-news.firebaseio.com/v0/topstories.json")
+    story_ids = response.json()
+
+    # Yield story details
+    stories = []
+    for story_id in story_ids[:num_stories]:
+        story_response = httpx.get(
+            f"https://hacker-news.firebaseio.com/v0/item/{story_id}.json"
+        )
+        story = story_response.json()
+        if "text" in story:
+            story.pop("text", None)
+        stories.append(json.dumps(story))
+
+    return "\n".join(stories)
+
+
+agent = Agent(
+    tools=[get_top_hackernews_stories],
+    markdown=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response("What are the top hackernews stories?", stream=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `cache_tool_calls.py`, then run:
+    ```bash
+    python cache_tool_calls.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/tool_decorator/cache_tool_calls.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/tool_decorator/cache_tool_calls.py)

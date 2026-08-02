@@ -1,0 +1,127 @@
+---
+title: 条件 Workflow
+description: 根据求值器或业务规则分支到配置的步骤
+---
+
+**示例使用场景**：内容类型路由、主题特定处理、基于质量的决策
+
+`Condition` 根据求值器结果选择分支。所选分支内的步骤按其配置的顺序运行。
+
+<img
+  className="block dark:hidden"
+  src="/images/workflows-condition-steps-light.png"
+  alt="Workflow 条件步骤示意图"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/workflows-condition-steps.png"
+  alt="Workflow 条件步骤示意图"
+/>
+
+## 工作原理
+
+`Condition` 类运行其 `evaluator`，并根据结果执行不同的步骤：
+
+- **If 分支（`steps`）**：求值器返回 `True` 时执行
+- **Else 分支（`else_steps`）**：求值器返回 `False` 时执行（可选）
+
+如果条件为 `False` 且没有提供 `else_steps`，则跳过条件，Workflow 继续执行下一步。
+
+求值器可以是 Python 函数（同步或异步）、布尔值，或 [CEL 表达式](/examples/workflows/cel-expressions/condition/cel-basic) 字符串。
+
+## 基本示例
+
+```python conditional_workflow.py
+from agno.workflow import Condition, Step, StepInput, StepOutput, Workflow
+
+
+def is_tech_topic(step_input: StepInput) -> bool:
+    topic = str(step_input.input).lower()
+    return any(keyword in topic for keyword in ["ai", "tech", "software"])
+
+
+def research_technology(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Technology research for {step_input.input}")
+
+
+def create_analysis(step_input: StepInput) -> StepOutput:
+    prior = step_input.previous_step_content or "No technology branch was run"
+    return StepOutput(content=f"Analysis:\n{prior}")
+
+
+workflow = Workflow(
+    name="Conditional Research",
+    steps=[
+        Condition(
+            name="Tech Topic Check",
+            evaluator=is_tech_topic,
+            steps=[Step(name="Tech Research", executor=research_technology)],
+        ),
+        Step(name="General Analysis", executor=create_analysis),
+    ],
+)
+
+workflow.print_response("Comprehensive analysis of AI and machine learning trends", markdown=True)
+```
+
+## If/Else 分支
+
+使用 `else_steps` 定义条件为 `False` 时的替代执行路径：
+
+```python condition_with_else.py
+from agno.workflow import Condition, Step, StepInput, StepOutput, Workflow
+
+
+def is_technical_issue(step_input: StepInput) -> bool:
+    text = str(step_input.input or "").lower()
+    tech_keywords = ["error", "bug", "crash", "not working", "api", "timeout"]
+    return any(kw in text for kw in tech_keywords)
+
+
+def diagnose(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Technical diagnosis for: {step_input.input}")
+
+
+def general_support(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"General support response for: {step_input.input}")
+
+
+def follow_up(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Follow-up:\n{step_input.previous_step_content}")
+
+
+workflow = Workflow(
+    name="Customer Support Router",
+    steps=[
+        Condition(
+            name="TechnicalTriage",
+            evaluator=is_technical_issue,
+            # If branch: technical pipeline
+            steps=[
+                Step(name="Diagnose", executor=diagnose),
+            ],
+            # Else branch: general support
+            else_steps=[
+                Step(name="GeneralSupport", executor=general_support),
+            ],
+        ),
+        Step(name="FollowUp", executor=follow_up),
+    ],
+)
+
+# Technical query -> executes Diagnose, then FollowUp
+workflow.print_response("My app keeps crashing with a timeout error")
+
+# Non-technical query -> executes GeneralSupport, then FollowUp
+workflow.print_response("How do I change my shipping address?")
+```
+
+## 开发者资源
+
+- [条件步骤 Workflow](/workflows/usage/condition-steps-workflow-stream)
+- [带步骤列表的条件](/workflows/usage/condition-with-list-of-steps)
+
+## 参考
+
+完整的 API 文档参见 [条件步骤参考](/reference/workflows/conditional-steps)。
+

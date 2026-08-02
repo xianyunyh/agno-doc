@@ -1,0 +1,63 @@
+---
+title: "Web Tools"
+description: "Expand a shortened URL and describe its destination with WebTools."
+source: cookbook/91_tools/web_tools.py
+---
+
+```python web_tools.py
+"""
+Web Tools
+=============================
+
+Demonstrates web tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.webtools import WebTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(tools=[WebTools()])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response("Tell me about https://tinyurl.com/57bmajz4")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `web_tools.py`, then run:
+    ```bash
+    python web_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/web_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/web_tools.py)

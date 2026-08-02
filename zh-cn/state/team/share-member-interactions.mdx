@@ -1,0 +1,70 @@
+---
+title: "共享成员交互"
+sidebarTitle: "共享交互"
+mode: wide
+description: "将 share_member_interactions 设置为 True，让团队成员看到并基于彼此的响应继续。"
+---
+
+在团队内共享成员交互。当 `share_member_interactions` 设置为 True 时，团队成员可以看到并基于彼此的响应继续，从而创建协作式工作流。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python share_member_interactions.py
+    from agno.agent import Agent
+    from agno.db.sqlite import SqliteDb
+    from agno.models.openai import OpenAIResponses
+    from agno.team import Team
+    from agno.tools.hackernews import HackerNewsTools
+
+    db = SqliteDb(db_file="tmp/agents.db")
+
+    research_agent = Agent(
+        name="Research Agent",
+        model=OpenAIResponses(id="gpt-5.2"),
+        tools=[HackerNewsTools()],
+        instructions="You are a research agent that finds information on HackerNews.",
+    )
+
+    report_agent = Agent(
+        name="Report Agent",
+        model=OpenAIResponses(id="gpt-5.2"),
+        instructions="You are a report agent that writes reports from research.",
+    )
+
+    team = Team(
+        model=OpenAIResponses(id="gpt-5.2"),
+        db=db,
+        members=[research_agent, report_agent],
+        share_member_interactions=True,
+        instructions=[
+            "You are a team of agents that can research topics and write reports.",
+            "First, research the topic using HackerNews.",
+            "Then, use your report agent to write a report from the research.",
+        ],
+        show_members_responses=True,
+    )
+
+    team.print_response("What are the latest AI trends?", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行团队">
+    ```bash
+    python share_member_interactions.py
+    ```
+  </Step>
+
+</Steps>

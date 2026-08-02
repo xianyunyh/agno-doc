@@ -1,0 +1,194 @@
+---
+title: Workflow 历史与连续执行
+sidebarTitle: 概述
+description: 使用 Workflow 历史构建可跨多次执行引用先前运行的 Workflow。
+keywords: [workflow history, continuous execution, conversational workflows, multi-turn conversations]
+---
+
+<Badge icon="code-branch" color="orange">
+    <Tooltip tip="Introduced in v2.1.4" cta="View release notes" href="https://github.com/agno-agi/agno/releases/tag/v2.1.4">v2.1.4</Tooltip>
+</Badge>
+
+Workflow 历史让你的 Agno Workflow 记住并引用先前的对话，将孤立的执行转变为连续的、感知上下文的交互。
+
+每次不必从零开始，使用 Workflow 历史你可以：
+
+- **基于先前的交互继续** - 引用过去交互的上下文
+- **避免重复提问** - 避免请求之前提供的信息
+- **保持上下文连续性** - 创造对话式体验
+- **从模式中学习** - 分析历史数据以做出更好的决策
+
+<Tip>
+此功能不同于 `add_history_to_context`。
+它将完整的 Workflow 历史添加到所有或部分步骤，而不是特定 Agent 或团队的历史。
+</Tip>
+
+## 工作原理
+
+启用 Workflow 历史后，先前的消息会自动以结构化上下文注入到 Agent/团队输入中：
+
+```xml
+<workflow_history_context>
+[Workflow Run-1]
+User input: Create content about AI in healthcare
+Workflow output: # AI in Healthcare: Transforming Patient Care...
+
+[Workflow Run-2]
+User input: Make it more family-focused
+Workflow output: # AI in Family Healthcare: A Parent's Guide...
+
+</workflow_history_context>
+
+Your current input goes here...
+```
+
+此外，在使用带自定义函数的步骤时，你可以通过以下方式访问此历史：
+1. 如上所示的格式化上下文字符串
+2. 也可以使用结构化格式以获得更多控制
+```python
+[
+    ("<workflow input from run 1>", "<workflow output from run 1>"),
+    ("<workflow input from run 2>", "<workflow output from run 2>"),
+]
+```
+
+<Note>
+使用 Workflow 历史需要数据库。不同执行中的运行会持久化在那里。
+</Note>
+
+示例：
+```python
+def custom_function(step_input: StepInput) -> StepOutput:
+    # Option 1: Structured data for analysis
+    history_tuples = step_input.get_workflow_history(num_runs=3)
+    for user_input, workflow_output in history_tuples:
+        ...  # Process each conversation turn
+
+    # Option 2: Formatted context for agents
+    context_string = step_input.get_workflow_history_context(num_runs=3)
+
+    return StepOutput(content="Analysis complete")
+```
+
+<Note>
+你可以使用这些辅助函数访问历史：
+- `step_input.get_workflow_history(num_runs=3)`
+- `step_input.get_workflow_history_context(num_runs=3)`
+</Note>
+
+更多详情参见 [StepInput](/reference/workflows/step_input) reference。
+
+## 控制级别
+
+你可以指定将历史添加到哪些步骤：
+### Workflow 级历史
+将 Workflow 历史添加到 Workflow 中的**所有步骤**：
+
+```python
+workflow = Workflow(
+    steps=[research_step, analysis_step, writing_step],
+    add_workflow_history_to_steps=True  # All steps get history
+)
+```
+
+### 步骤级历史
+仅将 Workflow 历史添加到**特定步骤**：
+
+```python
+Step(
+    name="Content Creator",
+    agent=content_agent,
+    add_workflow_history=True  # Only this step gets history
+)
+```
+
+<Note>
+你也可以设置 `add_workflow_history=False` 为特定步骤禁用历史。
+</Note>
+
+## 优先级逻辑
+
+**步骤级设置始终优先于 Workflow 级设置**：
+
+```python
+workflow = Workflow(
+    steps=[
+        Step("Research", agent=research_agent),                              # None → inherits workflow setting
+        Step("Analysis", agent=analysis_agent, add_workflow_history=False),  # False → overrides workflow
+        Step("Writing", agent=writing_agent, add_workflow_history=True),     # True → overrides workflow
+    ],
+    add_workflow_history_to_steps=True  # Default for all steps
+)
+```
+
+### 历史长度控制
+
+**默认情况下，每个步骤接收最近 3 次运行**（`num_history_runs=3`）。保持此限制较小，避免撑大 LLM 上下文窗口。
+
+你可以在两个级别控制它：
+
+```python
+# Workflow-level: limit history for all steps
+workflow = Workflow(
+    add_workflow_history_to_steps=True,
+    num_history_runs=5  # Only last 5 runs
+)
+
+# Step-level: override for specific steps
+Step("Analysis", agent=analysis_agent,
+     add_workflow_history=True,
+     num_history_runs=3  # Only last 3 runs for this step
+)
+```
+
+## 开发资源
+<CardGroup cols={2}>
+  <Card
+    title="单步骤连续执行"
+    icon="rotate"
+    iconType="duotone"
+    href="/history/workflow/single-step-continuous-execution-workflow"
+  >
+    具有连续执行和历史感知的单步骤 Workflow。
+  </Card>
+  <Card
+    title="面向步骤的 Workflow 历史"
+    icon="list-check"
+    iconType="duotone"
+    href="/history/workflow/workflow-with-history-enabled-for-steps"
+  >
+    将 Workflow 历史添加到 Workflow 中的所有步骤。
+  </Card>
+  <Card
+    title="为特定步骤启用历史"
+    icon="toggle-on"
+    iconType="duotone"
+    href="/history/workflow/enable-history-for-step"
+  >
+    仅为一个特定步骤启用 Workflow 历史。
+  </Card>
+  <Card
+    title="在函数中获取历史"
+    icon="code"
+    iconType="duotone"
+    href="/history/workflow/get-history-in-function"
+  >
+    在自定义函数中访问 Workflow 历史以进行分析。
+  </Card>
+  <Card
+    title="多用途 CLI"
+    icon="terminal"
+    iconType="duotone"
+    href="/history/workflow/multi-purpose-cli"
+  >
+    为多用途 CLI Workflow 的步骤添加 Workflow 历史。
+  </Card>
+  <Card
+    title="意图路由"
+    icon="route"
+    iconType="duotone"
+    href="/history/workflow/intent-routing-with-history"
+  >
+    将请求路由到共享相同对话历史的专家 Agent。
+  </Card>
+</CardGroup>

@@ -1,0 +1,40 @@
+---
+title: Router 与步骤选择
+description: "使用 Router 的 step_choices 参数，支持字符串、步骤和列表选择器返回值。"
+---
+
+Router 选择器可以声明 `step_choices` 参数。Router 把准备好的选择传递给该参数。选择器可以返回选择名称、步骤对象，或按顺序运行的步骤列表。
+
+
+## 选择选项
+
+使用 `step_choices` 在运行时检查准备好的选择。返回列表可以按顺序运行多个选择。`choices` 中的嵌套列表会作为分组的 `Steps` 容器准备。
+
+## 选择器返回类型汇总
+
+| 返回类型 | 描述 | 示例 |
+|-------------|-------------|---------|
+| `str` | 步骤名称，Router 从 choices 中解析 | `return "Tech Research"` |
+| `Step` | 直接返回步骤对象 | `return step_map["writer"]` |
+| `List[Step]` 或 `List[str]` | 按顺序运行多个选择 | `return [researcher, writer, reviewer]` |
+
+## 示例
+
+<CardGroup cols={2}>
+  <Card title="字符串选择器" icon="code" href="/workflows/usage/examples/router-choices/string-selector">
+    返回字符串形式的步骤名称，进行简单解析。
+  </Card>
+  <Card title="动态选择器" icon="code" href="/workflows/usage/examples/router-choices/dynamic-selector">
+    检查 `step_choices` 以动态选择步骤。
+  </Card>
+  <Card title="嵌套选择器" icon="code" href="/workflows/usage/examples/router-choices/nested-selector">
+    将嵌套的步骤列表作为一个单元选择。
+  </Card>
+</CardGroup>
+
+## 开发者资源
+
+- [Router 步骤参考](/reference/workflows/router-steps)
+- [Router 步骤 Workflow](/workflows/usage/router-steps-workflow)
+- [Router 与循环步骤](/workflows/usage/router-with-loop-steps)
+

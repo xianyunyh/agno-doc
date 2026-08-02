@@ -1,0 +1,66 @@
+---
+title: 限制过去的会话搜索
+sidebarTitle: 限制过去的会话搜索
+mode: wide
+description: "限制 search_past_sessions 返回的先前会话预览数量。"
+---
+
+注册 `search_past_sessions` 工具，并限制它返回的先前会话预览数量。预览是工具结果，Agent 在决定搜索过去的会话时可以检查它们。
+
+<Steps>
+
+  <Step title="创建 Python 文件">
+    ```python last_n_session_messages.py
+    import os
+
+    from agno.agent import Agent
+    from agno.db.sqlite import SqliteDb
+    from agno.models.openai import OpenAIResponses
+
+    # Remove the tmp db file before running the script
+    if os.path.exists("tmp/data.db"):
+        os.remove("tmp/data.db")
+
+    agent = Agent(
+        model=OpenAIResponses(id="gpt-5.2"),
+        user_id="user_1",
+        db=SqliteDb(db_file="tmp/data.db"),
+        search_past_sessions=True,  # register the prior-session search tool
+        num_past_sessions_to_search=2,  # return at most two prior session previews
+    )
+
+    session_1_id = "session_1_id"
+    session_2_id = "session_2_id"
+    session_3_id = "session_3_id"
+    session_4_id = "session_4_id"
+    session_5_id = "session_5_id"
+
+    agent.print_response("What is the capital of South Africa?", session_id=session_1_id)
+    agent.print_response("What is the capital of China?", session_id=session_2_id)
+    agent.print_response("What is the capital of France?", session_id=session_3_id)
+    agent.print_response("What is the capital of Japan?", session_id=session_4_id)
+    agent.print_response(
+        "What did I discuss in my previous conversations?", session_id=session_5_id
+    )  # The search tool can return at most two prior session previews.
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U agno openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="导出你的 OpenAI API 密钥">
+    <Snippet file="set-openai-key.mdx" />
+  </Step>
+
+  <Step title="运行 Agent">
+    ```bash
+    python last_n_session_messages.py
+    ```
+  </Step>
+
+</Steps>

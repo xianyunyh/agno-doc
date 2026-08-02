@@ -1,0 +1,70 @@
+---
+title: 编码
+description: "CodingTools 为 Agent 提供四个核心文件/shell 工具，在限定目录中执行任何编码任务。"
+---
+
+`CodingTools` 是一个面向编码 Agent 的精简工具包。四个核心工具（read、edit、write、shell）让 Agent 可以运行测试、使用 git、安装包和编辑代码。三个探索工具（grep、find、ls）是选择加入的。
+
+## 示例
+
+```python cookbook/91_tools/coding_tools/01_basic_usage.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.coding import CodingTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[CodingTools(base_dir=".")],
+    instructions="You are a coding assistant. Use the coding tools to help the user.",
+    markdown=True,
+)
+
+agent.print_response(
+    "List the files in the current directory and read the README.md file if it exists.",
+    stream=True,
+)
+```
+
+<Warning>
+`CodingTools` 可以运行任意 shell 命令。默认情况下 `restrict_to_base_dir=True` 将文件和 shell 操作限定在 `base_dir` 内，并且只允许 `allowed_commands` 中的命令。对于不可信的提示词保持人工监督，并在沙箱（容器、VM 或 [Daytona](/tools/toolkits/others/daytona)）中运行不可信的代码执行。
+</Warning>
+
+## 工具包参数
+
+| 参数             | 类型                  | 默认值        | 描述                                                          |
+| --------------------- | --------------------- | -------------- | -------------------------------------------------------------------- |
+| `base_dir`            | `Optional[Path\|str]` | `cwd`          | 文件操作的根目录。                                  |
+| `restrict_to_base_dir`| `bool`                | `True`         | 为 True 时，文件和 shell 操作不能逃逸出 `base_dir`。       |
+| `max_lines`           | `int`                 | `2000`         | 截断前返回的最大行数。                            |
+| `max_bytes`           | `int`                 | `50000`        | 截断前返回的最大字节数。                            |
+| `shell_timeout`       | `int`                 | `120`          | shell 命令的超时时间（秒）。                               |
+| `enable_read_file`    | `bool`                | `True`         | 启用 `read_file` 工具。                                         |
+| `enable_edit_file`    | `bool`                | `True`         | 启用 `edit_file` 工具。                                         |
+| `enable_write_file`   | `bool`                | `True`         | 启用 `write_file` 工具。                                        |
+| `enable_run_shell`    | `bool`                | `True`         | 启用 `run_shell` 工具。                                         |
+| `enable_grep`         | `bool`                | `False`        | 启用 `grep` 工具。                                              |
+| `enable_find`         | `bool`                | `False`        | 启用 `find` 工具。                                              |
+| `enable_ls`           | `bool`                | `False`        | 启用 `ls` 工具。                                                |
+| `instructions`        | `Optional[str]`       | `None`         | Agent 的自定义指令。如果为 None，则根据启用的工具构建。 |
+| `add_instructions`    | `bool`                | `True`         | 将指令添加到 Agent 的系统消息中。                  |
+| `all`                 | `bool`                | `False`        | 无论单个标志如何都启用所有工具。                     |
+| `allowed_commands`    | `Optional[List[str]]` | 合理集合   | 当 `restrict_to_base_dir` 为 True 时允许的 shell 命令名。     |
+
+## 工具包函数
+
+| 函数     | 描述                                                       |
+| ------------ | ----------------------------------------------------------------- |
+| `read_file`  | 读取带行号和分页（`offset`、`limit`）的文件。 |
+| `edit_file`  | 精确文本查找替换，返回差异。                      |
+| `write_file` | 创建或覆盖文件。                                       |
+| `run_shell`  | 使用超时执行 shell 命令。                           |
+| `grep`       | 搜索文件内容（选择加入）。                                    |
+| `find`       | 按 glob 模式查找文件（选择加入）。                              |
+| `ls`         | 列出目录内容（选择加入）。                                 |
+
+## 开发资源
+
+- [工具源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/coding.py)
+- [基本用法](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/coding_tools/01_basic_usage.py)
+- [所有工具](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/coding_tools/02_all_tools.py)
+- [Workspace 工具包](/tools/toolkits/local/workspace) 作为需要确认的替代方案

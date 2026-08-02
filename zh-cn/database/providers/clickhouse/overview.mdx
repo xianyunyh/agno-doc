@@ -1,0 +1,127 @@
+---
+title: ClickHouse
+description: 将 ClickHouse 用作专用的追踪后端，用于高容量 OLAP 扫描。
+sidebarTitle: 概述
+---
+
+Agno 支持使用 `ClickhouseDb` 类将 [ClickHouse](https://clickhouse.com/) 用作数据库。
+
+<Warning>
+  `ClickhouseDb` **仅用于追踪**。它实现 `upsert_trace`、`create_spans` 以及追踪和 span 的读取路径。会话、记忆、知识、评估和组件配置不会存储在这里。请将其与行存储（Postgres、MySQL、MongoDB）配对以存储这些数据。
+</Warning>
+
+## 为什么 ClickHouse 只用于追踪
+
+ClickHouse 是一个 OLAP 列式引擎。它专为追踪实际产生的工作负载而设计：
+
+- **追加密集型摄入。** Span 持续到达。ClickHouse 的插入会合并成大型列式数据部分。
+- **按时间分桶的聚合。** 追踪仪表板按分钟、小时、天分组。列式存储只扫描查询触及的列。
+- **低基数过滤。** 在数十亿行上按 `status` 或 `span_kind` 过滤正是 `LowCardinality(String)` 的用途。按 `agent_id` / `session_id` 过滤只扫描一个窄列，而不是整行。
+- **廉价的保留策略。** `PARTITION BY toYYYYMM(start_time)` 让你可以用一个 `ALTER TABLE` 删除一个月的追踪。
+
+ClickHouse 不适合的工作负载：
+
+| 工作负载 | 为什么不适合 |
+|----------|---------------------|
+| 行级更新 | 变异是异步且重量级的。没有 OLTP `UPDATE`。 |
+| 多行事务 | 跨行没有事务边界。 |
+| 按主键的单行读取 | 合并树针对范围扫描优化，而不是点查找。 |
+
+会话和记忆存储恰好命中这三种模式，这就是为什么 Agno 用行存储存储它们，而将 ClickHouse 保留给追踪。
+
+## 用法
+
+安装所需包：
+
+```shell
+uv pip install -U 'agno[os]' clickhouse-connect psycopg openai
+```
+
+```python clickhouse_for_traces.py
+from agno.agent import Agent
+from agno.db.clickhouse import ClickhouseDb
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIResponses
+from agno.os import AgentOS
+from agno.tools.hackernews import HackerNewsTools
+from agno.tracing import setup_tracing
+
+# Row-store for sessions, memories, evals.
+primary_db = PostgresDb(db_url="postgresql+psycopg://ai:ai@localhost:5532/ai")
+
+# OLAP store dedicated to traces.
+traces_db = ClickhouseDb(
+    host="localhost",
+    port=8123,
+    username="ai",
+    password="ai",
+    database="agno_traces",
+)
+
+# Batch processing is strongly recommended for ClickHouse.
+setup_tracing(
+    db=traces_db,
+    batch_processing=True,
+    max_queue_size=2048,
+    max_export_batch_size=512,
+    schedule_delay_millis=5000,
+)
+
+agent = Agent(
+    name="HackerNews Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    instructions="You are a hacker news agent. Answer questions concisely.",
+    markdown=True,
+    db=primary_db,
+)
+
+agent_os = AgentOS(
+    agents=[agent],
+    db=traces_db,
+)
+app = agent_os.get_app()
+```
+
+<Tip>
+  使用 ClickHouse 时始终启用 `batch_processing=True`。默认的 `SimpleSpanProcessor` 为每个 span 执行一次插入，在高负载下会触及服务器的 `parts_to_throw_insert` 限制。ClickHouse 强烈倾向于更少量但更大的插入。
+</Tip>
+
+### 运行 ClickHouse
+
+安装 [Docker Desktop](https://docs.docker.com/desktop/install/mac-install/) 并在端口 **8123**（HTTP）和 **9000**（原生）上运行 **ClickHouse**：
+
+```bash
+docker run -d \
+  --name clickhouse \
+  -e CLICKHOUSE_DB=ai \
+  -e CLICKHOUSE_USER=ai \
+  -e CLICKHOUSE_PASSWORD=ai \
+  -p 8123:8123 \
+  -p 9000:9000 \
+  clickhouse/clickhouse-server
+```
+
+上面的命令是最小运行配置。追踪不会在容器重启后保留。对于带挂载卷的持久化本地设置，使用 cookbook 脚本 [`cookbook/scripts/run_clickhouse.sh`](https://github.com/agno-agi/agno/blob/main/cookbook/scripts/run_clickhouse.sh)。
+
+### ClickHouse Cloud
+
+```python
+traces_db = ClickhouseDb(
+    host="<your-host>.clickhouse.cloud",
+    port=8443,
+    username="default",
+    password="<password>",
+    database="agno_traces",
+    secure=True,
+)
+```
+
+## 参数
+
+<Snippet file="db-clickhouse-params.mdx" />
+
+## 开发资源
+
+- [追踪设置](/tracing/basic-setup)
+- [Cookbook 示例](https://github.com/agno-agi/agno/blob/main/cookbook/05_agent_os/13_observability/traces_to_clickhouse.py)

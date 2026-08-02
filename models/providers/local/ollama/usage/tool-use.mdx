@@ -1,0 +1,46 @@
+---
+title: Tool Use
+description: "Run an Agno agent with WebSearchTools against a local Ollama llama3.2:latest model to answer a web search query."
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.ollama import Ollama
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Ollama(id="llama3.2:latest"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+agent.print_response("Whats happening in France?")
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install Ollama">
+    Follow the [Ollama installation guide](https://github.com/ollama/ollama?tab=readme-ov-file#macos) and run:
+    ```bash
+    ollama pull llama3.2:latest
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U ddgs ollama agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

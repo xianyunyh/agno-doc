@@ -1,0 +1,97 @@
+---
+title: "Async MySQL for Agent"
+description: "Store agent sessions in async MySQL while using web search and conversation history."
+source: cookbook/06_storage/mysql/async_mysql/async_mysql_for_agent.py
+---
+
+```python async_mysql_for_agent.py
+"""Use Async MySQL as the database for an agent.
+Run `uv pip install openai duckduckgo-search sqlalchemy asyncmy agno` to install dependencies.
+"""
+
+import asyncio
+import uuid
+
+from agno.agent import Agent
+from agno.db.base import SessionType
+from agno.db.mysql import AsyncMySQLDb
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+db_url = "mysql+asyncmy://ai:ai@localhost:3306/ai"
+db = AsyncMySQLDb(db_url=db_url)
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+agent = Agent(
+    db=db,
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+    add_datetime_to_context=True,
+)
+
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+async def main():
+    """Run the agent queries in the same event loop"""
+    session_id = str(uuid.uuid4())
+    await agent.aprint_response(
+        "How many people live in Canada?", session_id=session_id
+    )
+    await agent.aprint_response(
+        "What is their national anthem called?", session_id=session_id
+    )
+    session_data = await db.get_session(
+        session_id=session_id, session_type=SessionType.AGENT
+    )
+    print("\n=== SESSION DATA ===")
+    print(session_data.to_dict())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno asyncmy ddgs openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run MySQL">
+    ```bash
+    docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=ai -e MYSQL_DATABASE=ai -e MYSQL_USER=ai -e MYSQL_PASSWORD=ai -p 3306:3306 mysql:8
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `async_mysql_for_agent.py`, then run:
+    ```bash
+    python async_mysql_for_agent.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/06_storage/mysql/async_mysql/async_mysql_for_agent.py](https://github.com/agno-agi/agno/blob/main/cookbook/06_storage/mysql/async_mysql/async_mysql_for_agent.py)

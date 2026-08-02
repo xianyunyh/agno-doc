@@ -1,0 +1,76 @@
+---
+title: OpenAI Embedder
+description: "Embed documents with OpenAIEmbedder. The default model is text-embedding-3-small."
+---
+
+`OpenAIEmbedder` uses the OpenAI Embeddings API. The default model is `text-embedding-3-small` with 1536 dimensions.
+
+```python openai_embedder.py
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.vectordb.pgvector import PgVector
+
+embedder = OpenAIEmbedder()
+embedding = embedder.get_embedding(
+    "The quick brown fox jumps over the lazy dog."
+)
+
+print(f"First values: {embedding[:5]}")
+print(f"Dimensions: {len(embedding)}")
+
+knowledge = Knowledge(
+    vector_db=PgVector(
+        db_url="postgresql+psycopg://ai:ai@localhost:5532/ai",
+        table_name="openai_embeddings",
+        embedder=embedder,
+    ),
+    max_results=2,
+)
+
+knowledge.insert(
+    name="Fox fact",
+    text_content="The quick brown fox jumps over the lazy dog.",
+)
+results = knowledge.search("Which animal jumps?")
+print(results[0].content if results else "No results found")
+```
+
+## Model Dimensions
+
+| Model | Default Dimensions |
+|-------|--------------------|
+| `text-embedding-3-small` | 1536 |
+| `text-embedding-3-large` | 3072 |
+
+Set `dimensions` to request a shorter vector from either `text-embedding-3` model. Re-index stored content after changing the model or dimensions.
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export OPENAI_API_KEY=your_openai_api_key_here
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai pgvector psycopg sqlalchemy
+    ```
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the example">
+    ```bash
+    python openai_embedder.py
+    ```
+  </Step>
+</Steps>
+
+## Developer Resources
+
+- [OpenAIEmbedder reference](/reference/knowledge/embedder/openai)
+- [OpenAI embeddings guide](https://developers.openai.com/api/docs/guides/embeddings)

@@ -1,0 +1,101 @@
+---
+title: Google Drive
+description: "GoogleDriveTools 让 Agent 列出、搜索、读取、上传和下载 Google Drive 文件，并智能导出 Workspace 文档。"
+---
+
+`GoogleDriveTools` 为 Agent 提供 Google Drive 访问权限。读取工具（`list_files`、`search_files`、`read_file`）默认启用。写入工具（`upload_file`、`download_file`）默认关闭，必须选择启用。Workspace 文件（Docs、Sheets、Slides）会自动导出为 LLM 可以消费的文本。
+
+## 入门
+
+<Steps>
+  <Step title="安装依赖">
+    ```shell
+    uv pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib openai
+    ```
+  </Step>
+  <Step title="设置 Google Cloud 项目">
+    启用 [Google Drive API](https://console.cloud.google.com/apis/enableflow?apiid=drive.googleapis.com)，创建 OAuth 凭据，并下载客户端 JSON。首次运行会打开浏览器进行同意，并保存令牌以供复用。
+  </Step>
+</Steps>
+
+## 示例
+
+```python cookbook/91_tools/google/drive/basic.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.google.drive import GoogleDriveTools
+
+# Read-only agent (default -- upload and download disabled)
+read_only_agent = Agent(
+    name="Drive Reader",
+    model=OpenAIResponses(id="gpt-5.5"),
+    tools=[GoogleDriveTools()],
+    instructions=[
+        "When listing or searching files, show the file ID, name, type, and last modified date.",
+        "When reading files, summarize the content briefly.",
+        "Google Docs and Slides are exported as plain text, Sheets as CSV.",
+    ],
+    markdown=True,
+)
+
+# Full-access agent with upload and download enabled
+full_agent = Agent(
+    name="Drive Agent",
+    model=OpenAIResponses(id="gpt-5.5"),
+    tools=[GoogleDriveTools(upload_file=True, download_file=True)],
+    instructions=[
+        "When uploading files, confirm the file path with the user first.",
+        "When downloading files, ask for the destination path.",
+        "Show file metadata in a structured markdown format.",
+    ],
+    markdown=True,
+)
+```
+
+## 认证
+
+| 方法          | 方式                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| OAuth           | 传入 `credentials_path`（客户端 JSON）和 `token_path`，或使用默认的 `credentials.json` 和 `token.json`。 |
+| 服务账户       | 传入 `service_account_file`。 |
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `credentials_path` | `Optional[Path]` | `None` | OAuth 客户端 JSON 的路径。 |
+| `token_path` | `Optional[Path]` | `None` | 令牌 JSON 的路径。 |
+| `service_account_file` | `Optional[Path]` | `None` | 服务账户 JSON 的路径。 |
+| `enable_list_files` | `bool` | `True` | 启用列出文件。 |
+| `enable_search_files` | `bool` | `True` | 启用搜索文件。 |
+| `enable_read_file` | `bool` | `True` | 启用读取文件。 |
+| `enable_upload_file` | `bool` | `False` | 启用上传文件。 |
+| `enable_download_file` | `bool` | `False` | 启用下载文件。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 共享云端硬盘
+
+设置 Drive API 透传参数以跨共享云端硬盘搜索：
+
+```python
+GoogleDriveTools(
+    corpora="drive",          # "user" | "domain" | "drive" | "allDrives"
+    drive_id="0AB...",        # required when corpora="drive"
+    supports_all_drives=True,
+    include_items_from_all_drives=True,
+)
+```
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `list_files` | 列出 Google Drive 中的文件。 |
+| `search_files` | 搜索文件。 |
+| `read_file` | 读取文件内容。 |
+| `upload_file` | 上传文件。 |
+| `download_file` | 下载文件。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/google_drive.py)

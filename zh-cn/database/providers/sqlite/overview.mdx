@@ -1,0 +1,27 @@
+---
+title: SQLite
+description: 在本地 SQLite 数据库中持久化 Agno 会话和其他数据。
+sidebarTitle: 概述
+---
+
+`SqliteDb` 将 Agent、团队和 Workflow 的会话、记忆、知识、评估和追踪存储在 [SQLite](https://www.sqlite.org) 中。
+
+## 用法
+
+安装包含 `sqlalchemy` 和 `openai` 包的 Agno：
+
+```shell
+uv pip install agno sqlalchemy openai
+```
+
+```python sqlite_for_agent.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+
+db = SqliteDb(db_file="tmp/data.db")
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-sqlite-params.mdx" />

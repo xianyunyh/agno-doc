@@ -1,0 +1,110 @@
+---
+title: "Tool Hook"
+description: "Run logic before and after tool execution with a tool hook."
+source: cookbook/91_tools/tool_hooks/tool_hook.py
+---
+
+```python tool_hook.py
+"""Show how to use a tool execution hook, to run logic before and after a tool is called."""
+
+from typing import Any, Callable, Dict
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.websearch import WebSearchTools
+from agno.utils.log import logger
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+def logger_hook(function_name: str, function_call: Callable, arguments: Dict[str, Any]):
+    # Pre-hook logic: this runs before the tool is called
+    logger.info(f"Running {function_name} with arguments {arguments}")
+
+    # Call the tool
+    result = function_call(**arguments)
+
+    # Post-hook logic: this runs after the tool is called
+    logger.info(f"Result of {function_name} is {result}")
+    return result
+
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o"), tools=[WebSearchTools()], tool_hooks=[logger_hook]
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response("What's happening in the world?", stream=True, markdown=True)
+
+    # ---------------------------------------------------------------------------
+    # Async Variant
+    # ---------------------------------------------------------------------------
+
+    """Show how to use a tool execution hook with async functions, to run logic before and after a tool is called."""
+
+    import asyncio
+    from inspect import iscoroutinefunction
+    from typing import Any, Callable, Dict
+
+    from agno.agent import Agent
+    from agno.tools.websearch import WebSearchTools
+    from agno.utils.log import logger
+
+    async def logger_hook(
+        function_name: str, function_call: Callable, arguments: Dict[str, Any]
+    ):
+        # Pre-hook logic: this runs before the tool is called
+        logger.info(f"Running {function_name} with arguments {arguments}")
+
+        # Call the tool
+        if iscoroutinefunction(function_call):
+            result = await function_call(**arguments)
+        else:
+            result = function_call(**arguments)
+
+        # Post-hook logic: this runs after the tool is called
+        logger.info(f"Result of {function_name} is {result}")
+        return result
+
+    agent = Agent(tools=[WebSearchTools()], tool_hooks=[logger_hook])
+
+    asyncio.run(agent.aprint_response("What is currently trending on Twitter?"))
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `tool_hook.py`, then run:
+    ```bash
+    python tool_hook.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/tool_hooks/tool_hook.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/tool_hooks/tool_hook.py)

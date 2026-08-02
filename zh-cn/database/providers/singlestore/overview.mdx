@@ -1,0 +1,40 @@
+---
+title: SingleStore
+description: 在 SingleStore 中持久化 Agno 会话和其他数据。
+sidebarTitle: 概述
+---
+
+`SingleStoreDb` 将 Agent、团队和 Workflow 的会话、记忆、知识、评估和追踪存储在 [SingleStore](https://www.singlestore.com/) 中。
+
+集群和连接设置参见 [SingleStore 文档](https://docs.singlestore.com/db/v9.0/introduction/)。
+
+## 用法
+
+安装 `sqlalchemy`、`pymysql` 和 `openai` 包：
+
+```shell
+uv pip install sqlalchemy pymysql openai
+```
+
+```python singlestore_for_agent.py
+from os import getenv
+
+from agno.agent import Agent
+from agno.db.singlestore import SingleStoreDb
+
+USERNAME = getenv("SINGLESTORE_USERNAME")
+PASSWORD = getenv("SINGLESTORE_PASSWORD")
+HOST = getenv("SINGLESTORE_HOST")
+PORT = getenv("SINGLESTORE_PORT")
+DATABASE = getenv("SINGLESTORE_DATABASE")
+db_url = (
+    f"mysql+pymysql://{USERNAME}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}?charset=utf8mb4"
+)
+
+db = SingleStoreDb(db_url=db_url)
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-singlestore-params.mdx" />

@@ -1,0 +1,206 @@
+---
+title: HumanReview 配置
+sidebarTitle: HumanReview 配置
+description: 将所有人工参与（human-in-the-loop）设置合并到单个配置对象中。
+keywords: [workflow, HITL, human-review, config, confirmation, output review, iteration review, timeout]
+---
+
+`HumanReview` 将所有 HITL 设置组合到单个对象中，而不是作为单独参数传递。Step、Loop、Router、Condition 和 Steps 接受 `human_review=HumanReview(...)`。Parallel 拒绝所有 `requires_*` 字段，因为并行分支无法单独暂停。设置在 Parallel 上的行为字段没有效果。
+
+```python
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.workflow import OnReject, OnTimeout
+
+Step(
+    name="draft_email",
+    agent=draft_agent,
+    human_review=HumanReview(
+        requires_output_review=True,
+        output_review_message="Review the draft before sending.",
+        on_reject=OnReject.retry,
+        max_retries=3,
+        timeout=300,
+        on_timeout=OnTimeout.approve,
+    ),
+)
+```
+
+为向后兼容，平面参数仍然有效：
+
+```python
+# Equivalent to the above
+Step(
+    name="draft_email",
+    agent=draft_agent,
+    requires_output_review=True,
+    output_review_message="Review the draft before sending.",
+    on_reject=OnReject.retry,
+    hitl_max_retries=3,
+    hitl_timeout=300,
+    on_timeout=OnTimeout.approve,
+)
+```
+
+如果同时提供 `human_review` 和平面参数，`human_review` 优先。
+
+## 所有字段
+
+| 字段 | 类型 | 默认值 | 描述 |
+|-------|------|---------|-------------|
+| `requires_confirmation` | `bool` | `False` | 执行前暂停等待用户确认 |
+| `confirmation_message` | `str` | `None` | 确认期间显示的消息 |
+| `requires_user_input` | `bool` | `False` | 执行前暂停收集用户输入 |
+| `user_input_message` | `str` | `None` | 收集输入时显示的消息 |
+| `user_input_schema` | `List[UserInputField]` | `None` | 定义预期输入字段的模式 |
+| `requires_output_review` | `bool` 或 `Callable[[StepOutput], bool]` | `False` | 执行后暂停进行输出审查 |
+| `output_review_message` | `str` | `None` | 输出审查期间显示的消息 |
+| `requires_iteration_review` | `bool` | `False` | 每次循环迭代后暂停审查 |
+| `iteration_review_message` | `str` | `None` | 迭代审查期间显示的消息 |
+| `on_reject` | `OnReject` | `OnReject.skip` | 用户拒绝时执行的操作 |
+| `on_error` | `OnError` | `OnError.skip` | Step 或 Condition 出错时执行的操作 |
+| `max_retries` | `int` | `3` | 拒绝时的最大重试次数（当 `on_reject=OnReject.retry` 时） |
+| `timeout` | `int` | `None` | 等待 Step 确认或输出审查的秒数 |
+| `on_timeout` | `OnTimeout` | `OnTimeout.cancel` | 超时到期时执行的操作 |
+
+## 各组件支持的字段
+
+并非每个字段都适用于每个组件。传入不支持的 `requires_*` 标志会在构造时抛出 `ValueError`。行为字段（`on_reject`、`on_error`、`max_retries`、`timeout`、`on_timeout`）不做校验；它们只对下方标记的组件生效。
+
+| 字段 | Step | Loop | Router | Condition | Steps | Parallel |
+|-------|------|------|--------|-----------|-------|----------|
+| `requires_confirmation` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
+| `requires_user_input` | ✓ | - | ✓ | - | - | - |
+| `requires_output_review` | ✓ | - | ✓ | - | - | - |
+| `requires_iteration_review` | - | ✓ | - | - | - | - |
+| `on_reject` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
+| `on_error` | ✓ | - | - | ✓ | - | - |
+| `max_retries` | ✓ | - | ✓ | - | - | - |
+| `timeout` | ✓ | - | - | - | - | - |
+| `on_timeout` | ✓ | - | - | - | - | - |
+
+Condition 和 Steps 只支持 `requires_confirmation`。Parallel 拒绝任何 `requires_*` 字段。传入不支持的模式会抛出清晰的错误：
+
+```python
+from agno.workflow.condition import Condition
+from agno.workflow.types import HumanReview
+
+# This raises ValueError: requires_output_review is not supported on Condition.
+# Supported: requires_confirmation.
+Condition(
+    name="my_condition",
+    steps=[...],
+    human_review=HumanReview(requires_output_review=True),
+)
+```
+
+## 校验规则
+
+- `requires_output_review` 和 `requires_iteration_review` 不能在同一配置中同时为 `True`。
+- 每个组件在构造时校验。如果字段不受支持，你会得到清晰的错误。
+
+## HITL 模式
+
+### 执行前：确认
+
+在步骤运行前暂停。用户批准或拒绝。
+
+```python
+HumanReview(
+    requires_confirmation=True,
+    confirmation_message="Delete 1000 records?",
+    on_reject=OnReject.cancel,
+)
+```
+
+### 执行前：用户输入
+
+在执行前从用户收集参数。
+
+```python
+from agno.workflow.types import HumanReview, UserInputField
+
+HumanReview(
+    requires_user_input=True,
+    user_input_message="Configure report settings:",
+    user_input_schema=[
+        UserInputField(name="format", field_type="str", required=True),
+        UserInputField(name="include_charts", field_type="bool", required=False),
+    ],
+)
+```
+
+### 执行后：输出审查
+
+步骤完成后暂停，让用户审查输出。Step 和 Router 支持。
+
+```python
+HumanReview(
+    requires_output_review=True,
+    output_review_message="Review the generated report.",
+    on_reject=OnReject.retry,
+    max_retries=3,
+)
+```
+
+### 逐迭代：迭代审查
+
+每次循环迭代后暂停审查。仅 Loop 支持。
+
+```python
+HumanReview(
+    requires_iteration_review=True,
+    iteration_review_message="Review this iteration's output.",
+    on_reject=OnReject.retry,
+)
+```
+
+## 超时
+
+为 Step 确认或输出审查设置超时。超时到期后，`on_timeout` 决定调用 `continue_run()` 时发生什么。Step 用户输入暂停和其他组件忽略超时策略。
+
+```python
+from agno.workflow import OnTimeout
+
+HumanReview(
+    requires_confirmation=True,
+    confirmation_message="Approve deployment?",
+    timeout=300,  # 5 minutes
+    on_timeout=OnTimeout.approve,  # Auto-approve after timeout
+)
+```
+
+| `OnTimeout` 值 | 行为 |
+|-------------------|----------|
+| `OnTimeout.approve` | 自动批准并继续 |
+| `OnTimeout.skip` | 跳过步骤并继续 |
+| `OnTimeout.cancel` | 取消 Workflow（默认） |
+
+## 序列化
+
+`HumanReview` 在 Workflow 状态中序列化为单个 `"human_review"` 键。反序列化首先读取 `"human_review"`，然后回退到平面键，以兼容现有的持久化数据。
+
+```python
+config = HumanReview(
+    requires_confirmation=True,
+    confirmation_message="Proceed?",
+    timeout=60,
+)
+
+data = config.to_dict()
+# {"requires_confirmation": True, "confirmation_message": "Proceed?", "timeout": 60, ...}
+
+restored = HumanReview.from_dict(data)
+```
+
+可调用的 `requires_output_review` 谓词会序列化为 `True`。如果审查应保持条件化，重建 Workflow 后重新应用该可调用对象。
+
+## 开发者资源
+
+- [步骤级 HITL](/workflows/hitl/step)
+- [Loop HITL](/workflows/hitl/loop)
+- [Router HITL](/workflows/hitl/router)
+- [Condition HITL](/workflows/hitl/condition)
+- [Steps HITL](/workflows/hitl/steps)
+- [Workflow HITL 概览](/workflows/hitl/overview)
+

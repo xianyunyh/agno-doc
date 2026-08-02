@@ -1,0 +1,78 @@
+---
+title: AWS Lambda
+description: "AWSLambdaTools 让 Agent 列出和调用 AWS Lambda 函数。"
+---
+
+## 前提条件
+
+以下示例需要 `boto3` 库、OpenAI API 密钥，以及可以列出和调用 Lambda 函数的 IAM 主体的 AWS 凭据。
+
+```shell
+uv pip install openai boto3
+```
+
+```shell
+export OPENAI_API_KEY="your_openai_api_key_here"
+export AWS_ACCESS_KEY_ID="your_aws_access_key_id"
+export AWS_SECRET_ACCESS_KEY="your_aws_secret_access_key"
+export AWS_DEFAULT_REGION="us-east-1"
+```
+
+对于临时 AWS 凭据，还要设置 `AWS_SESSION_TOKEN`。授予 IAM 主体这些权限：
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:ListFunctions",
+        "lambda:InvokeFunction"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+## 示例
+
+以下 Agent 列出配置的 AWS 账户中的 Lambda 函数，并调用特定函数。
+
+```python cookbook/91_tools/aws_lambda_tools.py
+from agno.agent import Agent
+from agno.tools.aws_lambda import AWSLambdaTools
+
+# Create an Agent with the AWSLambdaTool
+agent = Agent(
+    tools=[AWSLambdaTools(region_name="us-east-1")],
+    name="AWS Lambda Agent",
+)
+
+# Example 1: List all Lambda functions
+agent.print_response("List all Lambda functions in our AWS account", markdown=True)
+
+# Example 2: Invoke a specific Lambda function
+agent.print_response("Invoke the 'hello-world' Lambda function with an empty payload", markdown=True)
+```
+
+## 工具包参数
+
+| 参数     | 类型  | 默认值       | 描述                                         |
+| ------------- | ----- | ------------- | --------------------------------------------------- |
+| `region_name` | `str` | `"us-east-1"` | Lambda 函数所在的 AWS 区域名称。 |
+| `enable_list_functions` | `bool` | `True` | 启用 list_functions 功能。 |
+| `enable_invoke_function` | `bool` | `True` | 启用 invoke_function 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数          | 描述                                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `list_functions`  | 列出 AWS 账户中所有可用的 Lambda 函数。                                                              |
+| `invoke_function` | 使用可选负载调用特定 Lambda 函数。接受 `function_name` 和可选的 `payload` 参数。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/aws_lambda.py)

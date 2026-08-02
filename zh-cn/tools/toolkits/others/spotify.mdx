@@ -1,0 +1,82 @@
+---
+title: Spotify
+description: "使用只读工具包配置让 Agent 在 Spotify 中搜索曲目、艺术家和专辑。"
+---
+
+**SpotifyTools** 让 Agent 能够搜索 Spotify 的目录并访问认证用户的播放数据。
+
+## 前提条件
+
+该示例需要来自 [Spotify](https://developer.spotify.com/) 的 Spotify 访问令牌和 Anthropic API 密钥。它只启用目录搜索，因此 Spotify 令牌不需要播放列表修改范围。
+
+```shell
+uv pip install -U agno anthropic
+```
+
+```shell
+export SPOTIFY_TOKEN=***
+export ANTHROPIC_API_KEY=***
+```
+
+<Warning>
+Spotify 在 2026 年 2 月更改了 Development Mode 应用的几个端点和响应字段。Extended Quota Mode 应用不受影响。Agno 2.7.2 仍使用较早的路径和字段，因此下面的受影响方法对 Development Mode 应用不可用。在 `SpotifyTools` 更新之前，请使用只读示例。参见 Spotify 的 [2026 年 2 月迁移指南](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)。
+</Warning>
+
+## 示例
+
+以下 Agent 在 Spotify 中搜索曲目并返回它们的名称和 URI。
+
+```python cookbook/91_tools/spotify_tools.py
+from os import getenv
+
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.spotify import SpotifyTools
+
+# Your Spotify access token (get one from https://developer.spotify.com)
+SPOTIFY_TOKEN = getenv("SPOTIFY_TOKEN")
+
+# Initialize the Spotify toolkit
+spotify = SpotifyTools(
+    access_token=SPOTIFY_TOKEN,
+    default_market="US",
+    include_tools=["search_tracks"],
+)
+
+# Create an agent with the Spotify toolkit
+agent = Agent(
+    name="Spotify DJ",
+    model=Claude(id="claude-sonnet-5"),
+    tools=[spotify],
+    instructions=[
+        "Search Spotify for tracks that match the request.",
+        "Return each track's name, artists, and Spotify URI.",
+    ],
+    markdown=True,
+)
+
+response = agent.run("Find five tracks by The Weeknd.")
+print(response.content)
+```
+
+## 工具包参数
+
+| 参数        | 类型  | 默认值 | 描述                               |
+| ----------- | ----- | ------- | ---------------------------------- |
+| `access_token` | `Optional[str]` | `None` | Spotify 访问令牌。如果未设置则使用 SPOTIFY_ACCESS_TOKEN。 |
+| `enable_search_tracks` | `bool` | `True` | 启用搜索曲目。 |
+| `enable_search_artists` | `bool` | `True` | 启用搜索艺术家。 |
+| `enable_search_albums` | `bool` | `True` | 启用搜索专辑。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `search_tracks` | 搜索曲目。 |
+| `search_artists` | 搜索艺术家。 |
+| `search_albums` | 搜索专辑。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/spotify.py)

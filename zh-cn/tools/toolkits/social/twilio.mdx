@@ -1,0 +1,70 @@
+---
+title: Twilio
+description: "TwilioTools 让 Agent 能够通过 Twilio REST API 发送 SMS 消息、检索通话详情和列出最近的消息。"
+---
+
+**TwilioTools** 让 Agent 能够与 [Twilio](https://www.twilio.com/docs) 服务交互，例如发送 SMS、检索通话详情和列出消息。
+
+## 前提条件
+
+以下示例需要 `twilio` 库和适当的 Twilio 凭据，可以从[这里](https://www.twilio.com/console)获取。
+
+```shell
+uv pip install twilio openai
+```
+
+设置以下环境变量：
+
+```shell
+export TWILIO_ACCOUNT_SID=***
+export TWILIO_AUTH_TOKEN=***
+```
+
+## 示例
+
+以下 Agent 将使用 Twilio 发送 SMS 消息：
+
+```python
+from agno.agent import Agent
+from agno.tools.twilio import TwilioTools
+
+agent = Agent(
+    instructions=[
+        "Use your tools to send SMS using Twilio.",
+    ],
+    tools=[TwilioTools(debug=True)],
+    )
+
+agent.print_response(
+    "Send an SMS from +15005550006 to +1234567890 saying 'Hello from Agno!'",
+    markdown=True,
+)
+```
+
+## 工具包参数
+
+| 名称          | 类型            | 默认值 | 描述                                       |
+| ------------- | --------------- | ------- | ------------------------------------------------- |
+| `account_sid` | `Optional[str]` | `None`  | 用于认证的 Twilio Account SID。            |
+| `auth_token`  | `Optional[str]` | `None`  | 用于认证的 Twilio Auth Token。             |
+| `api_key`     | `Optional[str]` | `None`  | 用于替代认证的 Twilio API Key。    |
+| `api_secret`  | `Optional[str]` | `None`  | 用于替代认证的 Twilio API Secret。 |
+| `region`      | `Optional[str]` | `None`  | 可选的 Twilio 区域（例如 `au1`）。             |
+| `edge`        | `Optional[str]` | `None`  | 可选的 Twilio 边缘位置（例如 `sydney`）。   |
+| `debug`       | `bool`          | `False` | 启用调试日志以进行故障排除。         |
+| `enable_send_sms` | `bool` | `True` | 启用 send_sms 功能。 |
+| `enable_get_call_details` | `bool` | `True` | 启用 get_call_details 功能。 |
+| `enable_list_messages` | `bool` | `True` | 启用 list_messages 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `send_sms` | 发送 SMS 消息。参数：`to`（str）、`from_`（str）和 `body`（str）。 |
+| `get_call_details` | 获取单个通话的详情。参数：`call_sid`（str）。 |
+| `list_messages` | 列出最近的消息。参数包括 `limit`（int）。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/twilio.py)

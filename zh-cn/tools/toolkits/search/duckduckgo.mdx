@@ -1,0 +1,54 @@
+---
+title: DuckDuckGo
+description: "使用 DuckDuckGoTools 搜索网页，它是 WebSearchTools 的便捷包装器，默认使用 DuckDuckGo 后端。"
+---
+
+**DuckDuckGoTools** 是 [WebSearchTools](/tools/toolkits/search/websearch) 的便捷包装器，后端默认为 DuckDuckGo。它让 Agent 能够使用 DuckDuckGo 搜索引擎搜索网页信息。
+
+<Note>
+如需使用多个搜索后端（Google、Bing、Brave、Yandex 等）获得更多灵活性，请直接使用 [WebSearchTools](/tools/toolkits/search/websearch)。
+</Note>
+
+## 前提条件
+
+以下示例需要 `ddgs` 和 `openai` 库。运行以下命令安装：
+
+```shell
+uv pip install -U ddgs openai
+```
+
+## 示例
+
+```python
+from agno.agent import Agent
+from agno.tools.duckduckgo import DuckDuckGoTools
+
+agent = Agent(tools=[DuckDuckGoTools()])
+agent.print_response("Whats happening in France?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数           | 类型              | 默认值        | 描述                                                                                          |
+| ------------------- | ----------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
+| `enable_search`     | `bool`            | `True`         | 启用 DuckDuckGo 搜索函数。                                                                  |
+| `enable_news`       | `bool`            | `True`         | 启用 DuckDuckGo 新闻函数。                                                                    |
+| `modifier`          | `Optional[str]`   | `None`         | 要前置到搜索查询的修饰符。                                                            |
+| `fixed_max_results` | `Optional[int]`   | `None`         | 固定的最大结果数。                                                                  |
+| `proxy`             | `Optional[str]`   | `None`         | 请求使用的代理。                                                                          |
+| `timeout`           | `Optional[int]`   | `10`           | 等待响应的最大秒数。                                                             |
+| `verify_ssl`        | `bool`            | `True`         | 是否验证 SSL 证书。                                                                 |
+| `timelimit`         | `Optional[str]`   | `None`         | 结果的时间限制。`"d"`（天）、`"w"`（周）、`"m"`（月）、`"y"`（年）。                    |
+| `region`            | `Optional[str]`   | `None`         | 结果的区域（例如 `"us-en"`、`"uk-en"`、`"ru-ru"`）。                                        |
+| `backend`           | `Optional[str]`   | `"duckduckgo"` | 用于搜索的后端。                                                                            |
+
+## 工具包函数
+
+| 函数        | 描述                                                          |
+| --------------- | -------------------------------------------------------------------- |
+| `duckduckgo_search` | 使用 DuckDuckGo 搜索网页。 |
+| `duckduckgo_news`   | 使用 DuckDuckGo 搜索新闻。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/duckduckgo.py)

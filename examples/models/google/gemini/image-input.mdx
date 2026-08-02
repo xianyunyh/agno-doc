@@ -1,0 +1,78 @@
+---
+title: "Google Image Input"
+description: "Pass an image URL to a Gemini agent and fetch related news with web search."
+source: cookbook/90_models/google/gemini/image_input.py
+---
+
+```python image_input.py
+"""
+Google Image Input
+==================
+
+Cookbook example for `google/gemini/image_input.py`.
+"""
+
+from agno.agent import Agent
+from agno.media import Image
+from agno.models.google import Gemini
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Gemini(id="gemini-2.0-flash-exp"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+agent.print_response(
+    "Tell me about this image and give me the latest news about it.",
+    images=[
+        Image(
+            url="https://upload.wikimedia.org/wikipedia/commons/b/bf/Krakow_-_Kosciol_Mariacki.jpg"
+        ),
+    ],
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `image_input.py`, then run:
+    ```bash
+    python image_input.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/image_input.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/image_input.py)

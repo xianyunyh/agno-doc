@@ -1,0 +1,78 @@
+---
+title: "Knowledge"
+description: "Answer questions from a PDF knowledge base in PgVector using a Perplexity sonar-pro agent."
+source: cookbook/90_models/perplexity/knowledge.py
+---
+
+```python knowledge.py
+"""Run `uv pip install ddgs sqlalchemy pgvector pypdf openai google.generativeai` to install dependencies."""
+
+from agno.agent import Agent
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.models.perplexity import Perplexity
+from agno.vectordb.pgvector import PgVector
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+knowledge = Knowledge(
+    vector_db=PgVector(
+        table_name="recipes",
+        db_url=db_url,
+        embedder=OpenAIEmbedder(),
+    ),
+)
+# Add content to the knowledge
+knowledge.insert(url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf")
+
+agent = Agent(model=Perplexity(id="sonar-pro"), knowledge=knowledge)
+agent.print_response("How to make Thai curry?", markdown=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "psycopg[binary]" beautifulsoup4 openai pgvector pypdf sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    export PERPLEXITY_API_KEY="your_perplexity_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    $Env:PERPLEXITY_API_KEY="your_perplexity_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the example">
+    Save the code above as `knowledge.py`, then run:
+    ```bash
+    python knowledge.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/perplexity/knowledge.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/perplexity/knowledge.py)

@@ -1,0 +1,141 @@
+---
+title: ScrapeGraph
+description: ScrapeGraphTools 让 Agent 能够从网页提取结构化数据、将内容转换为 markdown 并检索原始 HTML 内容。
+---
+
+**ScrapeGraphTools** 让 Agent 能够使用 ScrapeGraphAI API 从网页提取结构化数据、将内容转换为 markdown 并检索原始 HTML 内容。
+
+该工具包提供 5 个核心能力：
+
+1. **smartscraper**：使用自然语言提示提取结构化数据
+2. **markdownify**：将网页转换为 markdown 格式
+3. **searchscraper**：搜索网页并提取信息
+4. **crawl**：带结构化数据提取爬取网站
+5. **scrape**：从网站获取原始 HTML 内容
+
+当你需要以下内容时，scrape 方法特别有用：
+- 完整的 HTML 源代码
+- 供进一步处理的原始内容
+- HTML 结构分析
+- 需要以不同方式解析的内容
+
+所有方法在需要时都支持重型 JavaScript 渲染。
+
+## 前提条件
+
+安装带 ScrapeGraphAI 和 OpenAI 客户端的 Agno：
+
+```shell
+uv pip install -U agno scrapegraph-py openai
+```
+
+从 [ScrapeGraphAI](https://scrapegraphai.com) 和 [OpenAI](https://platform.openai.com/api-keys) 获取 API 密钥，然后设置两个环境变量：
+
+<CodeGroup>
+```bash Mac/Linux
+export SGAI_API_KEY="your_scrapegraph_api_key_here"
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+```bash Windows
+$Env:SGAI_API_KEY="your_scrapegraph_api_key_here"
+$Env:OPENAI_API_KEY="your_openai_api_key_here"
+```
+</CodeGroup>
+
+## 示例
+
+以下 Agent 将使用 smartscraper 工具从网站提取结构化数据：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.scrapegraph import ScrapeGraphTools
+
+agent_model = OpenAIResponses(id="gpt-5.2")
+scrapegraph_smartscraper = ScrapeGraphTools(enable_smartscraper=True)
+
+agent = Agent(
+    tools=[scrapegraph_smartscraper], model=agent_model, markdown=True, stream=True
+)
+
+agent.print_response("""
+Use smartscraper to extract the following from https://www.wired.com/category/science/:
+- News articles
+- Headlines
+- Images
+- Links
+- Author
+""")
+```
+
+### 原始 HTML 抓取
+
+从网站获取完整 HTML 内容以进行自定义处理：
+
+```python
+# Enable scrape method for raw HTML content
+scrapegraph_scrape = ScrapeGraphTools(enable_scrape=True, enable_smartscraper=False)
+
+scrape_agent = Agent(
+    tools=[scrapegraph_scrape],
+    model=agent_model,
+    markdown=True,
+    stream=True,
+)
+
+scrape_agent.print_response(
+    "Use the scrape tool to get the complete raw HTML content from https://en.wikipedia.org/wiki/2025_FIFA_Club_World_Cup"
+)
+```
+
+### 带 JavaScript 渲染的所有函数
+
+启用所有函数：
+
+```python
+# Enable all ScrapeGraph functions
+scrapegraph_all = Agent(
+    tools=[
+        ScrapeGraphTools(all=True, render_heavy_js=True)
+    ],  # render_heavy_js=True scrapes all JavaScript
+    model=agent_model,
+    markdown=True,
+    stream=True,
+)
+
+scrapegraph_all.print_response("""
+Use any appropriate scraping method to extract comprehensive information from https://www.wired.com/category/science/:
+- News articles and headlines
+- Convert to markdown if needed
+- Search for specific information
+""")
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `api_key` | `Optional[str]` | `None` | ScrapeGraphAI API 密钥。如果未提供，则使用 SCRAPEGRAPH_API_KEY 环境变量。 |
+| `openai_api_key` | `Optional[str]` | `None` | OpenAI API 密钥。如果未提供，则使用 OPENAI_API_KEY 环境变量。 |
+| `enable_smart_scraper` | `bool` | `True` | 启用 smartscraper 功能。 |
+| `enable_markdownify` | `bool` | `True` | 启用 markdownify 功能。 |
+| `enable_search_scraper` | `bool` | `True` | 启用 searchscraper 功能。 |
+| `enable_crawl` | `bool` | `True` | 启用 crawl 功能。 |
+| `enable_scrape` | `bool` | `True` | 启用 scrape 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `smart_scraper` | 使用自然语言提示从网页提取结构化数据。 |
+| `markdownify` | 将网页转换为 markdown。 |
+| `search_scraper` | 搜索网页并提取信息。 |
+| `crawl` | 带结构化数据提取爬取网站。 |
+| `scrape` | 获取网站的原始 HTML。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/scrapegraph.py)
+- [ScrapeGraphAI 文档](https://scrapegraphai.com)

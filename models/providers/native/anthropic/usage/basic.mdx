@@ -1,0 +1,51 @@
+---
+title: Basic Agent
+description: Run a Claude-powered Agno agent and print its response.
+---
+
+```python basic.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5-20250929"),
+    markdown=True,
+)
+
+if __name__ == "__main__":
+    agent.print_response("Write a two-sentence horror story.")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U "agno[anthropic]"
+    ```
+  </Step>
+
+  <Step title="Set your API key">
+    <CodeGroup>
+
+    ```bash Mac/Linux
+    export ANTHROPIC_API_KEY="your_anthropic_api_key"
+    ```
+
+    ```powershell Windows
+    $Env:ANTHROPIC_API_KEY="your_anthropic_api_key"
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Save and run">
+    Save the example as `basic.py`, then run:
+
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

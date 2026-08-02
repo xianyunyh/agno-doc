@@ -1,0 +1,265 @@
+---
+title: 输出审查
+sidebarTitle: 输出审查
+description: 在步骤执行后暂停，在输出流向下游之前审查、编辑或拒绝。
+keywords: [workflow, HITL, output review, post-execution, retry, feedback, edit, conditional review]
+---
+
+输出审查会在步骤执行**之后**暂停 Workflow，让人类在输出进入下一步之前检查它。这与执行前确认互补，后者在步骤运行**之前**暂停。
+
+在原语上使用 [`human_review=HumanReview(...)`](/workflows/hitl/human-review) 配置。`Step` 上的平面参数（例如 `requires_output_review=True`）为向后兼容仍然有效。
+
+支持用于 [Step](/workflows/hitl/step)、[Router](/workflows/hitl/router#output-review) 和 [Loop](/workflows/hitl/loop#iteration-review)（通过 `HumanReview` 上的 `requires_iteration_review`）。
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="email_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="draft_email",
+            agent=draft_agent,
+            human_review=HumanReview(
+                requires_output_review=True,
+                output_review_message="Review the email draft before sending",
+                on_reject=OnReject.cancel,
+            ),
+        ),
+        Step(name="send_email", agent=send_agent),
+    ],
+)
+
+run_output = workflow.run("Draft an email about the Friday standup")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_output_review:
+        print(req.step_output.content)
+
+        if user_approves():
+            req.confirm()
+        else:
+            req.reject()
+
+    run_output = workflow.continue_run(run_output)
+```
+
+步骤执行，然后 Workflow 暂停，完整输出可在 `req.step_output` 中获取。审查者在恢复前调用 `confirm()`、`reject()` 或 `edit()`。
+
+## 参数
+
+在 `HumanReview` 内传入这些字段。完整字段列表、默认值和校验规则参见 [HumanReview 配置](/workflows/hitl/human-review)。
+
+| 字段 | 类型 | 默认值 | 描述 |
+|-------|------|---------|-------------|
+| `requires_output_review` | `bool \| Callable[[StepOutput], bool]` | `False` | 执行后暂停审查。传入可调用对象实现[条件审查](#conditional-review) |
+| `output_review_message` | `str` | `None` | 向审查者显示的消息 |
+| `on_reject` | `OnReject` | `OnReject.skip` | 拒绝时的操作：`skip`、`cancel`、`retry` |
+| `max_retries` | `int` | `3` | `on_reject=OnReject.retry` 时的最大重试次数 |
+| `timeout` | `int` | `None` | 自动解决前的秒数。仅适用于 Step。参见[超时](/workflows/hitl/timeout) |
+| `on_timeout` | `OnTimeout` | `OnTimeout.cancel` | 超时到期时的操作。参见[超时](/workflows/hitl/timeout) |
+
+## 审查者操作
+
+| 方法 | 效果 |
+|--------|--------|
+| `req.confirm()` | 按原样接受输出。继续下一步 |
+| `req.reject()` | 拒绝输出。行为取决于 `on_reject` |
+| `req.reject(feedback="...")` | 带反馈拒绝。反馈在[重试](#reject-with-retry)时发送给 Agent |
+| `req.edit("new output")` | 带修改接受。编辑后的输出替换原输出 |
+
+## 拒绝并重试
+
+设置 `on_reject=OnReject.retry`，审查者拒绝时重新执行步骤。配合 `reject(feedback=...)` 在下次尝试时把审查者的反馈发送给 Agent。
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="email_review_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="draft_email",
+            agent=draft_agent,
+            human_review=HumanReview(
+                requires_output_review=True,
+                output_review_message="Review the email draft",
+                on_reject=OnReject.retry,
+                max_retries=3,
+            ),
+        ),
+        Step(name="send_email", agent=send_agent),
+    ],
+)
+
+run_output = workflow.run("Draft an email about the Friday standup")
+
+while run_output.is_paused:
+    for req in run_output.steps_requiring_output_review:
+        print(f"Attempt {req.retry_count + 1}:")
+        print(req.step_output.content)
+
+        if user_approves():
+            req.confirm()
+        else:
+            feedback = input("What should change? ")
+            req.reject(feedback=feedback)
+
+    run_output = workflow.continue_run(run_output)
+```
+
+反馈字符串会在下次执行时作为 `"Feedback from reviewer: ..."` 注入 Agent 的消息。没有反馈时，步骤只是用相同的输入重新运行。
+
+### 重试行为
+
+| 场景 | 结果 |
+|----------|--------|
+| 使用 `on_reject=OnReject.retry` 拒绝 | 步骤重新执行，`retry_count` 递增。先前的输出从收集的输出中移除 |
+| 带反馈拒绝 | 反馈在下次尝试时传递给 Agent |
+| `max_retries` 用完 | Workflow 以最大重试消息取消 |
+
+## 编辑输出
+
+带修改接受。编辑后的内容在流入下一步之前替换原始步骤输出。当修改很小、完全重试会造成浪费时使用。
+
+```python
+run_output = workflow.run("Draft an email about the Friday standup")
+
+if run_output.is_paused:
+    for req in run_output.steps_requiring_output_review:
+        print(req.step_output.content)
+
+        choice = input("[a]pprove / [e]dit / [r]eject: ").strip().lower()
+
+        if choice == "a":
+            req.confirm()
+        elif choice == "e":
+            edited = input("Enter corrected output: ")
+            req.edit(edited)
+        else:
+            req.reject()
+
+    run_output = workflow.continue_run(run_output)
+```
+
+`edit()` 设置 `confirmed=True` 并存储编辑后的内容。恢复时，编辑后的输出在收集的输出中替换原输出。
+
+## 条件审查
+
+在 `HumanReview` 中向 `requires_output_review` 传入可调用对象，在运行时评估是否需要审查。谓词接收 `StepOutput`，返回 `True` 暂停，`False` 自动批准。
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview, StepOutput
+from agno.db.sqlite import SqliteDb
+
+def needs_review(step_output: StepOutput) -> bool:
+    """Only review outputs longer than 200 characters."""
+    content = str(step_output.content) if step_output.content else ""
+    return len(content) > 200
+
+workflow = Workflow(
+    name="conditional_review_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="draft_email",
+            agent=draft_agent,
+            human_review=HumanReview(
+                requires_output_review=needs_review,
+                output_review_message="Long email detected. Review before sending",
+                on_reject=OnReject.retry,
+                max_retries=2,
+            ),
+        ),
+        Step(name="send_email", agent=send_agent),
+    ],
+)
+```
+
+常见的审查谓词：
+
+| 条件 | 示例 |
+|-----------|---------|
+| 输出长度 | `len(str(output.content)) > 200` |
+| 包含敏感关键字 | `"password" in str(output.content).lower()` |
+| 置信度分数 | `output.content.confidence < 0.8`（结构化输出时） |
+| 随机抽样 | `random.random() < 0.1`，10% 审查率 |
+
+## 完整审查循环
+
+包含全部三种审查者操作的完整模式：
+
+```python
+from agno.workflow import Workflow, OnReject
+from agno.workflow.step import Step
+from agno.workflow.types import HumanReview
+from agno.db.sqlite import SqliteDb
+
+workflow = Workflow(
+    name="review_workflow",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="draft",
+            agent=draft_agent,
+            human_review=HumanReview(
+                requires_output_review=True,
+                output_review_message="Review the draft",
+                on_reject=OnReject.retry,
+                max_retries=3,
+            ),
+        ),
+        Step(name="publish", agent=publish_agent),
+    ],
+)
+
+run_output = workflow.run("Write a client email")
+
+while run_output.is_paused:
+    for req in run_output.steps_requiring_output_review:
+        print(req.step_output.content)
+
+        choice = input("[a]pprove / [r]eject / [e]dit: ")
+        if choice == "a":
+            req.confirm()
+        elif choice == "r":
+            feedback = input("What should change? ")
+            req.reject(feedback=feedback)
+        elif choice == "e":
+            edited = input("Enter corrected output: ")
+            req.edit(edited)
+
+    run_output = workflow.continue_run(run_output)
+```
+
+## StepRequirement 属性
+
+步骤因输出审查暂停时，`StepRequirement` 包含：
+
+| 属性 | 类型 | 描述 |
+|----------|------|-------------|
+| `step_name` | `str` | 暂停步骤的名称 |
+| `step_output` | `StepOutput` | 待审查的步骤输出 |
+| `output_review_message` | `str` | 来自步骤配置的消息 |
+| `retry_count` | `int` | 到目前为止的重试次数 |
+| `rejection_feedback` | `str` | 上次拒绝的反馈 |
+| `timeout_at` | `datetime` | 超时到期时间（如果设置） |
+
+## 开发者资源
+
+- [HumanReview 配置](/workflows/hitl/human-review)
+- [Workflow HITL 概览](/workflows/hitl/overview)
+- [超时](/workflows/hitl/timeout)
+- [Step 参考](/reference/workflows/step)
+- [Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/output_review)
+

@@ -1,0 +1,70 @@
+---
+title: "Hugging Face GPT-OSS Essay Writer"
+description: "Write a 300-word essay on a user topic with GPT-OSS 120B on Hugging Face."
+source: cookbook/90_models/huggingface/llama_essay_writer.py
+---
+
+```python llama_essay_writer.py
+"""
+Huggingface Llama Essay Writer
+==============================
+
+Cookbook example for `huggingface/llama_essay_writer.py`.
+"""
+
+from agno.agent import Agent
+from agno.models.huggingface import HuggingFace
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=HuggingFace(
+        id="openai/gpt-oss-120b",
+        max_tokens=4096,
+    ),
+    description="You are an essay writer. Write a 300 words essay on topic that will be provided by user",
+)
+agent.print_response("topic: AI")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno huggingface-hub
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export HF_TOKEN="your_hf_token_here"
+    ```
+
+    ```bash Windows
+    $Env:HF_TOKEN="your_hf_token_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `llama_essay_writer.py`, then run:
+    ```bash
+    python llama_essay_writer.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/huggingface/llama_essay_writer.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/huggingface/llama_essay_writer.py)

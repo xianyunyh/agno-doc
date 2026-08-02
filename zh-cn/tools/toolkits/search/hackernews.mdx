@@ -1,0 +1,54 @@
+---
+title: Hacker News
+description: "使用 HackerNewsTools 的 get_top_hackernews_stories 和 get_user_details 函数获取热门 Hacker News 故事和用户详情。"
+---
+
+**HackerNewsTools** 让 Agent 能够从 Hacker News 获取热门故事和用户详情。
+
+## 前提条件
+
+以下示例需要 `anthropic` 库。
+
+```shell
+uv pip install -U anthropic
+```
+
+## 示例
+
+以下 Agent 将撰写关于 Hacker News 热门初创公司和产品的报告。
+
+```python cookbook/91_tools/hackernews_tools.py
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.hackernews import HackerNewsTools
+
+agent = Agent(
+    model=Claude(id="claude-sonnet-4-5"),
+    tools=[HackerNewsTools()],
+    markdown=True,
+)
+
+agent.print_response(
+    "Write a report on trending startups and products.", stream=True
+)
+```
+
+## 工具包参数
+
+| 参数          | 类型   | 默认值 | 描述                    |
+| ------------------ | ------ | ------- | ------------------------------ |
+| `enable_get_top_stories`  | `bool` | `True`  | 启用获取热门故事。  |
+| `enable_get_user_details` | `bool` | `True`  | 启用获取用户详情。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+| `timeout` | `int` | `30` | 每个请求的 HTTP 超时时间（秒）。 |
+
+## 工具包函数
+
+| 函数                     | 描述                                                                                                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_top_hackernews_stories` | 从 Hacker News 检索热门故事。参数包括 `num_stories` 指定要返回的故事数量（默认 10）。以 JSON 格式返回热门故事。 |
+| `get_user_details`           | 按用户名检索 Hacker News 用户的详情。参数包括 `username` 指定用户。以 JSON 格式返回用户详情。                       |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/hackernews.py)

@@ -1,0 +1,43 @@
+---
+title: Async Basic Agent
+description: Run an NVIDIA agent asynchronously with aprint_response().
+---
+
+## Code
+
+```python basic.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.nvidia import Nvidia
+
+agent = Agent(model=Nvidia(id="meta/llama-3.3-70b-instruct"), markdown=True)
+
+asyncio.run(agent.aprint_response("Share a 2 sentence horror story"))
+
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export NVIDIA_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

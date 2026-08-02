@@ -1,0 +1,79 @@
+---
+title: "Google Audio Input Bytes Content"
+description: "Pass a downloaded WAV file to Gemini as raw audio bytes for analysis."
+source: cookbook/90_models/google/gemini/audio_input_bytes_content.py
+---
+
+```python audio_input_bytes_content.py
+"""
+Google Audio Input Bytes Content
+================================
+
+Cookbook example for `google/gemini/audio_input_bytes_content.py`.
+"""
+
+import requests
+from agno.agent import Agent
+from agno.media import Audio
+from agno.models.google import Gemini
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Gemini(id="gemini-3.5-flash"),
+    markdown=True,
+)
+
+url = "https://openaiassets.blob.core.windows.net/$web/API/docs/audio/alloy.wav"
+
+# Download the audio file from the URL as bytes
+response = requests.get(url)
+audio_content = response.content
+
+agent.print_response(
+    "Tell me about this audio",
+    audio=[Audio(content=audio_content)],
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai requests
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `audio_input_bytes_content.py`, then run:
+    ```bash
+    python audio_input_bytes_content.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/audio_input_bytes_content.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/audio_input_bytes_content.py)

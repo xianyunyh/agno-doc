@@ -1,0 +1,82 @@
+---
+title: "Llama Reasoning Tools"
+description: "Llama 4 Maverick pairs ReasoningTools with YFinanceTools to report on the NVDA stock price."
+source: cookbook/10_reasoning/tools/llama_reasoning_tools.py
+---
+
+```python llama_reasoning_tools.py
+"""
+Llama Reasoning Tools
+=====================
+
+Demonstrates this reasoning cookbook example.
+"""
+
+from agno.agent import Agent
+from agno.models.meta import Llama
+from agno.tools.reasoning import ReasoningTools
+from agno.tools.yfinance import YFinanceTools
+
+
+# ---------------------------------------------------------------------------
+# Create Example
+# ---------------------------------------------------------------------------
+def run_example() -> None:
+    reasoning_agent = Agent(
+        model=Llama(id="Llama-4-Maverick-17B-128E-Instruct-FP8"),
+        tools=[
+            ReasoningTools(
+                enable_think=True,
+                enable_analyze=True,
+                add_instructions=True,
+            ),
+            YFinanceTools(),
+        ],
+        instructions="Use tables where possible",
+        markdown=True,
+    )
+    reasoning_agent.print_response(
+        "What is the NVDA stock price? Write me a report",
+        show_full_reasoning=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Run Example
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    run_example()
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno llama-api-client yfinance
+    ```
+  </Step>
+
+  <Step title="Export your Meta Llama API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export LLAMA_API_KEY="your_llama_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:LLAMA_API_KEY="your_llama_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `llama_reasoning_tools.py`, then run:
+    ```bash
+    python llama_reasoning_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/10_reasoning/tools/llama_reasoning_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/10_reasoning/tools/llama_reasoning_tools.py)

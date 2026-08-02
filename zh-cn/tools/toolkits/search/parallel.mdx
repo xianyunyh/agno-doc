@@ -1,0 +1,228 @@
+---
+title: Parallel
+description: "将 Parallel 与 Agno 结合使用，实现 AI 优化的网页搜索和内容提取。"
+keywords: [parallel, web search, extract, task api, monitor api, deep research, web monitoring, citations]
+---
+
+**ParallelTools** 让 Agent 能够使用 [Parallel 的 API](https://docs.parallel.ai/home) 执行 AI 优化的网页搜索和内容提取。
+
+| API | 速度 | 用例 |
+|-----|-------|----------|
+| **Search** | 1-5 秒 | 快速网页查询、收集来源 |
+| **Extract** | 1-5 秒 | 从特定 URL 提取内容 |
+| **Task** | 10 秒-25 分钟 | 带结构化输出和引用的深度研究 |
+| **Monitor** | 计划执行 | 随时间跟踪主题、检测变化 |
+
+## 前提条件
+
+以下示例需要 `parallel-web` 和 `openai` 库，以及可以从 [Parallel](https://platform.parallel.ai) 获取的 API 密钥。
+
+```shell
+uv pip install -U parallel-web openai
+```
+
+```shell
+export PARALLEL_API_KEY=***
+```
+
+## Search API
+
+快速网页搜索以获取近期信息。返回由 Agent 综合的原始结果。
+
+```python
+from agno.agent import Agent
+from agno.tools.parallel import ParallelTools
+
+agent = Agent(
+    tools=[ParallelTools(
+        max_results=10,
+        include_domains=["techcrunch.com", "wired.com"],
+    )],
+    markdown=True,
+)
+
+agent.print_response("What are the latest developments in AI agents?")
+```
+
+## Extract API
+
+从特定 URL 提取内容，以干净的 markdown 格式返回。处理 JavaScript 密集型页面和 PDF。
+
+```python
+from agno.agent import Agent
+from agno.tools.parallel import ParallelTools
+
+agent = Agent(
+    tools=[ParallelTools(
+        enable_search=False,
+        enable_extract=True,
+    )],
+    markdown=True,
+)
+
+agent.print_response(
+    "Extract the product features from https://parallel.ai and https://docs.parallel.ai"
+)
+```
+
+## Task API
+
+带结构化输出和引用的深度研究。用于公司信息丰富、市场研究和分析任务。
+
+```python
+from agno.agent import Agent
+from agno.tools.parallel import ParallelTools
+
+# Define the schema for structured output
+enrichment_tools = ParallelTools(
+    enable_search=False,
+    enable_extract=False,
+    enable_task=True,
+    default_processor="base",
+    default_output_schema={
+        "type": "json",
+        "json_schema": {
+            "type": "object",
+            "properties": {
+                "company_name": {"type": "string"},
+                "headquarters": {"type": "string"},
+                "employee_count": {"type": "string"},
+                "total_funding": {"type": "string"},
+                "key_investors": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
+            },
+            "required": ["company_name"],
+        },
+    },
+)
+
+agent = Agent(
+    tools=[enrichment_tools],
+    markdown=True,
+    instructions="Use create_task() to research, then get_task_result() to retrieve data.",
+)
+
+agent.print_response("Research Anthropic and return structured company data")
+```
+
+### 任务处理器
+
+| 处理器 | 速度 | 深度 | 用例 |
+|-----------|-------|-------|----------|
+| `lite` | 约 10 秒 | 表面 | 快速事实、简单查询 |
+| `base` | 约 60 秒 | 标准 | 公司研究、市场分析 |
+| `pro` | 约 5 分钟 | 深度 | 全面报告 |
+| `ultra` | 约 25 分钟 | 详尽 | 尽职调查、学术研究 |
+
+在工具包级别使用 `default_processor` 设置。
+
+### 输出模式类型
+
+| 类型 | 描述 |
+|------|-------------|
+| `{"type": "auto"}` | 从查询自动检测结构 |
+| `{"type": "text"}` | 纯文本响应 |
+| `{"type": "json", "json_schema": {...}}` | 匹配你模式的结构化 JSON |
+| `"description string"` | 从描述自动生成模式 |
+
+## Monitor API
+
+随时间跟踪主题并检测变化。按计划运行监视器以捕获新发展。
+
+```python
+from agno.agent import Agent
+from agno.tools.parallel import ParallelTools
+
+monitor_tools = ParallelTools(
+    enable_search=False,
+    enable_extract=False,
+    enable_monitor=True,
+    default_monitor_frequency="1d",
+    default_monitor_processor="lite",
+)
+
+agent = Agent(
+    tools=[monitor_tools],
+    markdown=True,
+    instructions="""Track competitors using:
+    - create_monitor(query): Start tracking
+    - list_monitors(): See active monitors
+    - get_monitor_events(monitor_id): Get detected changes
+    - cancel_monitor(monitor_id): Stop tracking
+    """,
+)
+
+# Create monitors
+agent.print_response("Create monitors to track OpenAI and Anthropic product launches")
+
+# Later: check for events
+agent.print_response("List my monitors and fetch recent events")
+```
+
+### 监视器频率
+
+| 频率 | 值 | 用例 |
+|-----------|-------|----------|
+| 每小时 | `"1h"` | 快速变化的市场、突发新闻 |
+| 每日 | `"1d"` | 一般竞争情报 |
+| 每周 | `"1w"` | 行业趋势 |
+| 每月 | `"30d"` | 季度审查 |
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `api_key` | `Optional[str]` | `None` | Parallel API 密钥。回退到 `PARALLEL_API_KEY` 环境变量。 |
+| `enable_search` | `bool` | `True` | 启用 Search API。 |
+| `enable_extract` | `bool` | `True` | 启用 Extract API。 |
+| `enable_task` | `bool` | `False` | 启用 Task API（深度研究）。 |
+| `enable_monitor` | `bool` | `False` | 启用 Monitor API（网页跟踪）。 |
+| `all` | `bool` | `False` | 启用所有工具。覆盖单个标志。 |
+| `max_results` | `int` | `10` | 搜索的默认最大结果数。 |
+| `max_chars_per_result` | `int` | `10000` | 每个搜索结果的最大默认字符数。 |
+| `mode` | `Optional[str]` | `None` | 搜索模式：`"turbo"`、`"basic"` 或 `"advanced"`。未设置时使用 `"advanced"`。 |
+| `include_domains` | `Optional[List[str]]` | `None` | 将搜索限制在这些域名。 |
+| `exclude_domains` | `Optional[List[str]]` | `None` | 从搜索中排除这些域名。 |
+| `max_age_seconds` | `Optional[int]` | `None` | 缓存年龄阈值（最小 600）。 |
+| `disable_cache_fallback` | `Optional[bool]` | `None` | 禁用缓存回退行为。 |
+| `default_processor` | `str` | `"base"` | Task API 处理器层级。 |
+| `default_monitor_processor` | `Literal["lite", "base"]` | `"lite"` | Monitor API 处理器。 |
+| `default_monitor_frequency` | `str` | `"1d"` | 监视器运行频率。 |
+| `default_timeout` | `int` | `1800` | 任务结果超时时间（秒）。 |
+| `default_output_schema` | `Optional[Union[Dict, str]]` | `None` | 结构化任务输出的模式。 |
+
+## 工具包函数
+
+### Search 和 Extract API
+
+| 函数 | 描述 |
+|----------|-------------|
+| `parallel_search` | 使用自然语言目标搜索网页。返回 URL、标题、发布日期和摘录。参数：`objective`（str）、`search_queries`（list）、`max_results`（int）、`max_chars_per_result`（int）。 |
+| `parallel_extract` | 从 URL 提取内容。返回带摘录或完整内容的干净 markdown。参数：`urls`（list）、`objective`（str）、`search_queries`（list）、`max_chars_per_excerpt`（int）、`full_content`（bool）、`max_chars_for_full_content`（int）。 |
+
+### Task API
+
+| 函数 | 描述 |
+|----------|-------------|
+| `create_task` | 创建研究任务而不等待。返回 `run_id` 供以后检索。参数：`query`（str）。 |
+| `get_task_result` | 获取已完成的任务结果。阻塞直到完成或超时。返回结构化内容和引用。参数：`run_id`（str）。 |
+| `get_task_status` | 不阻塞地检查任务状态。返回状态、处理器和时间戳。参数：`run_id`（str）。 |
+
+### Monitor API
+
+| 函数 | 描述 |
+|----------|-------------|
+| `create_monitor` | 为查询创建监视器。返回 `monitor_id`、状态、频率。参数：`query`（str）。 |
+| `get_monitor` | 检索监视器配置。参数：`monitor_id`（str）。 |
+| `update_monitor` | 更新频率或查询。参数：`monitor_id`（str）、`frequency`（str）、`query`（str）。 |
+| `list_monitors` | 列出所有监视器，支持可选过滤器。参数：`status`（"active"/"cancelled"）、`monitor_type`（"event_stream"/"snapshot"）、`limit`（int）。 |
+| `get_monitor_events` | 获取检测到的变化。返回带内容和引用的事件。参数：`monitor_id`（str）、`include_completions`（bool）、`limit`（int）。 |
+| `cancel_monitor` | 永久停止监视器。参数：`monitor_id`（str）。 |
+
+## 开发资源
+
+- [Cookbook 示例](https://github.com/agno-agi/agno/tree/main/cookbook/91_tools/parallel)
+- [Parallel SDK 文档](https://docs.parallel.ai)
+- [Parallel API 参考](https://docs.parallel.ai/api-reference)

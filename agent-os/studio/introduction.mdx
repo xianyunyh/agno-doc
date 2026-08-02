@@ -1,0 +1,138 @@
+---
+title: "Overview"
+description: "A visual editor in AgentOS to build Agents, Teams, and Workflows."
+---
+
+Build and orchestrate Agents, Teams, and Workflows on a live canvas with AgentOS Studio.
+
+<Frame>
+  <video
+    autoPlay
+    muted
+    loop
+    playsInline
+    style={{ borderRadius: "0.5rem", width: "100%", height: "auto" }}
+  >
+    <source src="/videos/studio.mp4" type="video/mp4" />
+  </video>
+</Frame>
+
+## Concepts
+
+**[Agents](/agent-os/studio/agents)**:
+Build an agent by giving it a model, tools, and instructions. Add knowledge and memory to ground its responses and remember context.
+
+**[Teams](/agent-os/studio/teams)**:
+Build a multi-agent team that works toward a shared goal. Choose how the leader coordinates with members using `coordinate`, `route`, `broadcast`, or `tasks` mode.
+
+**[Workflows](/agent-os/studio/workflows)**:
+Orchestrate agents and teams into step-based pipelines. Control the flow with loops, conditions, routers, and parallel execution. Use functions or CEL expressions to evaluate conditions and selectors.
+
+**[Registry](/agent-os/studio/registry)**:
+Register the components Studio composes with: tools, models, databases, schemas, knowledge, memory managers, and session summary managers. Register existing agents and teams to reuse them as members in Studio teams or steps in Studio workflows.
+
+## How It Works
+
+Studio connects to your running AgentOS instance and uses a Registry to populate available components.
+Build visually, test interactively, and publish when ready.
+
+1. Register your tools, models, databases, and schemas in a `Registry`
+2. Pass the registry **and a database** to `AgentOS`
+3. Open Studio in the [AgentOS Control Plane](https://os.agno.com/studio/agents) to start building
+
+```python
+from agno.os import AgentOS
+from agno.db.postgres import PostgresDb
+from agno.registry import Registry
+from agno.models.openai import OpenAIChat
+from agno.tools.websearch import WebSearchTools
+
+db = PostgresDb(db_url="postgresql+psycopg://ai:ai@localhost:5532/ai")
+
+registry = Registry(
+    name="My Registry",
+    tools=[WebSearchTools()],
+    models=[OpenAIChat(id="gpt-5-mini")],
+    dbs=[db],
+)
+
+agent_os = AgentOS(
+    id="my-app",
+    db=db,  # Studio requires db to save and load agents, teams, and workflows
+    registry=registry,
+)
+
+app = agent_os.get_app()
+```
+
+## Development Lifecycle
+
+Studio manages the full development lifecycle: build, test, publish, and version your agents, teams, and workflows.
+
+### 1. Build
+
+Create your agent, team, or workflow using the visual builder. Use tools, models, and knowledge bases from the Registry. Add instructions and configure the settings.
+
+<img
+  src="/images/agent-os-studio-create.png"
+  alt="Create an agent in Studio"
+/>
+
+### 2. Save Draft or Publish Directly
+
+- Save your work as a draft or publish directly. Drafts can be edited and updated. Drafts help you test your component before publishing it.
+- Publish or draft multiple versions to checkpoint your progress.
+
+### 3. Test
+
+Once saved, test your draft or published version in the AgentOS UI:
+
+- **Chat Page**:
+  - Interact with your agent, team, or workflow in real time
+  - Run a specific version of the component by selecting it in the dropdown
+
+  <img
+    src="/images/agent-os-studio-chat-page-versioning.png"
+    alt="Run specific version of the component in the chat page"
+    style={{ borderRadius: "8px" }}
+  />
+
+- **View Traces**: Inspect tool calls, model responses, and reasoning for each run
+- **Debug Mode**: Enable verbose logging to troubleshoot issues
+
+
+<Warning>
+  Before publishing, test and make sure your agent handles edge cases and
+  unexpected inputs gracefully.
+</Warning>
+
+### 4. Manage Versions
+
+Access the full version history for any agent, team, or workflow:
+
+<img
+  src="/images/agent-os-studio-versions-page.png"
+  alt="Versions page in Studio"
+  style={{ borderRadius: "16px" }}
+/>
+Two actions are available on this page:
+- **Restore**: open a draft for editing in Studio.
+- **Set Current**: choose which published version the API serves.
+
+Drafts are mutable: you can edit them in Studio and delete them. Published versions are immutable and undeletable. To change a published version, publish a new one. Only published versions can be set as current.
+
+
+<Tip>
+  Use descriptive version labels like `v1.2-improved-instructions` or
+  `before-refactor` to make it easy to identify versions later.
+</Tip>
+
+## Next Steps
+
+| Task                  | Guide                                                            |
+| --------------------- | ---------------------------------------------------------------- |
+| Build an agent        | [Studio Agents](/agent-os/studio/agents)                         |
+| Create a workflow     | [Studio Workflows](/agent-os/studio/workflows)                   |
+| Compose a team        | [Studio Teams](/agent-os/studio/teams)                           |
+| Set up the registry   | [Studio Registry](/agent-os/studio/registry)                     |
+| Browse component APIs | [Components API reference](/reference-api/schema/components/list-components) |

@@ -1,0 +1,85 @@
+---
+title: Postgres
+description: PostgresTools 工具包让 Agent 能够与 PostgreSQL 数据库交互。
+sidebarTitle: Postgres
+keywords: [postgres, database]
+---
+
+**PostgresTools** 让 Agent 能够与 PostgreSQL 数据库交互。
+
+## 前提条件
+
+以下示例需要 `psycopg` 和 `openai` 库。
+
+```shell
+uv pip install -U "psycopg[binary]" openai
+```
+
+你还需要一个数据库。以下示例使用运行在 Docker 容器中的 Postgres 数据库。
+
+```shell
+docker run -d \
+  -e POSTGRES_DB=ai \
+  -e POSTGRES_USER=ai \
+  -e POSTGRES_PASSWORD=ai \
+  -e PGDATA=/var/lib/postgresql \
+  -v pgvolume:/var/lib/postgresql \
+  -p 5532:5432 \
+  --name pgvector \
+  agnohq/pgvector:18
+```
+
+## 示例
+
+以下 Agent 将列出数据库中的所有表。
+
+```python cookbook/91_tools/postgres_tools.py
+from agno.agent import Agent
+from agno.tools.postgres import PostgresTools
+
+agent = Agent(
+    tools=[
+        PostgresTools(
+            host="localhost",
+            port=5532,
+            db_name="ai",
+            user="ai",
+            password="ai",
+            table_schema="ai",
+        )
+    ]
+)
+
+agent.print_response(
+    "List the tables in the database and summarize one of the tables", markdown=True
+)
+```
+
+## 工具包参数
+
+| 名称           | 类型                              | 默认值  | 描述                                    |
+| -------------- | --------------------------------- | -------- | ---------------------------------------------- |
+| `connection`   | `Optional[PgConnection[DictRow]]` | `None`   | 可选的现有 psycopg 连接对象。   |
+| `db_name`      | `Optional[str]`                   | `None`   | 可选的要连接的数据库名称。   |
+| `user`         | `Optional[str]`                   | `None`   | 可选的数据库认证用户名。 |
+| `password`     | `Optional[str]`                   | `None`   | 可选的数据库认证密码。 |
+| `host`         | `Optional[str]`                   | `None`   | 可选的数据库连接主机。     |
+| `port`         | `Optional[int]`                   | `None`   | 可选的数据库连接端口。     |
+| `table_schema` | `str`                             | `public` | 搜索表的模式名称。              |
+
+## 工具包函数
+
+| 函数               | 描述                                                                                                                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `show_tables`          | 检索并显示数据库中的表列表。返回表列表。                                                                                                                                                                                                   |
+| `describe_table`       | 通过返回列、数据类型和可空性来描述指定表的结构。参数包括 `table`（str）以指定表名。返回表描述。                                                                                         |
+| `summarize_table`      | 通过计算聚合来总结表，例如数值列的 min、max、平均值、标准差和非空计数，或文本列的唯一值和平均长度。参数包括 `table`（str）以指定表名。返回表的摘要。 |
+| `inspect_query`        | 使用 EXPLAIN 返回查询计划来检查 SQL 查询。参数包括 `query`（str）以指定 SQL 查询。返回查询计划。                                                                                                                                    |
+| `export_table_to_path` | 将指定表以 CSV 格式导出到给定路径。参数包括 `table`（str）以指定表名和 `path`（str）以指定保存位置。返回导出操作的结果。                                                                    |
+| `run_query`            | 执行只读 SQL 查询并返回结果。参数包括 `query`（str）以指定 SQL 查询。返回查询执行的结果。                                                                                                                           |
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/postgres.py)

@@ -1,0 +1,77 @@
+---
+title: "Tool-Enabled Accuracy Evaluation"
+description: "Score a CalculatorTools-equipped agent on computing 10! against the expected 3628800."
+source: cookbook/09_evals/accuracy/accuracy_with_tools.py
+---
+
+Demonstrates accuracy evaluation for an agent using calculator tools.
+
+```python accuracy_with_tools.py
+"""
+Tool-Enabled Accuracy Evaluation
+================================
+
+Demonstrates accuracy evaluation for an agent using calculator tools.
+"""
+
+from typing import Optional
+
+from agno.agent import Agent
+from agno.eval.accuracy import AccuracyEval, AccuracyResult
+from agno.models.openai import OpenAIChat
+from agno.tools.calculator import CalculatorTools
+
+# ---------------------------------------------------------------------------
+# Create Evaluation
+# ---------------------------------------------------------------------------
+evaluation = AccuracyEval(
+    name="Tools Evaluation",
+    model=OpenAIChat(id="o4-mini"),
+    agent=Agent(
+        model=OpenAIChat(id="gpt-5.2"),
+        tools=[CalculatorTools()],
+    ),
+    input="What is 10!?",
+    expected_output="3628800",
+)
+
+# ---------------------------------------------------------------------------
+# Run Evaluation
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    result: Optional[AccuracyResult] = evaluation.run(print_results=True)
+    assert result is not None and result.avg_score >= 8
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `accuracy_with_tools.py`, then run:
+    ```bash
+    python accuracy_with_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/09_evals/accuracy/accuracy_with_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/09_evals/accuracy/accuracy_with_tools.py)

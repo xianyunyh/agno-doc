@@ -1,0 +1,62 @@
+---
+title: Azure OpenAI o3
+description: "配置 Agno Agent 使用 Azure OpenAI 的 o3 模型和 YFinance 工具，以表格形式比较股票数据。"
+---
+
+<Steps>
+
+  <Step title="将以下代码添加到你的 Python 文件">
+    ```python azure_openai.py
+    from agno.agent import Agent
+    from agno.models.azure.openai_chat import AzureOpenAI
+    from agno.tools.yfinance import YFinanceTools
+
+    agent = Agent(
+        model=AzureOpenAI(id="o3"),
+        tools=[
+            YFinanceTools(
+                enable_stock_price=True,
+                enable_analyst_recommendations=True,
+                enable_company_info=True,
+                enable_company_news=True,
+            )
+        ],
+        instructions="Use tables to display data.",
+        markdown=True,
+    )
+    agent.print_response("Write a report comparing NVDA to TSLA", stream=True)
+    ```
+  </Step>
+
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="安装依赖">
+    ```bash
+    uv pip install -U openai agno yfinance
+    ```
+  </Step>
+
+  <Step title="设置你的 Azure OpenAI 凭据">
+
+    <CodeGroup>
+
+    ```bash Mac/Linux
+      export AZURE_OPENAI_API_KEY="xxx"
+      export AZURE_OPENAI_ENDPOINT="xxx"
+      export AZURE_OPENAI_DEPLOYMENT="xxx"
+    ```
+
+    ```bash Windows
+      $Env:AZURE_OPENAI_API_KEY="xxx"
+      $Env:AZURE_OPENAI_ENDPOINT="xxx"
+      $Env:AZURE_OPENAI_DEPLOYMENT="xxx"
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="运行 Agent">
+    ```bash
+    python azure_openai.py
+    ```
+  </Step>
+
+</Steps>

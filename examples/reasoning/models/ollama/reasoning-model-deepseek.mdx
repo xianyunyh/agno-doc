@@ -1,0 +1,68 @@
+---
+title: "Ollama Reasoning Model DeepSeek"
+description: "Pair a local Llama 3.2 agent with DeepSeek-R1 on Ollama as its reasoning model."
+source: cookbook/10_reasoning/models/ollama/reasoning_model_deepseek.py
+---
+
+```python reasoning_model_deepseek.py
+"""
+Reasoning Model Deepseek
+========================
+
+Demonstrates this reasoning cookbook example.
+"""
+
+from agno.agent import Agent
+from agno.models.ollama.chat import Ollama
+
+
+# ---------------------------------------------------------------------------
+# Create Example
+# ---------------------------------------------------------------------------
+def run_example() -> None:
+    agent = Agent(
+        model=Ollama(id="llama3.2:latest"),
+        reasoning_model=Ollama(id="deepseek-r1:14b", options={"num_predict": 4096}),
+    )
+    agent.print_response(
+        "Solve the trolley problem. Evaluate multiple ethical frameworks. "
+        "Include an ASCII diagram of your solution.",
+        stream=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Run Example
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    run_example()
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ollama
+    ```
+  </Step>
+
+  <Step title="Prepare Ollama">
+    Install and start Ollama, then pull the models used by this example:
+    ```bash
+    ollama pull deepseek-r1:14b
+    ollama pull llama3.2:latest
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `reasoning_model_deepseek.py`, then run:
+    ```bash
+    python reasoning_model_deepseek.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/10_reasoning/models/ollama/reasoning_model_deepseek.py](https://github.com/agno-agi/agno/blob/main/cookbook/10_reasoning/models/ollama/reasoning_model_deepseek.py)

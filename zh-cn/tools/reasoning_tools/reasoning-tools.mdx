@@ -1,0 +1,131 @@
+---
+title: Reasoning Tools
+sidebarTitle: Reasoning Tools
+description: 为 Agent 提供 `think` 和 `analyze` 工具，让它能够在运行期间随时推理并调整方法。
+---
+
+`ReasoningTools` 工具包允许 Agent 像使用任何其他工具一样，在执行期间的任何时间点使用推理。与传统的在开始时推理一次以创建固定计划的方法不同，这使 Agent 能够在每一步之后反思、调整思维，并动态更新行动。
+
+我们发现这种方法显著提升了 Agent 解决复杂问题的能力，否则这些问题它可能无法处理。通过给 Agent 空间去"思考"它的行动，它可以更深入地检查自己的响应、质疑自己的假设，并从不同角度处理问题。
+
+该工具包包含以下工具：
+
+- `think`：Agent 将其用作草稿纸来推理问题并逐步解决。它有助于将复杂问题分解为更小、更易管理的部分，并跟踪推理过程。
+- `analyze`：用于分析推理步骤的结果并确定下一步行动。
+
+## 示例
+
+以下是使用 `ReasoningTools` 工具包的示例：
+
+```python
+from agno.agent import Agent
+from agno.models.anthropic import Claude
+from agno.tools.reasoning import ReasoningTools
+from agno.tools.yfinance import YFinanceTools
+
+thinking_agent = Agent(
+    model=Claude(id="claude-3-7-sonnet-latest"),
+    tools=[
+        ReasoningTools(add_instructions=True),
+        YFinanceTools(
+            enable_stock_price=True,
+            enable_analyst_recommendations=True,
+            enable_company_info=True,
+            enable_company_news=True,
+        ),
+    ],
+    instructions="Use tables where possible",
+    markdown=True,
+)
+
+thinking_agent.print_response("Write a report comparing NVDA to TSLA", stream=True)
+```
+
+该工具包附带默认指令和 few-shot 示例，帮助 Agent 有效使用该工具。以下是启用方式：
+
+```python
+reasoning_agent = Agent(
+    model=Claude(id="claude-3-7-sonnet-latest"),
+    tools=[
+        ReasoningTools(
+            enable_think=True,
+            enable_analyze=True,
+            add_instructions=True,
+            add_few_shot=True,
+        ),
+    ],
+)
+```
+
+`ReasoningTools` 可以用于任何支持函数调用的模型提供商。以下是一个使用 `OpenAIResponses` 的推理 Agent 示例：
+
+```python
+from textwrap import dedent
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.reasoning import ReasoningTools
+
+reasoning_agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[ReasoningTools(add_instructions=True)],
+    instructions=dedent("""\
+        You are an expert problem-solving assistant with strong analytical skills! 🧠
+
+        Your approach to problems:
+        1. First, break down complex questions into component parts
+        2. Clearly state your assumptions
+        3. Develop a structured reasoning path
+        4. Consider multiple perspectives
+        5. Evaluate evidence and counter-arguments
+        6. Draw well-justified conclusions
+
+        When solving problems:
+        - Use explicit step-by-step reasoning
+        - Identify key variables and constraints
+        - Explore alternative scenarios
+        - Highlight areas of uncertainty
+        - Explain your thought process clearly
+        - Consider both short and long-term implications
+        - Evaluate trade-offs explicitly
+
+        For quantitative problems:
+        - Show your calculations
+        - Explain the significance of numbers
+        - Consider confidence intervals when appropriate
+        - Identify source data reliability
+
+        For qualitative reasoning:
+        - Assess how different factors interact
+        - Consider psychological and social dynamics
+        - Evaluate practical constraints
+        - Address value considerations
+        \
+    """),
+    add_datetime_to_context=True,
+    stream_events=True,
+    markdown=True,
+)
+```
+
+该 Agent 可以用于提出引发深入分析的问题，例如：
+
+```python
+reasoning_agent.print_response(
+    "A startup has $500,000 in funding and needs to decide between spending it on marketing or "
+    "product development. They want to maximize growth and user acquisition within 12 months. "
+    "What factors should they consider and how should they analyze this decision?",
+    stream=True
+)
+```
+
+或，
+
+```python
+reasoning_agent.print_response(
+    "Solve this logic puzzle: A man has to take a fox, a chicken, and a sack of grain across a river. "
+    "The boat is only big enough for the man and one item. If left unattended together, the fox will "
+    "eat the chicken, and the chicken will eat the grain. How can the man get everything across safely?",
+    stream=True,
+)
+```

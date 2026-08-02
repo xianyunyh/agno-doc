@@ -1,0 +1,40 @@
+---
+title: 用于 Agent 的 JSON
+sidebarTitle: Agent
+description: 使用 JsonDb 在本地 JSON 文件中存储 Agent 会话和运行历史。
+---
+
+`JsonDb` 在本地 JSON 文件中存储 Agent 的会话和运行历史。
+
+## 用法
+
+安装 `openai` 和 `ddgs` 包：
+
+```shell
+uv pip install openai ddgs
+```
+
+```python json_for_agent.py
+from agno.agent import Agent
+from agno.db.json import JsonDb
+from agno.models.openai import OpenAIChat
+from agno.tools.websearch import WebSearchTools
+
+db = JsonDb(db_path="tmp/json_db")
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-5.2"),
+    db=db,
+    session_id="session_storage",
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+    num_history_runs=3,
+)
+agent.print_response("How many people live in France?")
+agent.print_response("What is their national anthem called?")
+agent.print_response("What have we been talking about?")
+```
+
+## 参数
+
+<Snippet file="db-json-params.mdx" />

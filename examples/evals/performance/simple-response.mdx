@@ -1,0 +1,83 @@
+---
+title: "Simple Response Performance Evaluation"
+description: "Measure baseline response latency for a single GPT-5.2 prompt."
+source: cookbook/09_evals/performance/simple_response.py
+---
+
+```python simple_response.py
+"""
+Simple Response Performance Evaluation
+======================================
+
+Demonstrates baseline response performance for a single prompt.
+"""
+
+from agno.agent import Agent
+from agno.eval.performance import PerformanceEval
+from agno.models.openai import OpenAIChat
+
+
+# ---------------------------------------------------------------------------
+# Create Benchmark Function
+# ---------------------------------------------------------------------------
+def run_agent():
+    agent = Agent(
+        model=OpenAIChat(id="gpt-5.2"),
+        system_message="Be concise, reply with one sentence.",
+    )
+
+    response = agent.run("What is the capital of France?")
+    print(f"Agent response: {response.content}")
+
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Create Evaluation
+# ---------------------------------------------------------------------------
+simple_response_perf = PerformanceEval(
+    name="Simple Performance Evaluation",
+    func=run_agent,
+    num_iterations=1,
+    warmup_runs=0,
+)
+
+# ---------------------------------------------------------------------------
+# Run Evaluation
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    simple_response_perf.run(print_results=True, print_summary=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno memory-profiler openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `simple_response.py`, then run:
+    ```bash
+    python simple_response.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/09_evals/performance/simple_response.py](https://github.com/agno-agi/agno/blob/main/cookbook/09_evals/performance/simple_response.py)

@@ -1,0 +1,41 @@
+---
+title: 计算器
+description: "CalculatorTools 为 Agent 提供加、减、乘、除等数学运算，用于逐步计算。"
+---
+
+**CalculatorTools** 让 Agent 能够执行数学计算。
+
+## 示例
+
+以下 Agent 将计算 `10*5` 的结果，然后将其提升到 `2` 次方：
+
+```python cookbook/91_tools/calculator_tools.py
+from agno.agent import Agent
+from agno.tools.calculator import CalculatorTools
+
+agent = Agent(
+    tools=[CalculatorTools()],
+    markdown=True,
+)
+
+agent.print_response("What is 10*5 then to the power of 2, do it step by step")
+```
+
+## 工具包函数
+
+| 函数       | 描述                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `add`          | 将两个数字相加并返回结果。                                                 |
+| `subtract`     | 从第一个数字中减去第二个数字并返回结果。                       |
+| `multiply`     | 将两个数字相乘并返回结果。                                           |
+| `divide`       | 用第二个数字除以第一个数字并返回结果。处理除以零。 |
+| `exponentiate` | 将第一个数字提升到第二个数字的次方并返回结果。        |
+| `factorial`    | 计算一个数字的阶乘并返回结果。处理负数。   |
+| `is_prime`     | 检查一个数字是否为质数并返回结果。                                      |
+| `square_root`  | 计算一个数字的平方根并返回结果。处理负数。 |
+
+你可以使用 `include_tools` 或 `exclude_tools` 修改 Agent 可以访问的工具列表。了解更多关于[选择工具](/tools/selecting-tools)的内容。
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/calculator.py)

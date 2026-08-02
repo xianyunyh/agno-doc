@@ -1,0 +1,69 @@
+---
+title: Plivo
+description: PlivoTools 让 Agent 能够与 Plivo 交互，发送 SMS、拨打电话和查询电话号码。
+---
+
+**PlivoTools** 让 Agent 能够与 [Plivo](https://www.plivo.com/docs/) 服务交互，例如发送 SMS、拨打电话、查询号码以及查看通话和消息历史。
+
+## 前提条件
+
+以下示例需要 `plivo` 库，以及可以从 [Plivo 控制台](https://cx.plivo.com) 获取的 Plivo Auth ID 和 Auth Token。
+
+```shell
+uv pip install plivo openai
+```
+
+设置以下环境变量：
+
+```shell
+export PLIVO_AUTH_ID=***
+export PLIVO_AUTH_TOKEN=***
+```
+
+## 示例
+
+以下 Agent 将使用 Plivo 查询电话号码的运营商信息：
+
+```python
+from agno.agent import Agent
+from agno.tools.plivo import PlivoTools
+
+agent = Agent(
+    instructions=[
+        "Use your tools to send messages and place calls using Plivo.",
+    ],
+    tools=[PlivoTools()],
+)
+
+agent.print_response("Look up carrier info for +1234567890", markdown=True)
+```
+
+## 工具包参数
+
+| 名称 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `auth_id` | `Optional[str]` | `None` | 用于认证的 Plivo Auth ID。如果未提供，则使用 `PLIVO_AUTH_ID` 环境变量。 |
+| `auth_token` | `Optional[str]` | `None` | 用于认证的 Plivo Auth Token。如果未提供，则使用 `PLIVO_AUTH_TOKEN` 环境变量。 |
+| `debug` | `bool` | `False` | 启用调试日志以进行故障排除。 |
+| `enable_send_sms` | `bool` | `True` | 启用 send_sms 功能。 |
+| `enable_make_call` | `bool` | `True` | 启用 make_call 功能。 |
+| `enable_get_call_details` | `bool` | `True` | 启用 get_call_details 功能。 |
+| `enable_list_messages` | `bool` | `True` | 启用 list_messages 功能。 |
+| `enable_list_calls` | `bool` | `True` | 启用 list_calls 功能。 |
+| `enable_lookup_number` | `bool` | `True` | 启用 lookup_number 功能。 |
+| `all` | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `send_sms` | 向单个收件人发送 SMS。参数：`to`（str，E.164 格式）、`from_`（str，Plivo 号码、短代码或字母数字 ID）、`text`（str，消息正文）。 |
+| `make_call` | 发起通话。参数：`from_`（str）、`to`（str）和可选的 `answer_url`（str）。 |
+| `get_call_details` | 获取单个通话的详情。参数：`call_uuid`（str）。 |
+| `list_messages` | 列出消息历史。参数包括 `limit`（int）。 |
+| `list_calls` | 列出通话历史。参数包括 `limit`（int）。 |
+| `lookup_number` | 查询电话号码的运营商信息。参数：`number`（str）。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/plivo.py)

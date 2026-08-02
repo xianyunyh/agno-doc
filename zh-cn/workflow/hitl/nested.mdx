@@ -1,0 +1,134 @@
+---
+title: 嵌套 HITL
+sidebarTitle: 嵌套
+description: "在同一步骤上组合步骤级和执行器级 HITL。Workflow 暂停两次：一次在步骤运行前，一次在 Agent 调用 HITL 工具时。"
+keywords: [workflow, HITL, nested, step, executor, multi-pause, requires_confirmation, agent, tool]
+mode: wide
+---
+
+单个步骤可以同时使用[步骤级 HITL](/workflows/hitl/step)（为步骤本身设置闸门）和[执行器级 HITL](/workflows/hitl/executor)（为 Agent 内部的工具调用设置闸门）。Workflow 按顺序暂停两次：一次在步骤运行*之前*，另一次在步骤*执行期间* Agent 调用 HITL 工具时。
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.tools import tool
+from agno.workflow.step import Step
+from agno.workflow.workflow import Workflow
+
+
+@tool(requires_confirmation=True)
+def send_alert(city: str, message: str) -> str:
+    return f"Alert sent for {city}: {message}"
+
+
+alert_agent = Agent(
+    name="AlertAgent",
+    model=OpenAIResponses(id="gpt-5.4"),
+    tools=[send_alert],
+    db=SqliteDb(db_file="workflow.db"),
+)
+
+workflow = Workflow(
+    name="DualConfirmation",
+    db=SqliteDb(db_file="workflow.db"),
+    steps=[
+        Step(
+            name="send_alert",
+            agent=alert_agent,
+            requires_confirmation=True,                       # step-level gate
+            confirmation_message="Proceed with sending the alert?",
+        ),
+    ],
+)
+```
+
+此 Workflow 运行时：
+
+1. 暂停 1（步骤级）：用户看到 `confirmation_message` 并调用 `req.confirm()`。
+2. 暂停 2（执行器级）：Agent 调用 `send_alert`，用户批准这个特定的工具调用。
+3. 步骤完成。
+
+## 活动需求模式
+
+`step_requirements` 会在单次运行内跨暂停累积。第一次暂停添加步骤级需求。解决并继续后，第二次暂停在其之上添加执行器级需求。要检测**当前**的暂停类型，始终查看最后一条。
+
+```python
+# Only the LAST requirement reflects the current pause state.
+_active = (run_output.step_requirements or [])[-1:]
+has_executor = any(r.requires_executor_input for r in _active)
+
+if has_executor:
+    resolve_executor_pause(run_output)
+else:
+    resolve_step_pause(run_output)
+```
+
+<Warning>
+遍历完整的 `step_requirements` 列表会重新读取同一运行在早期暂停中已经解决的需求。两个具体的失败场景：
+
+- **检测到错误的暂停类型。** 如果较早的条目是执行器需求，而当前暂停是步骤级，`any(r.requires_executor_input for r in step_requirements)` 仍然为 `True`，所以你会运行执行器分支并跳过 Workflow 实际等待的步骤。然后 `continue_run` 会因为活动需求未解决而抛出异常。
+- **过期的决策被重新应用。** 先前暂停中的路由选择或确认会被重新应用到当前暂停上。例如，重新确认旧的路由器选择会覆盖用户的新选择，把 Workflow 送到先前的分支。
+
+使用 `(run_output.step_requirements or [])[-1:]` 限定在活动暂停范围内，或者使用过滤器属性（`steps_requiring_confirmation`、`steps_requiring_executor_resolution` 等），它们已经排除了已解决的条目。参见[暂停剖析](/workflows/hitl/pause-anatomy)。
+</Warning>
+
+## 解决循环
+
+把 continue 调用包装在 `while is_paused:` 循环中。每次暂停解决一个闸门；Workflow 要么再次暂停，要么完成。
+
+```python
+def resolve_step_pause(run_output):
+    for req in (run_output.step_requirements or [])[-1:]:
+        if req.requires_confirmation and not req.requires_executor_input:
+            req.confirm()  # or req.reject()
+
+
+def resolve_executor_pause(run_output):
+    for req in (run_output.step_requirements or [])[-1:]:
+        if req.requires_executor_input:
+            for executor_req in req.executor_requirements or []:
+                # Entries are serialized RunRequirement dicts. Mutate them in place.
+                executor_req["confirmation"] = True  # False to reject
+                executor_req["tool_execution"]["confirmed"] = True
+
+
+run_output = workflow.run("Send a weather alert for Tokyo about heavy rain")
+
+while run_output.is_paused:
+    _active = (run_output.step_requirements or [])[-1:]
+    if any(r.requires_executor_input for r in _active):
+        resolve_executor_pause(run_output)
+    else:
+        resolve_step_pause(run_output)
+
+    run_output = workflow.continue_run(run_output)
+
+print(run_output.content)
+```
+
+## Cookbooks
+
+[cookbook/04_workflows/08_human_in_the_loop/dual_level_hitl/](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/dual_level_hitl) 中的可运行示例：
+
+| 文件 | 步骤级闸门 | 执行器级闸门 |
+|------|----------------|---------------------|
+| `01_step_confirmation_and_tool_confirmation.py` | 步骤确认 | 工具确认 |
+| `02_step_user_input_and_tool_confirmation.py` | 步骤用户输入 | 工具确认 |
+| `03_condition_and_tool_confirmation.py` | Condition 确认 | 工具确认 |
+| `04_router_selection_and_tool_confirmation.py` | Router 路由选择 | 工具确认 |
+| `05_output_review_and_tool_confirmation.py` | 步骤输出审查 | 工具确认 |
+| `06_loop_confirmation_and_tool_confirmation.py` | Loop 开始确认 | 工具确认 |
+| `07_router_confirmation_and_tool_confirmation.py` | Router 确认 | 工具确认 |
+| `09_multi_step_mixed_hitl.py` | 带混合闸门的多个步骤 | 工具确认 |
+
+## 开发者资源
+
+- [HITL 概览](/workflows/hitl/overview)
+- [暂停剖析](/workflows/hitl/pause-anatomy)
+- [步骤级 HITL](/workflows/hitl/step)
+- [执行器级 HITL](/workflows/hitl/executor)
+- [输出审查](/workflows/hitl/output-review)
+- [Router HITL](/workflows/hitl/router)
+- [Cookbooks](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows/08_human_in_the_loop/dual_level_hitl)
+

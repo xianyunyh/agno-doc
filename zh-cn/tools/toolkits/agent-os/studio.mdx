@@ -1,0 +1,141 @@
+---
+title: StudioTools
+description: "让 Agent 创建、编辑、运行和版本化 AgentOS Studio 组件。"
+---
+
+`StudioTools` 为 Agent 提供 Studio 组件操作访问权限。Agent 可以检查 Registry、创建 Agent、团队和 Workflow、编辑 Studio 创建的组件、运行它们、删除它们，并在启用时管理版本。
+
+将它用于将自然语言转换为 AgentOS 组件的构建器 Agent。
+
+## 前提条件
+
+以下示例需要 `openai`、`anthropic`、`ddgs` 和 `sqlalchemy` 库。
+
+```shell
+uv pip install openai anthropic ddgs sqlalchemy
+```
+
+## 示例
+
+```python cookbook/05_agent_os/studio_tool/studio_tools_agent.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.anthropic import Claude
+from agno.models.openai import OpenAIResponses
+from agno.registry import Registry
+from agno.tools.calculator import CalculatorTools
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.studio import StudioTools
+
+db = SqliteDb(id="studio-db", db_file="tmp/studio.db")
+
+registry = Registry(
+    name="Studio Registry",
+    tools=[DuckDuckGoTools(), HackerNewsTools(), CalculatorTools()],
+    models=[
+        OpenAIResponses(id="gpt-5.5"),
+        Claude(id="claude-sonnet-4-6"),
+    ],
+    dbs=[db],
+)
+
+greeter = Agent(
+    id="greeter",
+    name="Greeter",
+    model=OpenAIResponses(id="gpt-5.5"),
+    instructions=["You are a friendly greeter."],
+    db=db,
+)
+
+reporter = Agent(
+    id="reporter",
+    name="Reporter",
+    model=OpenAIResponses(id="gpt-5.5"),
+    instructions=["You summarize news headlines in 2-3 sentences."],
+    db=db,
+)
+
+studio_agent = Agent(
+    id="studio-agent",
+    name="Studio Agent",
+    model=OpenAIResponses(id="gpt-5.5"),
+    tools=[
+        StudioTools(
+            registry=registry,
+            db=db,
+            agents_list=[greeter, reporter],
+            default_model_id="gpt-5.5",
+            versions=True,
+        )
+    ],
+    instructions=[
+        "List available models and tools before creating components.",
+        "Use exact Registry tool names.",
+        "Return the component id, version, next action, and Studio route.",
+    ],
+    db=db,
+    markdown=True,
+)
+
+studio_agent.print_response(
+    "Create an agent named paper-review-assistant that finds research papers."
+)
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --- | --- | --- | --- |
+| `registry` | `Registry` | - | 用于解析模型、工具、函数、数据库、Agent 和团队的 Registry。 |
+| `db` | `Optional[BaseDb]` | 第一个 Registry DB | 用于持久化 Studio 创建的组件的数据库。 |
+| `agents_list` | `Optional[list[Agent]]` | `None` | 为发现和组合公开的代码定义 Agent。 |
+| `teams_list` | `Optional[list[Team]]` | `None` | 为发现和 Workflow 组合公开的代码定义团队。 |
+| `workflows_list` | `Optional[list[Workflow]]` | `None` | 为发现公开的代码定义 Workflow。 |
+| `default_model_id` | `Optional[str]` | `None` | 创建调用省略 `model_id` 时使用的模型 ID。 |
+| `agents` | `Optional[bool]` | `True` | 启用 Agent 创建/编辑/删除/运行工具。 |
+| `teams` | `Optional[bool]` | `False` | 启用团队创建/编辑/删除/运行工具。 |
+| `workflows` | `Optional[bool]` | `False` | 启用 Workflow 创建/编辑/删除/运行工具。 |
+| `versions` | `bool` | `False` | 启用版本化工具。为 true 时编辑成为草稿。 |
+
+传递 `agents_list` 会自动启用团队和 Workflow 工具，除非显式禁用。传递 `teams_list` 会自动启用 Workflow 工具，除非显式禁用。
+
+## 工具包函数
+
+发现工具始终可用：
+
+| 函数 | 描述 |
+| --- | --- |
+| `list_models` | 列出注册的模型。 |
+| `list_tools` | 列出注册的工具包、函数和可调用对象。 |
+| `list_functions` | 列出注册的 Workflow 函数。 |
+| `list_dbs` | 列出注册的数据库。 |
+| `list_agents` | 列出代码定义和数据库支持的 Agent。 |
+| `list_teams` | 列出代码定义和数据库支持的团队。 |
+| `list_workflows` | 列出代码定义和数据库支持的 Workflow。 |
+
+为启用的组件类型公开创建、编辑、删除和运行工具：
+
+| 组件 | 函数 |
+| --- | --- |
+| Agent | `get_agent`、`create_agent`、`edit_agent`、`delete_agent`、`run_agent` |
+| 团队 | `get_team`、`create_team`、`edit_team`、`delete_team`、`run_team` |
+| Workflow | `get_workflow`、`create_workflow`、`edit_workflow`、`delete_workflow`、`run_workflow` |
+
+使用 `versions=True` 时，工具包还会公开 `list_versions`、`get_version`、`publish_component`、`set_current_version` 和 `delete_version`。
+
+## 说明
+
+- 创建操作保存已发布的 `v1`。
+- 使用 `versions=True` 时，编辑保存为草稿，直到调用 `publish_component`。
+- 使用 `versions=False` 时，编辑立即发布。
+- `StudioTools` 只编辑 Studio 创建的数据库组件。代码定义的组件可被发现和复用，但不会就地编辑。
+- 对破坏性或状态改变函数使用 `requires_confirmation_tools`。
+
+## 开发资源
+
+- [带 HITL 的 StudioTools](/agent-os/studio/tools)
+- [AgentOS Studio](/agent-os/studio/introduction)
+- [源码](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/studio.py)
+- [StudioTools cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/05_agent_os/22_studio)
+- [组件示例](/examples/components/overview)

@@ -1,0 +1,74 @@
+---
+title: 用户反馈
+description: "UserFeedbackTools 让 Agent 暂停并向用户提出带有预定义选项的结构化问题。"
+---
+
+`UserFeedbackTools` 公开单个 `ask_user` 工具。Agent 呈现带预定义选项（单选或多选）的结构化问题，运行暂停，一旦用户提供选择，执行恢复。这是用于在运行中澄清意图的 [human-in-the-loop](/hitl/overview) 模式。
+
+## 前提条件
+
+以下示例需要 `openai` 和 `sqlalchemy` 库。
+
+```shell
+uv pip install -U openai sqlalchemy
+```
+
+## 示例
+
+```python cookbook/02_agents/10_human_in_the_loop/user_feedback.py
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.tools.user_feedback import UserFeedbackTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[UserFeedbackTools()],
+    instructions=[
+        "You are a helpful travel assistant.",
+        "When the user asks you to plan a trip, use the ask_user tool to clarify their preferences.",
+    ],
+    db=SqliteDb(db_file="tmp/user_feedback.db"),
+    markdown=True,
+)
+
+run_response = agent.run("Help me plan a vacation")
+```
+
+## 解决暂停
+
+当 Agent 调用 `ask_user` 时，运行会以 `user_feedback_schema` 暂停。收集用户的选择并继续运行：
+
+```python
+while run_response.is_paused:
+    for requirement in run_response.active_requirements:
+        if requirement.needs_user_feedback:
+            selections = {}
+            for question in requirement.user_feedback_schema:
+                # present question.header, question.question, question.options
+                # collect selected option labels (multi if question.multi_select)
+                selections[question.question] = [...]
+            requirement.provide_user_feedback(selections)
+
+    run_response = agent.continue_run(
+        run_id=run_response.run_id,
+        requirements=run_response.requirements,
+    )
+```
+
+## 问题模式
+
+`ask_user` 接受 `AskUserQuestion` 对象列表：
+
+| 字段          | 类型                  | 描述                                                |
+| -------------- | --------------------- | ---------------------------------------------------------- |
+| `question`     | `str`                 | 问题。必须以问号结尾。               |
+| `header`       | `str`                 | 短标签（最多 12 个字符），例如 `"Destination"`。          |
+| `options`      | `List[AskUserOption]` | 要选择的 2-4 个选项。                                |
+| `multi_select` | `bool`                | 为 True 时，用户可以选择多个选项。             |
+
+每个 `AskUserOption` 都有一个 `label`（1-5 个词）和可选的 `description`。
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/user_feedback.py)

@@ -1,0 +1,81 @@
+---
+title: "Knowledge"
+description: "Answer questions from a PDF knowledge base in PgVector with a Cerebras agent."
+source: cookbook/90_models/cerebras/knowledge.py
+---
+
+<Warning>
+  This example uses a Cerebras model ID that has been retired. Replace the retired ID with `gpt-oss-120b` before running. Review the [Cerebras migration notes](https://inference-docs.cerebras.ai/support/deprecation) when the example uses reasoning, tools, or structured output.
+</Warning>
+
+```python knowledge.py
+"""Run `uv pip install ddgs sqlalchemy pgvector pypdf cerebras_cloud_sdk` to install dependencies."""
+
+from agno.agent import Agent
+from agno.knowledge.knowledge import Knowledge
+from agno.models.cerebras import Cerebras
+from agno.vectordb.pgvector import PgVector
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+
+knowledge = Knowledge(
+    vector_db=PgVector(table_name="recipes", db_url=db_url),
+)
+# Add content to the knowledge
+knowledge.insert(url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf")
+
+agent = Agent(model=Cerebras(id="llama-3.3-70b"), knowledge=knowledge)
+agent.print_response("How to make Thai curry?", markdown=True)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "psycopg[binary]" cerebras-cloud-sdk openai pgvector pypdf sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your API keys">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export CEREBRAS_API_KEY="your_cerebras_api_key_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:CEREBRAS_API_KEY="your_cerebras_api_key_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Use a current Cerebras model">
+    Replace `llama-3.3-70b` with `gpt-oss-120b` in the saved Python file before running.
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `knowledge.py`, then run:
+    ```bash
+    python knowledge.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/cerebras/knowledge.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/cerebras/knowledge.py)

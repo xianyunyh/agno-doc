@@ -1,0 +1,197 @@
+---
+title: Workflow Tools
+sidebarTitle: Workflow Tools
+description: 为 Agent 提供 `think`、`run_workflow` 和 `analyze` 工具，用于规划、执行和评估 Workflow 运行。
+---
+
+`WorkflowTools` 工具包让 Agent 能够执行、分析和推理 Workflow 操作。该工具包与 `Workflow` 集成，提供运行 Workflow 和评估其结果的结构化方法。
+
+该工具包实现了一个 "Think → Run → Analyze" 循环，让 Agent 能够：
+1. 思考问题并规划 Workflow 输入和执行策略
+2. 使用适当的输入和参数执行 Workflow
+3. 分析结果以确定它们是否足够，或是否需要额外的 Workflow 运行
+
+这种方法通过为 Agent 提供规划、执行和评估 Workflow 操作的工具，显著提升了它成功执行复杂 Workflow 的能力。
+
+该工具包包含以下工具：
+
+- `think`：用于规划 Workflow 执行、头脑风暴输入和优化方法的草稿纸。这些想法对 Agent 保持内部可见，不会展示给用户。
+- `run_workflow`：使用指定的输入和额外参数执行 Workflow。
+- `analyze`：评估 Workflow 执行结果是否正确和充分，确定是否需要进一步的 Workflow 运行。
+
+<Tip>
+此工具包默认不启用推理。你可以通过设置 `enable_think=True` 和 `enable_analyze=True` 来启用它。
+</Tip>
+
+
+
+## 示例
+
+以下是使用 `WorkflowTools` 工具包的示例：
+
+```python
+import asyncio
+from textwrap import dedent
+
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.workflow import WorkflowTools
+from agno.workflow.types import StepInput, StepOutput
+from agno.workflow.workflow import Workflow
+
+FEW_SHOT_EXAMPLES = dedent("""\
+    You can refer to the examples below as guidance for how to use each tool.
+    ### Examples
+    #### Example: Blog Post Workflow
+    User: Please create a blog post on the topic: AI Trends in 2024
+    Run: input_data="AI trends in 2024", additional_data={"topic": "AI, AI agents, AI workflows", "style": "The blog post should be written in a style that is easy to understand and follow."}
+    Final Answer: I've created a blog post on the topic: AI trends in 2024 through the workflow. The blog post shows...
+    
+    You HAVE TO USE additional_data to pass the topic and style to the workflow.
+""")
+
+
+# Define agents
+web_agent = Agent(
+    name="Web Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[DuckDuckGoTools()],
+    role="Search the web for the latest news and trends",
+)
+hackernews_agent = Agent(
+    name="Hackernews Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    role="Extract key insights and content from Hackernews posts",
+)
+
+writer_agent = Agent(
+    name="Writer Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions="Write a blog post on the topic",
+)
+
+
+def prepare_input_for_web_search(step_input: StepInput) -> StepOutput:
+    title = step_input.input
+    topic = step_input.additional_data.get("topic")
+    return StepOutput(
+        content=dedent(f"""\
+	I'm writing a blog post with the title: {title}
+	<topic>
+	{topic}
+	</topic>
+	Search the web for atleast 10 articles\
+	""")
+    )
+
+
+def prepare_input_for_writer(step_input: StepInput) -> StepOutput:
+    title = step_input.additional_data.get("title")
+    topic = step_input.additional_data.get("topic")
+    style = step_input.additional_data.get("style")
+
+    research_team_output = step_input.previous_step_content
+
+    return StepOutput(
+        content=dedent(f"""\
+	I'm writing a blog post with the title: {title}
+	<required_style>
+	{style}
+	</required_style>
+	<topic>
+	{topic}
+	</topic>
+	Here is information from the web:
+	<research_results>
+	{research_team_output}
+	<research_results>\
+	""")
+    )
+
+
+# Define research team for complex analysis
+research_team = Team(
+    name="Research Team",
+    members=[hackernews_agent, web_agent],
+    instructions="Research tech topics from Hackernews and the web",
+)
+
+
+content_creation_workflow = Workflow(
+    name="Blog Post Workflow",
+    description="Automated blog post creation from Hackernews and the web",
+    db=SqliteDb(
+        session_table="workflow_session",
+        db_file="tmp/workflow.db",
+    ),
+    steps=[
+        prepare_input_for_web_search,
+        research_team,
+        prepare_input_for_writer,
+        writer_agent,
+    ],
+)
+
+workflow_tools = WorkflowTools(
+    workflow=content_creation_workflow,
+    add_few_shot=True,
+    few_shot_examples=FEW_SHOT_EXAMPLES,
+    async_mode=True,
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[workflow_tools],
+    markdown=True,
+)
+
+asyncio.run(agent.aprint_response(
+    "Create a blog post with the following title: Quantum Computing in 2025",
+    instructions="When you run the workflow using the `run_workflow` tool, remember to pass `additional_data` as a dictionary of key-value pairs.",
+    stream=True,
+    debug_mode=True,
+))
+```
+
+以下是配置该工具包的方式：
+
+```python
+from agno.tools.workflow import WorkflowTools
+
+workflow_tools = WorkflowTools(
+    workflow=my_workflow,
+    enable_think=True,            # Enable the think tool
+    enable_run_workflow=True,     # Enable the run_workflow tool (true by default)
+    enable_analyze=True,          # Enable the analyze tool
+    add_instructions=True,        # Add default instructions
+    instructions=None,            # Optional custom instructions
+    add_few_shot=True,           # Append few_shot_examples to the instructions
+    few_shot_examples=None,      # Few-shot examples. Required for add_few_shot to take effect.
+    async_mode=False,            # Set to True for async workflow execution
+)
+```
+
+## 异步支持
+
+`WorkflowTools` 工具包支持同步和异步的 Workflow 执行：
+
+```python
+# For async workflow execution
+workflow_tools = WorkflowTools(
+    workflow=my_async_workflow,
+    async_mode=True,  # This will use async versions of the tools
+    enable_run_workflow=True,
+)
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[workflow_tools],
+)
+
+await agent.arun(...)
+```

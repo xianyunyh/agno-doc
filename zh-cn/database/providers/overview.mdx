@@ -1,0 +1,195 @@
+---
+title: 数据库提供商
+sidebarTitle: 概述
+description: 比较可用于 Agno 存储的数据库提供商。
+keywords: [databases, database index]
+---
+
+根据你的应用需要的表和执行模式选择提供商。提供商能力各不相同。ClickHouse 只存储追踪。
+
+## 关系型数据库
+
+<CardGroup cols={3}>
+  <Card
+    title="PostgreSQL"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/postgres/overview"
+  >
+    PostgreSQL 关系型数据库集成。
+  </Card>
+  <Card
+    title="异步 PostgreSQL"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/async-postgres/overview"
+  >
+    异步 PostgreSQL 集成。
+  </Card>
+  <Card
+    title="MySQL"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/mysql/overview"
+  >
+    MySQL 关系型数据库集成。
+  </Card>
+  <Card
+    title="异步 MySQL"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/async-mysql/overview"
+  >
+    异步 MySQL 集成。
+  </Card>
+  <Card
+    title="SQLite"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/sqlite/overview"
+  >
+    SQLite 轻量级数据库集成。
+  </Card>
+  <Card
+    title="异步 SQLite"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/async-sqlite/overview"
+  >
+    异步 SQLite 集成。
+  </Card>
+</CardGroup>
+
+## NoSQL 数据库
+
+<CardGroup cols={3}>
+  <Card
+    title="MongoDB"
+    icon="leaf"
+    iconType="duotone"
+    href="/database/providers/mongo/overview"
+  >
+    MongoDB 文档数据库集成。
+  </Card>
+  <Card
+    title="异步 MongoDB"
+    icon="leaf"
+    iconType="duotone"
+    href="/database/providers/async-mongo/overview"
+  >
+    异步 MongoDB 集成。
+  </Card>
+  <Card
+    title="Redis"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/redis/overview"
+  >
+    Redis 内存数据存储集成。
+  </Card>
+  <Card
+    title="Valkey"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/valkey/overview"
+  >
+    Valkey 内存数据存储集成。
+  </Card>
+  <Card
+    title="DynamoDB"
+    icon="aws"
+    iconType="duotone"
+    href="/database/providers/dynamodb/overview"
+  >
+    Amazon DynamoDB NoSQL 数据库。
+  </Card>
+  <Card
+    title="Firestore"
+    icon="fire"
+    iconType="duotone"
+    href="/database/providers/firestore/overview"
+  >
+    Google Cloud Firestore 集成。
+  </Card>
+  <Card
+    title="SurrealDB"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/surrealdb/overview"
+  >
+    SurrealDB 多模型数据库。
+  </Card>
+</CardGroup>
+
+## 数据库服务
+
+<CardGroup cols={3}>
+  <Card
+    title="Neon"
+    icon="cloud"
+    iconType="duotone"
+    href="/database/providers/neon/overview"
+  >
+    Neon serverless PostgreSQL 集成。
+  </Card>
+  <Card
+    title="Supabase"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/supabase/overview"
+  >
+    Supabase PostgreSQL 平台集成。
+  </Card>
+  <Card
+    title="SingleStore"
+    icon="database"
+    iconType="duotone"
+    href="/database/providers/singlestore/overview"
+  >
+    SingleStore 分布式数据库集成。
+  </Card>
+</CardGroup>
+
+## 可观测性
+
+<CardGroup cols={3}>
+  <Card
+    title="ClickHouse"
+    icon="chart-line"
+    iconType="duotone"
+    href="/database/providers/clickhouse/overview"
+  >
+    仅追踪的 OLAP 后端。与行存储配对用于会话和记忆。
+  </Card>
+</CardGroup>
+
+## 存储与文件系统
+
+<CardGroup cols={3}>
+  <Card
+    title="Google Cloud Storage"
+    icon="google"
+    iconType="duotone"
+    href="/database/providers/gcs/overview"
+  >
+    Google Cloud Storage 集成。
+  </Card>
+  <Card
+    title="JSON"
+    icon="file-code"
+    iconType="duotone"
+    href="/database/providers/json/overview"
+  >
+    基于 JSON 文件的存储集成。
+  </Card>
+  <Card
+    title="In-Memory"
+    icon="memory"
+    iconType="duotone"
+    href="/database/providers/in-memory/overview"
+  >
+    内存存储集成。
+  </Card>
+</CardGroup>
+
+连接数据库以持久化会话、用户记忆和[更多](/database/overview)。

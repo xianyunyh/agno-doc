@@ -1,0 +1,65 @@
+---
+title: "Ollama Set Temperature"
+description: "Set sampling temperature on an Ollama model through the options dict."
+source: cookbook/90_models/ollama/chat/set_temperature.py
+---
+
+```python set_temperature.py
+"""
+Ollama Set Temperature
+======================
+
+Cookbook example for `ollama/chat/set_temperature.py`.
+"""
+
+from agno.agent import Agent, RunOutput  # noqa
+from agno.models.ollama import Ollama
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(model=Ollama(id="llama3.2", options={"temperature": 0.5}), markdown=True)
+
+# Get the response in a variable
+# run: RunOutput = agent.run("Share a 2 sentence horror story")
+# print(run.content)
+
+# Print the response in the terminal
+agent.print_response("Share a 2 sentence horror story")
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    pass
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ollama
+    ```
+  </Step>
+
+  <Step title="Prepare Ollama">
+    Install and start Ollama, then pull the model used by this example:
+    ```bash
+    ollama pull llama3.2
+    ```
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `set_temperature.py`, then run:
+    ```bash
+    python set_temperature.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/ollama/chat/set_temperature.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/ollama/chat/set_temperature.py)

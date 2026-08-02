@@ -1,0 +1,93 @@
+---
+title: Nano Banana
+description: NanoBananaTools 使用 Google 的 Gemini 2.5 Flash Image 模型（Nano Banana）生成图像。
+---
+
+**NanoBananaTools** 让 Agent 能够使用 [Google 的 Gemini 2.5 Flash Image 模型](https://ai.google.dev/gemini-api/docs/image-generation)（Nano Banana）生成图像。
+
+## 前提条件
+
+你需要安装 `google-genai`、`Pillow` 和 `openai` 库。
+
+```shell
+uv pip install google-genai Pillow openai
+```
+
+设置 `GOOGLE_API_KEY` 环境变量。你可以从 [Google AI Studio](https://aistudio.google.com/apikey) 获取 API 密钥。
+
+```shell
+export GOOGLE_API_KEY=****
+```
+
+## 示例
+
+以下 Agent 将使用 Nano Banana 根据文本提示生成图像。
+
+```python cookbook/91_tools/nano_banana_tools.py
+from pathlib import Path
+
+from agno.agent import Agent
+from agno.tools.nano_banana import NanoBananaTools
+
+# Example 1: Basic NanoBanana agent with default settings
+agent = Agent(tools=[NanoBananaTools()], name="NanoBanana Image Generator")
+
+# Example 2: Custom aspect ratio generator
+portrait_agent = Agent(
+    tools=[
+        NanoBananaTools(
+            aspect_ratio="2:3"  # Portrait orientation
+        )
+    ],
+    name="Portrait NanoBanana Generator",
+)
+
+# Example 3: Widescreen generator for panoramic images
+widescreen_agent = Agent(
+    tools=[
+        NanoBananaTools(
+            aspect_ratio="16:9"  # Widescreen format
+        )
+    ],
+    name="Widescreen NanoBanana Generator",
+)
+
+# Test basic generation
+agent.print_response(
+    "Generate an image of a futuristic city with flying cars",
+    markdown=True,
+)
+
+# Generate and save an image
+response = widescreen_agent.run(
+    "Create a panoramic nature scene with mountains and a lake at sunset",
+    markdown=True,
+)
+
+# Save the generated image if available
+if response.images and response.images[0].content:
+    output_path = Path("generated_image.png")
+    with open(output_path, "wb") as f:
+        f.write(response.images[0].content)
+
+    print(f"Image was successfully generated and saved to: {output_path}")
+```
+
+## 工具包参数
+
+| 参数             | 类型   | 默认值                    | 描述                                                                                      |
+| --------------------- | ------ | -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `model`               | `str`  | `"gemini-2.5-flash-image"` | 要使用的 Nano Banana 模型                                                                     |
+| `aspect_ratio`        | `str`  | `"1:1"`                    | 图像纵横比 |
+| `enable_generate_image` | `bool` | `True`                   | 启用图像生成功能。 |
+| `all`                 | `bool` | `False`                    | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `generate_image` | 从文本提示生成图像。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/nano_banana.py)

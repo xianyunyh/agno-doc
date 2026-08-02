@@ -1,0 +1,77 @@
+---
+title: "Output Model"
+description: "Demonstrates setting a dedicated model for final team response generation."
+source: cookbook/03_teams/04_structured_input_output/output_model.py
+---
+
+```python output_model.py
+"""
+Output Model
+============
+
+Demonstrates setting a dedicated model for final team response generation.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.websearch import WebSearchTools
+
+# ---------------------------------------------------------------------------
+# Create Members
+# ---------------------------------------------------------------------------
+itinerary_planner = Agent(
+    name="Itinerary Planner",
+    model=OpenAIResponses(id="gpt-5.2"),
+    description="You help people plan amazing vacations. Use the tools at your disposal to find latest information about the destination.",
+    tools=[WebSearchTools()],
+)
+
+# ---------------------------------------------------------------------------
+# Create Team
+# ---------------------------------------------------------------------------
+travel_expert = Team(
+    model=OpenAIResponses(id="gpt-5-mini"),
+    members=[itinerary_planner],
+    output_model=OpenAIResponses(id="gpt-5-mini"),
+)
+
+# ---------------------------------------------------------------------------
+# Run Team
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    travel_expert.print_response("Plan a summer vacation in Paris", stream=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `output_model.py`, then run:
+    ```bash
+    python output_model.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/03_teams/04_structured_input_output/output_model.py](https://github.com/agno-agi/agno/blob/main/cookbook/03_teams/04_structured_input_output/output_model.py)

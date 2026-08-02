@@ -1,0 +1,20 @@
+---
+title: SambaNova
+sidebarTitle: SambaNova
+description: "Configure Sambanova, Agno's model class for SambaNova-hosted language models."
+---
+
+The Sambanova model provides access to SambaNova's language models.
+
+## Parameters
+
+| Parameter    | Type               | Default                        | Description                                                           |
+| ------------ | ------------------ | ------------------------------ | --------------------------------------------------------------------- |
+| `id`         | `str`              | `"Meta-Llama-3.1-8B-Instruct"`| The id of the SambaNova model to use                                 |
+| `name`       | `str`              | `"Sambanova"`                  | The name of the model                                                 |
+| `provider`   | `str`              | `"Sambanova"`                  | The provider of the model                                             |
+| `api_key`    | `Optional[str]`    | `None`                         | The API key for SambaNova (defaults to SAMBANOVA_API_KEY env var)    |
+| `base_url`   | `str`              | `"https://api.sambanova.ai/v1"` | The base URL for the SambaNova API                                  |
+| `supports_native_structured_outputs` | `bool` | `False`     | Whether the model supports native structured outputs                  |
+
+`Sambanova` extends [OpenAILike](/reference/models/openai-like) and accepts all of its parameters.

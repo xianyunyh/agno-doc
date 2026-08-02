@@ -1,0 +1,48 @@
+---
+title: Async Agent with Tools
+description: Run a CometAPI agent with WebSearchTools asynchronously.
+---
+
+## Code
+
+```python tool_use.py
+import asyncio
+
+from agno.agent import Agent
+from agno.models.cometapi import CometAPI
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=CometAPI(id="gpt-5-mini"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+
+# Async tool use
+asyncio.run(agent.aprint_response("What's the latest news about AI?"))
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export COMETAPI_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai ddgs
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

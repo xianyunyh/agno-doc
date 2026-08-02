@@ -1,0 +1,66 @@
+---
+title: AI/ML API
+sidebarTitle: Overview
+description: Use AI/ML API with access to 300+ models in Agno agents.
+---
+
+AI/ML API provides unified access to 300+ AI models, including models from OpenAI, Anthropic, Google, and DeepSeek.
+
+## Authentication
+
+Set your `AIMLAPI_API_KEY` environment variable. Get your key at [aimlapi.com](https://aimlapi.com/?utm_source=agno&utm_medium=github&utm_campaign=integration).
+
+<CodeGroup>
+
+```bash Mac
+export AIMLAPI_API_KEY=***
+```
+
+```bash Windows
+setx AIMLAPI_API_KEY ***
+```
+
+</CodeGroup>
+
+## Example
+
+Install the `openai` package:
+
+```shell
+uv pip install -U agno openai
+```
+
+Use `AI/ML API` with your `Agent`:
+
+<CodeGroup>
+
+```python agent.py
+from agno.agent import Agent
+from agno.models.aimlapi import AIMLAPI
+
+agent = Agent(
+    model=AIMLAPI(id="gpt-5.2"),
+    markdown=True,
+)
+
+agent.print_response("Explain how black holes are formed.")
+```
+
+</CodeGroup>
+
+## Parameters
+
+| Parameter    | Type               | Default                                        | Description                                                           |
+| ------------ | ------------------ | ---------------------------------------------- | --------------------------------------------------------------------- |
+| `id`         | `str`              | `"gpt-4o-mini"`                                | The ID of the model to use                                            |
+| `name`       | `str`              | `"AIMLAPI"`                                    | The name of the model                                                 |
+| `provider`   | `str`              | `"AIMLAPI"`                                    | The provider of the model                                             |
+| `api_key`    | `Optional[str]`    | `None`                                         | The API key for AI/ML API (defaults to AIMLAPI_API_KEY env var)      |
+| `base_url`   | `str`              | `"https://api.aimlapi.com/v1"`                 | The base URL for the AI/ML API                                        |
+| `max_tokens` | `int`              | `4096`                                         | Maximum number of tokens to generate                                  |
+
+`AIMLAPI` extends the OpenAI-compatible interface and supports most parameters from the [OpenAI model](/models/providers/native/openai/completion/overview), where applicable.
+
+## Available Models
+
+AI/ML API serves 300+ models from OpenAI, Anthropic, Google, Meta, DeepSeek, and others. The catalog changes often, so check the [model database](https://docs.aimlapi.com/api-references/model-database) for current model IDs.

@@ -1,0 +1,50 @@
+---
+title: 异步 MongoDB
+sidebarTitle: 概述
+description: 在 MongoDB 中异步持久化 Agno 会话和其他数据。
+---
+
+`AsyncMongoDb` 在 [MongoDB](https://www.mongodb.com/) 中异步存储 Agent、团队和 Workflow 的会话、记忆、知识、评估和追踪。
+
+v1 到 v2 的迁移脚本支持 MongoDB。参见 [迁移指南](/other/v2-migration)。
+
+## 用法
+
+安装 `pymongo`（4.9 或更高版本，用于异步客户端）和 `openai` 包：
+
+```shell
+uv pip install "pymongo>=4.9" openai
+```
+
+<Note>
+`motor` 客户端也受支持，但 `motor` 已弃用。请改用 PyMongo 的异步客户端。
+</Note>
+
+```python async_mongodb_for_agent.py
+from agno.agent import Agent
+from agno.db.mongo import AsyncMongoDb
+
+db_url = "mongodb://mongoadmin:secret@localhost:27017"
+
+db = AsyncMongoDb(db_url=db_url)
+agent = Agent(db=db)
+```
+
+使用 `Agent.arun()` 和 `Agent.aprint_response()` 等异步方法与这个数据库配合使用。
+
+### 运行 MongoDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `27017` 上启动 MongoDB：
+
+```bash
+docker run -d \
+  --name local-mongo \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=mongoadmin \
+  -e MONGO_INITDB_ROOT_PASSWORD=secret \
+  mongo
+```
+
+## 参数
+
+<Snippet file="db-async-mongodb-params.mdx" />

@@ -1,0 +1,85 @@
+---
+title: 团队指标
+sidebarTitle: 概述
+description: 从团队运行中访问 RunMetrics、MessageMetrics 和 SessionMetrics。
+keywords: [metrics, team metrics, run metrics, session metrics]
+---
+
+团队运行的 **TeamRunOutput** 包含团队领导者的 token 使用量、成本、耗时和按模型细分的详细指标。成员指标分别存储在每位成员的 `RunOutput` 上。
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+from agno.models.openai import OpenAIResponses
+from agno.team import Team
+from agno.tools.yfinance import YFinanceTools
+from rich.pretty import pprint
+
+stock_agent = Agent(
+    name="Stock Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Get stock prices and financial data.",
+    tools=[YFinanceTools()],
+)
+
+team = Team(
+    name="Finance Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[stock_agent],
+    db=SqliteDb(db_file="tmp/teams.db"),
+    markdown=True,
+    store_member_responses=True,
+)
+
+run_response = team.run("What is the stock price of NVDA?")
+
+# Team leader message metrics (MessageMetrics)
+for message in run_response.messages:
+    if message.role == "assistant":
+        pprint(message.metrics.to_dict())
+
+# Team leader run metrics (RunMetrics)
+pprint(run_response.metrics.to_dict())
+
+# Per-model breakdown (leader only)
+if run_response.metrics.details:
+    for model_type, model_metrics_list in run_response.metrics.details.items():
+        for m in model_metrics_list:
+            print(f"{model_type}: {m.provider}/{m.id} - {m.total_tokens} tokens")
+
+# Member run metrics (RunMetrics per member)
+if run_response.member_responses:
+    for member_response in run_response.member_responses:
+        print(f"Member: {member_response.agent_name}")
+        pprint(member_response.metrics.to_dict())
+
+# Session metrics (SessionMetrics) - aggregates leader + all members
+pprint(team.get_session_metrics().to_dict())
+```
+
+指标在多个层级可用：
+- **每条消息**：每条助手消息都有 `MessageMetrics`，包含每次 API 调用的 token 计数和耗时。
+- **每个成员运行**：每位团队成员运行在 `run_response.member_responses` 上有自己的 `RunMetrics`。设置 `store_member_responses=True` 以将会话的成员响应持久化到数据库。
+- **团队领导者运行**：`TeamRunOutput.metrics` 仅包含团队领导者模型调用的 `RunMetrics`。
+- **每个会话**：`team.get_session_metrics()` 返回跨领导者和所有成员聚合的 `SessionMetrics`。
+
+| 层级 | 类型 | 访问方式 |
+|-------|------|--------|
+| 每条消息 | `MessageMetrics` | `message.metrics` |
+| 每个成员运行 | `RunMetrics` | `member_response.metrics`（设置 `store_member_responses=True` 以持久化） |
+| 团队领导者运行 | `RunMetrics` | `run_response.metrics` |
+| 每个会话 | `SessionMetrics` | `team.get_session_metrics()` |
+
+### 运行字段（`RunMetrics`）
+
+<Snippet file="run-metrics-fields.mdx" />
+
+### 消息字段（`MessageMetrics`）
+
+<Snippet file="message-metrics-fields.mdx" />
+
+## 开发资源
+
+- [TeamRunOutput schema](/reference/teams/team-response)
+- [Metrics reference](/reference/run/metrics)
+- [Cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/03_teams/22_metrics/01_team_metrics.py)

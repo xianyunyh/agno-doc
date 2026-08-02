@@ -1,0 +1,58 @@
+---
+title: 用于Agent的 SurrealDB
+sidebarTitle: Agent
+description: 使用 SurrealDb 在 SurrealDB 中存储Agent会话和运行历史。
+---
+
+`SurrealDb` 在 SurrealDB 中存储 Agent 的会话和运行历史。
+
+## 用法
+
+安装依赖：
+
+```shell
+uv pip install anthropic surrealdb ddgs
+```
+
+### 运行 SurrealDB
+
+安装 [Docker Desktop](https://docs.docker.com/get-started/get-docker/)，然后在端口 `8000` 上启动 SurrealDB：
+
+```bash
+docker run --rm --pull always -p 8000:8000 surrealdb/surrealdb:latest start --user root --pass root
+```
+
+```python surrealdb_for_agent.py
+from agno.agent import Agent
+from agno.db.surrealdb import SurrealDb
+from agno.models.anthropic import Claude
+from agno.tools.websearch import WebSearchTools
+
+SURREALDB_URL = "ws://localhost:8000"
+SURREALDB_USER = "root"
+SURREALDB_PASSWORD = "root"
+SURREALDB_NAMESPACE = "agno"
+SURREALDB_DATABASE = "surrealdb_for_agent"
+
+credentials = {"username": SURREALDB_USER, "password": SURREALDB_PASSWORD}
+db = SurrealDb(
+    client=None,
+    db_url=SURREALDB_URL,
+    db_creds=credentials,
+    db_ns=SURREALDB_NAMESPACE,
+    db_db=SURREALDB_DATABASE,
+)
+
+agent = Agent(
+    db=db,
+    model=Claude(id="claude-sonnet-4-5-20250929"),
+    tools=[WebSearchTools()],
+    add_history_to_context=True,
+)
+agent.print_response("How many people live in Costa Rica?")
+agent.print_response("What is their national anthem called?")
+```
+
+## 参数
+
+<Snippet file="db-surrealdb-params.mdx" />

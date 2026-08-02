@@ -1,0 +1,134 @@
+---
+title: "Maxim Integration"
+description: "Traces an interactive web-search plus YFinance team chat loop with Maxim's instrument_agno logger."
+source: cookbook/observability/maxim_ops.py
+---
+
+Demonstrates using Maxim to trace and log Agno agent and team calls.
+
+```python maxim_ops.py
+"""
+Maxim Integration
+=================
+
+Demonstrates using Maxim to trace and log Agno agent and team calls.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.team.team import Team
+from agno.tools.websearch import WebSearchTools
+from agno.tools.yfinance import YFinanceTools
+
+try:
+    from maxim import Maxim
+    from maxim.logger.agno import instrument_agno
+except ImportError:
+    raise ImportError(
+        "`maxim` not installed. Please install using `uv pip install maxim-py`"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+# Instrument Agno with Maxim for automatic tracing and logging
+instrument_agno(Maxim().logger())
+
+
+# ---------------------------------------------------------------------------
+# Create Agents And Team
+# ---------------------------------------------------------------------------
+# Web Search Agent: Fetches financial information from the web
+web_search_agent = Agent(
+    name="Web Agent",
+    model=OpenAIChat(id="gpt-4o"),
+    tools=[WebSearchTools()],
+    instructions="Always include sources",
+    markdown=True,
+)
+
+# Finance Agent: Gets financial data using YFinance tools
+finance_agent = Agent(
+    name="Finance Agent",
+    model=OpenAIChat(id="gpt-4o"),
+    tools=[YFinanceTools()],
+    instructions="Use tables to display data",
+    markdown=True,
+)
+
+# Aggregate both agents into a multi-agent system
+multi_ai_team = Team(
+    members=[web_search_agent, finance_agent],
+    model=OpenAIChat(id="gpt-4o"),
+    instructions="You are a helpful financial assistant. Answer user questions about stocks, companies, and financial data.",
+    markdown=True,
+)
+
+
+# ---------------------------------------------------------------------------
+# Run Example
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    print("Welcome to the Financial Conversational Agent! Type 'exit' to quit.")
+    messages = []
+    while True:
+        print("********************************")
+        user_input = input("You: ")
+        if user_input.strip().lower() in ["exit", "quit"]:
+            print("Goodbye!")
+            break
+        messages.append({"role": "user", "content": user_input})
+        conversation = "\n".join(
+            [
+                ("User: " + m["content"])
+                if m["role"] == "user"
+                else ("Agent: " + m["content"])
+                for m in messages
+            ]
+        )
+        response = multi_ai_team.run(
+            f"Conversation so far:\n{conversation}\n\nRespond to the latest user message."
+        )
+        agent_reply = getattr(response, "content", response)
+        print("---------------------------------")
+        print("Agent:", agent_reply)
+        messages.append({"role": "agent", "content": str(agent_reply)})
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs maxim-py openai yfinance
+    ```
+  </Step>
+
+  <Step title="Export environment variables">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export MAXIM_API_KEY="your_maxim_api_key_here"
+    export MAXIM_LOG_REPO_ID="your_maxim_log_repo_id_here"
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:MAXIM_API_KEY="your_maxim_api_key_here"
+    $Env:MAXIM_LOG_REPO_ID="your_maxim_log_repo_id_here"
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `maxim_ops.py`, then run:
+    ```bash
+    python maxim_ops.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/observability/maxim_ops.py](https://github.com/agno-agi/agno/blob/main/cookbook/observability/maxim_ops.py)

@@ -1,0 +1,107 @@
+---
+title: 更新 Agent 的工具
+sidebarTitle: 更新 Agent 的工具
+description: 在初始化后向 Agent 和团队添加或更新工具。
+---
+
+工具可以在创建后添加到 Agent 和团队。这让你可以在初始化后向现有 Agent 或团队实例添加工具，对于动态工具管理或需要根据运行时需求有条件地添加工具时非常有用。
+Agent 或团队可用的整个工具集合也可以通过 `set_tools` 调用进行更新。注意，这会移除已分配给 Agent 或团队的任何其他工具，并用提供给 `set_tools` 的工具列表覆盖它。
+
+## Agent 示例
+
+创建你自己的工具，例如 `get_weather`。然后调用 `add_tool` 将其附加到你的 Agent。
+
+```python add_agent_tool_post_initialization.py
+import random
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools import tool
+
+
+@tool(stop_after_tool_call=True)
+def get_weather(city: str) -> str:
+    """Get the weather for a city."""
+    # In a real implementation, this would call a weather API
+    weather_conditions = ["sunny", "cloudy", "rainy", "snowy", "windy"]
+    random_weather = random.choice(weather_conditions)
+
+    return f"The weather in {city} is {random_weather}."
+
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    markdown=True,
+)
+
+agent.print_response("What can you do?", stream=True)
+
+agent.add_tool(get_weather)
+
+agent.print_response("What is the weather in San Francisco?", stream=True)
+```
+
+## 团队示例
+
+创建工具列表，并使用 `set_tools` 将它们分配给你的团队
+
+```python add_team_tool_post_initialization.py
+import random
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.team.team import Team
+from agno.tools import tool
+from agno.tools.calculator import CalculatorTools
+
+
+agent1 = Agent(
+    name="Stock Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+agent2 = Agent(
+    name="Company Info Searcher",
+    model=OpenAIResponses(id="gpt-5.2"),
+)
+
+team = Team(
+    name="Stock Research Team",
+    model=OpenAIResponses(id="gpt-5.2"),
+    members=[agent1, agent2],
+    tools=[CalculatorTools()],
+    markdown=True,
+    show_members_responses=True,
+)
+
+
+@tool
+def get_stock_price(stock_symbol: str) -> str:
+    """Get the current stock price of a stock."""
+    return f"The current stock price of {stock_symbol} is {random.randint(100, 1000)}."
+
+@tool
+def get_stock_availability(stock_symbol: str) -> str:
+    """Get the current availability of a stock."""
+    return f"The current stock available of {stock_symbol} is {random.randint(100, 1000)}."
+
+
+team.set_tools([get_stock_price, get_stock_availability])
+
+team.print_response("What is the current stock price of NVDA?", stream=True)
+team.print_response("How much stock NVDA stock is available?", stream=True)
+
+```
+
+<Tip>
+
+- `add_tool` 方法允许你动态扩展 Agent 或团队的能力。当你想根据用户输入或其他运行时条件添加工具时，这特别有用。
+- `set_tools` 方法允许你覆盖 Agent 或团队的能力。注意，这会移除之前分配给 Agent 或团队的任何现有工具。
+
+</Tip>
+
+## 开发资源
+
+- [创建你自己的工具](/tools/creating-tools/overview) - 从 Python 函数编写自定义工具
+- [可用工具包](/tools/toolkits/overview) - 浏览预构建的工具包
+- [选择工具](/tools/selecting-tools) - 过滤工具包公开的工具

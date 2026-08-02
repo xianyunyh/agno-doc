@@ -1,0 +1,50 @@
+---
+title: Serpapi
+description: "使用 SerpApiTools 通过 SerpApi API 搜索 Google 和 YouTube。"
+---
+
+**SerpApiTools** 让 Agent 能够为查询搜索 Google 和 YouTube。
+
+## 前提条件
+
+以下示例需要 `google-search-results` 和 `openai` 库，以及来自 [SerpApi](https://serpapi.com/) 的 API 密钥。
+
+```shell
+uv pip install -U google-search-results openai
+```
+
+```shell
+export SERP_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将搜索 Google 查询："What's happening in the USA" 并分享结果。
+
+```python cookbook/91_tools/serpapi_tools.py
+from agno.agent import Agent
+from agno.tools.serpapi import SerpApiTools
+
+agent = Agent(tools=[SerpApiTools()])
+agent.print_response("What's happening in the USA?", markdown=True)
+```
+
+## 工具包参数
+
+| 参数             | 类型           | 默认值 | 描述                                                        |
+| --------------------- | -------------- | ------- | ------------------------------------------------------------------ |
+| `api_key`             | `Optional[str]` | `None`  | SerpApi API 密钥。如果未提供，将使用 SERP_API_KEY 环境变量。 |
+| `enable_search_google`| `bool`         | `True`  | 启用 Google 搜索功能。                                |
+| `enable_search_youtube` | `bool`       | `False` | 启用 YouTube 搜索功能。                               |
+| `all`                 | `bool`         | `False` | 启用工具包中所有可用的函数。                    |
+
+## 工具包函数
+
+| 函数         | 描述                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_google`  | 使用 Serpapi API 搜索 Google。参数包括 `query`（str）搜索查询和 `num_results`（int，默认=10）结果数量。返回带自然结果、食谱、购物结果、知识图谱和相关问题的 JSON 格式搜索结果。 |
+| `search_youtube` | 使用 Serpapi API 搜索 YouTube。参数包括 `query`（str）搜索查询。返回带视频结果、电影结果和频道结果的 JSON 格式搜索结果。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/serpapi.py)

@@ -1,0 +1,80 @@
+---
+title: CSV
+description: CsvTools 工具包让 Agent 能够读取和查询 CSV 文件。
+sidebarTitle: CSV
+keywords: [csv, database]
+---
+
+**CsvTools** 让 Agent 能够读取和查询 CSV 文件。
+
+## 前提条件
+
+以下示例需要 `duckdb` 和 `openai` 库。没有 `duckdb` 时，`query_csv_file` 函数会被禁用。
+
+```shell
+uv pip install -U duckdb openai
+```
+
+## 示例
+
+以下 Agent 将下载 IMDB CSV 文件并分析它。
+
+```python cookbook/91_tools/csv_tools.py
+from pathlib import Path
+
+import httpx
+from agno.agent import Agent
+from agno.tools.csv_toolkit import CsvTools
+
+url = "https://agno-public.s3.amazonaws.com/demo_data/IMDB-Movie-Data.csv"
+response = httpx.get(url)
+
+imdb_csv = Path(__file__).parent.joinpath("imdb.csv")
+imdb_csv.parent.mkdir(parents=True, exist_ok=True)
+imdb_csv.write_bytes(response.content)
+
+agent = Agent(
+    tools=[CsvTools(csvs=[imdb_csv])],
+    description="You are a comprehensive CSV data analyst with all processing capabilities.",
+    instructions=[
+        "Help users with complete CSV data analysis and processing",
+        "First always get the list of files",
+        "Then check the columns in the file",
+        "Run queries and provide detailed analysis",
+        "Support all CSV operations and transformations",
+    ],
+    markdown=True,
+)
+
+agent.print_response(
+    "Analyze the IMDB movie dataset. Show me the top 10 highest-rated movies and their directors.",
+    markdown=True,
+)
+```
+
+## 工具包参数
+
+| 参数                | 类型                     | 默认值 | 描述                                                      |
+| ------------------------ | ------------------------ | ------- | ---------------------------------------------------------------- |
+| `csvs`                   | `List[Union[str, Path]]` | `None`  | 要处理或读取的 CSV 文件或路径列表。           |
+| `row_limit`              | `int`                    | `None`  | 从每个 CSV 文件处理的最大行数。       |
+| `duckdb_connection`      | `Any`                    | `None`  | 指定用于 DuckDB 数据库操作的连接实例。 |
+| `duckdb_kwargs`          | `Dict[str, Any]`         | `None`  | 用于配置 DuckDB 操作的关键字参数字典。 |
+| `enable_read_csv_file`   | `bool`                   | `True`  | 启用从指定 CSV 文件读取数据的功能。 |
+| `enable_list_csv_files`  | `bool`                   | `True`  | 启用列出所有可用 CSV 文件的功能。      |
+| `enable_get_columns`     | `bool`                   | `True`  | 启用从 CSV 文件读取列名的功能。 |
+| `enable_query_csv_file`  | `bool`                   | `True`  | 启用对 CSV 文件中的数据执行查询的功能。 |
+| `all`                    | `bool`                   | `False` | 为 True 时启用所有功能。                     |
+
+## 工具包函数
+
+| 函数         | 描述                                      |
+| ---------------- | ------------------------------------------------ |
+| `list_csv_files` | 列出所有可用的 CSV 文件。                   |
+| `read_csv_file`  | 读取 csv 文件的内容   |
+| `get_columns`    | 返回 csv 文件的列  |
+| `query_csv_file` | 查询 csv 文件的内容 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/csv_toolkit.py)

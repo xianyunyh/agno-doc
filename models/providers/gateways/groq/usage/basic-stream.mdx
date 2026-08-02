@@ -1,0 +1,43 @@
+---
+title: Streaming Agent
+description: Stream a Groq response through an Agno agent.
+---
+
+Set `stream=True` on `print_response()` to print the response as it arrives.
+
+## Code
+
+```python basic.py
+from agno.agent import Agent
+from agno.models.groq import Groq
+
+agent = Agent(model=Groq(id="llama-3.3-70b-versatile"), markdown=True)
+
+# Print the response on the terminal
+agent.print_response("Share a 2 sentence horror story", stream=True)
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export GROQ_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U groq agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `basic.py`, then run:
+    ```bash
+    python basic.py
+    ```
+  </Step>
+</Steps>

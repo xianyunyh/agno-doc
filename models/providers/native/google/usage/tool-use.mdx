@@ -1,0 +1,44 @@
+---
+title: Agent with Tools
+description: Give a Gemini-powered Agno agent web search tools.
+---
+
+## Code
+
+```python tool_use.py
+from agno.agent import Agent
+from agno.models.google import Gemini
+from agno.tools.websearch import WebSearchTools
+
+agent = Agent(
+    model=Gemini(id="gemini-2.0-flash-001"),
+    tools=[WebSearchTools()],
+    markdown=True,
+)
+agent.print_response("Whats happening in France?")
+```
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export GOOGLE_API_KEY=xxx
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U google-genai ddgs agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `tool_use.py`, then run:
+    ```bash
+    python tool_use.py
+    ```
+  </Step>
+</Steps>

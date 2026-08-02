@@ -1,0 +1,98 @@
+---
+title: "Broadcast Mode"
+description: "Delegate the same task to every team member with TeamMode.broadcast."
+source: cookbook/03_teams/01_quickstart/broadcast_mode.py
+---
+
+```python broadcast_mode.py
+"""
+Broadcast Mode
+=============================
+
+Demonstrates delegating the same task to all members using TeamMode.broadcast.
+"""
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.team import Team, TeamMode
+
+# ---------------------------------------------------------------------------
+# Create Members
+# ---------------------------------------------------------------------------
+product_manager = Agent(
+    name="Product Manager",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Assess user and business impact",
+)
+
+engineer = Agent(
+    name="Engineer",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Assess technical feasibility and risks",
+)
+
+designer = Agent(
+    name="Designer",
+    model=OpenAIResponses(id="gpt-5.2"),
+    role="Assess UX implications and usability",
+)
+
+# ---------------------------------------------------------------------------
+# Create Team
+# ---------------------------------------------------------------------------
+broadcast_team = Team(
+    name="Broadcast Review Team",
+    members=[product_manager, engineer, designer],
+    model=OpenAIResponses(id="gpt-5.2"),
+    mode=TeamMode.broadcast,
+    instructions=[
+        "Each member must independently evaluate the same request.",
+        "Provide concise recommendations from your specialist perspective.",
+        "Highlight tradeoffs and open risks clearly.",
+    ],
+    markdown=True,
+    show_members_responses=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Team
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    broadcast_team.print_response(
+        "Should we ship a beta autopilot feature next month? Provide your recommendation and risks.",
+        stream=True,
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `broadcast_mode.py`, then run:
+    ```bash
+    python broadcast_mode.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/03_teams/01_quickstart/broadcast_mode.py](https://github.com/agno-agi/agno/blob/main/cookbook/03_teams/01_quickstart/broadcast_mode.py)

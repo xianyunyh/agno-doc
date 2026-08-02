@@ -1,0 +1,70 @@
+---
+title: "URL Context"
+description: "Compare two recipe pages by enabling Gemini's url_context to fetch page content."
+source: cookbook/90_models/google/gemini/url_context.py
+---
+
+<Warning>
+  This example's source docstring names the legacy `google-generativeai` package. Agno v2.7.2 uses the Google Gen AI SDK from `google-genai`. Use the generated install step below.
+</Warning>
+
+```python url_context.py
+"""Run `uv pip install google-generativeai` to install dependencies."""
+
+from agno.agent import Agent
+from agno.models.google import Gemini
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+agent = Agent(
+    model=Gemini(id="gemini-2.5-flash", url_context=True),
+    markdown=True,
+)
+
+url1 = "https://www.foodnetwork.com/recipes/ina-garten/perfect-roast-chicken-recipe-1940592"
+url2 = "https://www.allrecipes.com/recipe/83557/juicy-roasted-chicken/"
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    # --- Sync ---
+    agent.print_response(
+        f"Compare the ingredients and cooking times from the recipes at {url1} and {url2}"
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno google-genai
+    ```
+  </Step>
+
+  <Step title="Export your Google API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:GOOGLE_API_KEY="your_google_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `url_context.py`, then run:
+    ```bash
+    python url_context.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/90_models/google/gemini/url_context.py](https://github.com/agno-agi/agno/blob/main/cookbook/90_models/google/gemini/url_context.py)

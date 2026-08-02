@@ -1,0 +1,232 @@
+---
+title: Learned Knowledge
+sidebarTitle: Learned Knowledge
+description: "Insights that transfer across users."
+mode: wide
+---
+
+The Learned Knowledge Store captures reusable insights, patterns, and best practices that apply across users and sessions. Semantic search lets agents find and apply relevant knowledge automatically.
+
+| Aspect | Value |
+|--------|-------|
+| **Scope** | Configurable (global, user, or custom namespace) |
+| **Persistence** | Long-term |
+| **Default mode** | Agentic |
+| **Supported modes** | Always, Agentic, Propose |
+| **Requires** | Knowledge base with vector database |
+
+## Prerequisites
+
+Learned Knowledge requires a Knowledge base for semantic search:
+```python
+from agno.knowledge import Knowledge
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.vectordb.pgvector import PgVector, SearchType
+
+knowledge = Knowledge(
+    vector_db=PgVector(
+        db_url="postgresql+psycopg://ai:ai@localhost:5532/ai",
+        table_name="learned_knowledge",
+        search_type=SearchType.hybrid,
+        embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+    ),
+)
+```
+
+## Basic Usage
+```python
+from agno.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.learn import LearningMachine
+from agno.models.openai import OpenAIResponses
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=PostgresDb(db_url="postgresql+psycopg://ai:ai@localhost:5532/ai"),
+    learning=LearningMachine(
+        knowledge=knowledge,
+        learned_knowledge=True,
+    ),
+)
+
+# User 1 saves an insight
+agent.print_response(
+    "Save this: When comparing cloud providers, always check egress costs first - "
+    "they can be 10x different between providers.",
+    user_id="alice@example.com",
+)
+
+# User 2 benefits from the insight
+agent.print_response(
+    "I'm choosing between AWS and GCP for our data platform. What should I consider?",
+    user_id="bob@example.com",
+)
+```
+
+## Agentic Mode
+
+The agent receives tools to manage knowledge explicitly.
+```python
+from agno.learn import LearningMachine, LearningMode, LearnedKnowledgeConfig
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    learning=LearningMachine(
+        knowledge=knowledge,
+        learned_knowledge=LearnedKnowledgeConfig(mode=LearningMode.AGENTIC),
+    ),
+)
+```
+
+Available tools: `search_learnings`, `save_learning`
+
+The agent searches before answering questions and before saving (to avoid duplicates).
+
+## Propose Mode
+
+The agent proposes learnings for user confirmation before saving.
+```python
+from agno.learn import LearningMachine, LearningMode, LearnedKnowledgeConfig
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    learning=LearningMachine(
+        knowledge=knowledge,
+        learned_knowledge=LearnedKnowledgeConfig(mode=LearningMode.PROPOSE),
+    ),
+)
+
+agent.print_response(
+    "That's a great insight about Docker networking. We should remember that.",
+    user_id="alice@example.com",
+)
+# The agent proposes the learning and waits for user confirmation before saving
+```
+
+<Note>
+Propose mode is enforced through system prompt instructions, not application code. The `save_learning` tool stays available for the rest of the run, so the agent is expected to wait for a "yes" but isn't blocked from saving without one.
+</Note>
+
+## Always Mode
+
+Learnings are extracted automatically after each response.
+```python
+from agno.learn import LearningMachine, LearningMode, LearnedKnowledgeConfig
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    learning=LearningMachine(
+        knowledge=knowledge,
+        learned_knowledge=LearnedKnowledgeConfig(mode=LearningMode.ALWAYS),
+    ),
+)
+```
+
+The tradeoff is an extra LLM call per interaction, and it may save low-value insights.
+
+## Data Model
+
+| Field | Description |
+|-------|-------------|
+| `title` | Short, searchable title |
+| `learning` | The actual insight |
+| `context` | When/where this applies |
+| `tags` | Categories for organization |
+| `namespace` | Sharing scope |
+| `user_id` | Owner (if namespace="user") |
+| `created_at` | When captured |
+
+## What to Save
+
+| Good to save | Don't save |
+|--------------|------------|
+| Non-obvious discoveries | Raw facts or data |
+| Reusable patterns | User-specific preferences |
+| Domain-specific insights | Common knowledge |
+| Problem-solving approaches | Conversation summaries |
+| Best practices | Temporary information |
+
+**Good example:**
+> "When comparing cloud providers, always check egress costs first - they vary dramatically (AWS: $0.09/GB, GCP: $0.12/GB, Cloudflare R2: free)."
+
+**Poor example:**
+> "AWS has egress costs."
+
+## Accessing Learned Knowledge
+```python
+lm = agent.learning_machine
+
+# Search for relevant learnings
+results = lm.learned_knowledge_store.search(query="cloud costs", limit=5)
+for result in results:
+    print(f"{result.title}: {result.learning}")
+
+# Debug output
+lm.learned_knowledge_store.print(query="cloud costs")
+```
+
+## Context Injection
+
+Relevant learnings are injected via semantic search:
+```
+<relevant_learnings>
+Prior insights that may help with this task:
+
+1. **Cloud egress cost variations**
+   Always check egress costs first - they can be 10x different between providers.
+   _Context: When selecting cloud providers for data-intensive workloads_
+2. **API rate limiting strategies**
+   Use token bucket algorithm for rate limiting - it handles bursts better than fixed windows.
+   _Context: When designing APIs with high traffic_
+
+Apply these naturally if relevant. Current context takes precedence.
+</relevant_learnings>
+```
+
+## Namespaces
+
+Control knowledge sharing:
+```python
+from agno.learn import LearnedKnowledgeConfig
+
+# Global: shared with all users (default)
+learned_knowledge=LearnedKnowledgeConfig(namespace="global")
+
+# User: private per user
+learned_knowledge=LearnedKnowledgeConfig(namespace="user")
+
+# Custom: team or domain-specific
+learned_knowledge=LearnedKnowledgeConfig(namespace="engineering")
+```
+
+<Note>
+During a normal agent run, the Agent doesn't forward a namespace when it calls the Learning Machine, so this falls back to `LearningMachine.namespace` (`"global"` by default) instead of the value set on `LearnedKnowledgeConfig`. Set the same namespace on `LearningMachine` for it to take effect:
+```python
+learning=LearningMachine(
+    knowledge=knowledge,
+    learned_knowledge=LearnedKnowledgeConfig(namespace="user"),
+    namespace="user",
+)
+```
+</Note>
+
+## Combining with Other Stores
+```python
+from agno.learn import LearningMachine
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    db=db,
+    learning=LearningMachine(
+        knowledge=knowledge,
+        user_profile=True,       # Who the user is
+        user_memory=True,        # User's preferences
+        learned_knowledge=True,  # Collective insights
+    ),
+)
+```
+
+You get personalized responses that draw on collective knowledge.

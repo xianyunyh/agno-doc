@@ -1,0 +1,70 @@
+---
+title: You.com
+description: "参考 Agno v2.7.2 的 YouTools 适配器，并将 You.com 的 MCP 端点用于当前的搜索请求。"
+---
+
+**YouTools** 包装了 You.com Search API，但其 Agno v2.7.2 响应解析器和 livecrawl 参数针对的是较旧的 API 合约。
+
+<Warning>
+  Agno v2.7.2 期望一个扁平的 `results` 列表，而当前的 Search API 在 `results.web` 和 `results.news` 下返回结果。因此，适配器在成功请求后返回空结果集。其非默认的 livecrawl 值和字符串形式的 `livecrawl_formats` 也与当前 API 不同。在适配器更新之前，请使用下面的 You.com MCP 端点，或直接调用[当前 Search API](https://you.com/docs/api-reference/search/v1-search.md)。
+</Warning>
+
+## 前提条件
+
+YouTools 使用 Agno 已捆绑的 `httpx` 客户端。下面的源码参考示例在默认的 OpenAI 模型上运行，因此需要 `openai` 库和 You.com API 密钥，可在 [you.com/platform/api-keys](https://you.com/platform/api-keys) 获取。
+
+```shell
+uv pip install -U openai
+```
+
+```shell
+export YDC_API_KEY=***
+# optional: override the default API endpoint (https://ydc-index.io)
+export YDC_BASE_URL=***
+```
+
+对于可用的当前集成，You.com 在 `https://api.you.com/mcp?profile=free`（`you-search`，每天 100 次查询，无需注册）托管一个免费的 MCP 配置文件。将该 URL 插入 Agno 的 [MCPTools](/tools/mcp/overview)。
+
+## 示例
+
+以下源码参考 Agent 展示了 v2.7.2 工具包配置。在返回当前 Search API 结果之前，它需要上面描述的解析器和参数更新。
+
+```python youcom_tools.py
+from agno.agent import Agent
+from agno.tools.youcom import YouTools
+
+agent = Agent(
+    tools=[YouTools(
+        include_domains=["cnbc.com", "reuters.com", "bloomberg.com"],
+        num_results=8,
+        show_results=True,
+    )],
+)
+agent.print_response("Search for AAPL news", markdown=True)
+```
+
+## 工具包函数
+
+| 函数 | 描述 |
+| -------- | ----------- |
+| `you_search` | 为给定查询搜索网页。接受 `query`（str）和可选的 `num_results`（int）以覆盖配置的计数。以 JSON 或 markdown 返回结果。 |
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --------- | ---- | ------- | ----------- |
+| `api_key` | `Optional[str]` | `None` | You.com API 密钥。回退到 `YDC_API_KEY` 环境变量。 |
+| `base_url` | `Optional[str]` | `None` | 覆盖 API 基础 URL。回退到 `YDC_BASE_URL`，然后是 `https://ydc-index.io`。 |
+| `num_results` | `int` | `5` | 默认搜索结果数量。 |
+| `livecrawl` | `Literal` | `"never"` | livecrawl 行为。 |
+| `livecrawl_formats` | `Union[str, List[str]]` | `"markdown"` | 需要 livecrawl 时的响应格式。 |
+| `max_chars` | `int` | `6000` | livecrawl 结果的每结果最大字符数。 |
+| `max_tokens` | `int` | `6000` | 最大响应 token 数。 |
+| `include_answer` | `bool` | `True` | 在响应中包含 AI 答案。 |
+| `enable_search` | `bool` | `True` | 启用搜索工具。 |
+| `all` | `bool` | `False` | 启用所有工具。为 True 时覆盖单个标志。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/you.py)
+- [You.com MCP](https://docs.you.com/mcp)

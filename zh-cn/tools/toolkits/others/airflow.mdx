@@ -1,0 +1,81 @@
+---
+title: Airflow
+description: "AirflowTools 让 Agent 保存和读取 Apache Airflow DAG 文件。"
+---
+
+## 前提条件
+
+以下示例需要 `openai` 库。
+
+```shell
+uv pip install openai
+```
+
+## 示例
+
+以下 Agent 将使用 Airflow 保存和读取 DAG 文件。
+
+```python cookbook/91_tools/airflow_tools.py
+from agno.agent import Agent
+from agno.tools.airflow import AirflowTools
+
+agent = Agent(
+    tools=[AirflowTools(dags_dir="dags", enable_save_dag_file=True, enable_read_dag_file=True)],
+    markdown=True,
+)
+
+dag_content = """
+from airflow import DAG
+from airflow.operators.python import PythonOperator
+from datetime import datetime, timedelta
+default_args = {
+    'owner': 'airflow',
+    'depends_on_past': False,
+    'start_date': datetime(2024, 1, 1),
+    'email_on_failure': False,
+    'email_on_retry': False,
+    'retries': 1,
+    'retry_delay': timedelta(minutes=5),
+}
+# Using 'schedule' instead of deprecated 'schedule_interval'
+with DAG(
+    'example_dag',
+    default_args=default_args,
+    description='A simple example DAG',
+    schedule='@daily',  # Changed from schedule_interval
+    catchup=False
+) as dag:
+    def print_hello():
+        print("Hello from Airflow!")
+        return "Hello task completed"
+    task = PythonOperator(
+        task_id='hello_task',
+        python_callable=print_hello,
+        dag=dag,
+    )
+"""
+
+agent.run(f"Save this DAG file as 'example_dag.py': {dag_content}")
+
+agent.print_response("Read the contents of 'example_dag.py'")
+```
+
+## 工具包参数
+
+| 参数              | 类型            | 默认值      | 描述                                      |
+| ---------------------- | --------------- | ------------ | ------------------------------------------------ |
+| `dags_dir`             | `Path` 或 `str` | `None`       | DAG 文件目录。默认为当前工作目录 |
+| `enable_save_dag_file` | `bool`          | `True`       | 启用保存 Airflow DAG 文件的功能 |
+| `enable_read_dag_file` | `bool`          | `True`       | 启用读取 Airflow DAG 文件的功能 |
+| `all`                  | `bool`          | `False`      | 为 True 时启用所有功能      |
+
+## 工具包函数
+
+| 函数        | 描述                                        |
+| --------------- | -------------------------------------------------- |
+| `save_dag_file` | 将 Airflow DAG 的 Python 代码保存到文件     |
+| `read_dag_file` | 读取 Airflow DAG 文件并返回内容 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/airflow.py)

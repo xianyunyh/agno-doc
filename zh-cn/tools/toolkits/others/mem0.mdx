@@ -1,0 +1,76 @@
+---
+title: Mem0
+description: Mem0Tools 使用 Mem0 记忆平台为 Agent 提供智能记忆管理能力。
+---
+
+## 前提条件
+
+你需要安装 `mem0ai` 和 `openai` 库。
+
+```shell
+uv pip install mem0ai openai
+```
+
+设置 `MEM0_API_KEY` 以使用 Mem0 平台。示例 Agent 使用 Agno 默认的 OpenAI 模型，因此它还需要 `OPENAI_API_KEY`。从 [Mem0 仪表板](https://app.mem0.ai/dashboard/api-keys) 获取 Mem0 密钥。
+
+<CodeGroup>
+```bash Mac/Linux
+export MEM0_API_KEY="your_mem0_api_key_here"
+export OPENAI_API_KEY="your_openai_api_key_here"
+```
+
+```bash Windows
+$Env:MEM0_API_KEY="your_mem0_api_key_here"
+$Env:OPENAI_API_KEY="your_openai_api_key_here"
+```
+</CodeGroup>
+
+没有 Mem0 API 密钥时，工具包运行本地 Mem0 `Memory` 实例。使用 `config` 参数配置它。
+
+## 示例
+
+以下 Agent 可以使用 Mem0 存储和检索记忆：
+
+```python
+from agno.agent import Agent
+from agno.tools.mem0 import Mem0Tools
+
+agent = Agent(
+    instructions=[
+        "You are a memory-enhanced assistant that can remember information across conversations",
+        "Store important information about users and their preferences",
+        "Retrieve relevant memories to provide personalized responses",
+        "Manage memory effectively to improve user experience",
+    ],
+    tools=[Mem0Tools(user_id="user_123")],
+)
+
+agent.print_response("Remember that I prefer vegetarian meals and I'm allergic to nuts", stream=True)
+```
+
+## 工具包参数
+
+| 参数                   | 类型                | 默认值 | 描述                                                    |
+| --------------------------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `config`                    | `Optional[Dict]`    | `None`  | Mem0 配置字典。                               |
+| `api_key`                   | `Optional[str]`     | `None`  | Mem0 API 密钥。如果未设置则使用 MEM0_API_KEY。                 |
+| `user_id`                   | `Optional[str]`     | `None`  | 记忆关联的用户 ID。 |
+| `enable_add_memory`         | `bool`              | `True`  | 启用添加记忆。 |
+| `enable_get_memories`       | `bool`              | `True`  | 启用获取记忆。 |
+| `enable_search_memories`    | `bool`              | `True`  | 启用搜索记忆。 |
+| `enable_delete_memory`      | `bool`              | `True`  | 启用删除记忆。 |
+| `all`                       | `bool`              | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `add_memory` | 添加新记忆。 |
+| `get_memories` | 获取用户记忆。 |
+| `search_memories` | 搜索记忆。 |
+| `delete_memory` | 删除记忆。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/mem0.py)
+- [Mem0 文档](https://docs.mem0.ai)

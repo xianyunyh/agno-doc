@@ -1,0 +1,69 @@
+---
+title: "YouTube Tools"
+description: "Fetch YouTube video captions and answer questions about the video with YouTubeTools."
+source: cookbook/91_tools/youtube_tools.py
+---
+
+```python youtube_tools.py
+"""
+Youtube Tools
+=============================
+
+Demonstrates youtube tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.youtube import YouTubeTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(
+    tools=[YouTubeTools()],
+    description="You are a YouTube agent. Obtain the captions of a YouTube video and answer questions.",
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response(
+        "Summarize this video https://www.youtube.com/watch?v=Iv9dewmcFbs&t",
+        markdown=True,
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai youtube-transcript-api
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `youtube_tools.py`, then run:
+    ```bash
+    python youtube_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/youtube_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/youtube_tools.py)

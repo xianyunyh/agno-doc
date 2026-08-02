@@ -1,0 +1,66 @@
+---
+title: Confluence
+description: "ConfluenceTools 让 Agent 检索、创建和更新 Confluence 页面并探索空间。"
+---
+
+**ConfluenceTools** 让 Agent 能够检索、创建和更新 Confluence 中的页面。它们还允许你探索空间和页面详情。
+
+## 前提条件
+
+以下示例需要 `atlassian-python-api` 和 `openai` 库以及 Confluence 凭据。你可以通过访问[这里](https://id.atlassian.com/manage-profile/security)获取 API 令牌。
+
+```shell
+uv pip install atlassian-python-api openai
+```
+
+```shell
+export CONFLUENCE_URL="https://your-confluence-instance"
+export CONFLUENCE_USERNAME="your-username"
+export CONFLUENCE_PASSWORD="your-password"
+# or
+export CONFLUENCE_API_KEY="your-api-key"
+```
+
+## 示例
+
+以下 Agent 将检索空间数量及其名称。
+
+```python
+from agno.agent import Agent
+from agno.tools.confluence import ConfluenceTools
+
+agent = Agent(
+    name="Confluence agent",
+    tools=[ConfluenceTools()],
+    markdown=True,
+)
+
+agent.print_response("How many spaces are there and what are their names?")
+```
+
+## 工具包参数
+
+| 参数    | 类型            | 默认值 | 描述                                                                                                  |
+| ------------ | --------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `username`   | `Optional[str]` | `None`  | Confluence 用户名。如果未提供，则使用 CONFLUENCE_USERNAME 环境变量。                         |
+| `password`   | `Optional[str]` | `None`  | Confluence 密码。如果未提供，则使用 CONFLUENCE_PASSWORD 环境变量。                         |
+| `url`        | `Optional[str]` | `None`  | Confluence 实例 URL。如果未提供，则使用 CONFLUENCE_URL 环境变量。                          |
+| `api_key`    | `Optional[str]` | `None`  | Confluence API 密钥（替代密码认证）。                          |
+| `enable_get_space_details` | `bool` | `True` | 启用获取空间详情。 |
+| `enable_get_page_content`   | `bool` | `True` | 启用获取页面内容。 |
+| `enable_create_page`        | `bool` | `True` | 启用创建页面。 |
+| `enable_update_page`        | `bool` | `True` | 启用更新页面。 |
+| `all`                       | `bool` | `False` | 启用所有功能。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `get_space_details` | 获取空间详情。 |
+| `get_page_content` | 获取页面内容。 |
+| `create_page` | 创建新页面。 |
+| `update_page` | 更新现有页面。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/confluence.py)

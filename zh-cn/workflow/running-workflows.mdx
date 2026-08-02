@@ -1,0 +1,581 @@
+---
+title: 运行 Workflow
+sidebarTitle: 运行 Workflow
+description: 使用 Workflow.run() 执行 Workflow 并处理其输出。
+---
+
+`Workflow.run()` 返回一个 `WorkflowRunOutput`，启用流式传输时返回一个事件迭代器。该迭代器包含 Workflow 事件，并且默认包含 Agent 和 Team 步骤执行器转发的事件。
+
+`workflow.print_response()` 运行 Workflow 并在终端中格式化其输出。
+
+## 运行 Workflow
+
+调用 `workflow.run()` 并将结果捕获到 `response` 中：
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.db.sqlite import SqliteDb
+from agno.team import Team
+from agno.tools.hackernews import HackerNewsTools
+from agno.tools.yfinance import YFinanceTools
+from agno.workflow import Workflow
+from agno.run.workflow import WorkflowRunOutput
+from agno.utils.pprint import pprint_run_response
+
+hackernews_agent = Agent(
+    name="HackerNews Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[HackerNewsTools()],
+    role="Extract key insights from HackerNews posts",
+)
+finance_agent = Agent(
+    name="Finance Agent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[YFinanceTools()],
+    role="Get stock prices and financial data",
+)
+
+research_team = Team(
+    name="Research Team",
+    members=[hackernews_agent, finance_agent],
+    instructions="Research tech topics and related stocks",
+)
+
+content_planner = Agent(
+    name="Content Planner",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions=[
+        "Plan a content schedule over 4 weeks for the provided topic and research content",
+        "Schedule three posts per week",
+    ],
+)
+
+content_creation_workflow = Workflow(
+    name="Content Creation Workflow",
+    description="Automated content creation from blog posts to social media",
+    db=SqliteDb(db_file="tmp/workflow.db"),
+    steps=[research_team, content_planner],
+)
+
+if __name__ == "__main__":
+    response: WorkflowRunOutput = content_creation_workflow.run(
+        input="AI trends in 2026",
+    )
+
+    pprint_run_response(response, markdown=True)
+```
+
+<Note>
+  不启用流式传输时，`Workflow.run()` 返回
+  [`WorkflowRunOutput`](/reference/workflows/run-output)。
+</Note>
+
+## 异步执行
+
+`Workflow.arun()` 是 `Workflow.run()` 的异步版本。
+
+```python
+import asyncio
+
+from agno.agent import Agent
+from agno.tools.hackernews import HackerNewsTools
+from agno.utils.pprint import pprint_run_response
+from agno.workflow import Condition, Step, Workflow, StepInput
+from agno.run.workflow import WorkflowRunOutput
+
+researcher = Agent(
+    name="Researcher",
+    instructions="Find HackerNews stories related to the topic and summarize them.",
+    tools=[HackerNewsTools()],
+)
+
+summarizer = Agent(
+    name="Summarizer",
+    instructions="Create a clear summary of the research findings.",
+)
+
+claim_reviewer = Agent(
+    name="Claim Reviewer",
+    instructions="List claims that still require verification from primary sources.",
+)
+
+writer = Agent(
+    name="Writer",
+    instructions="Draft an article and identify claims that still require verification.",
+)
+
+def needs_claim_review(step_input: StepInput) -> bool:
+    summary = step_input.previous_step_content or ""
+
+    # Look for keywords that suggest factual claims
+    fact_indicators = [
+        "study shows",
+        "breakthroughs",
+        "research indicates",
+        "according to",
+        "statistics",
+        "data shows",
+        "survey",
+        "report",
+        "million",
+        "billion",
+        "percent",
+        "%",
+        "increase",
+        "decrease",
+    ]
+
+    return any(indicator in summary.lower() for indicator in fact_indicators)
+
+
+research_step = Step(
+    name="research",
+    description="Research the topic",
+    agent=researcher,
+)
+
+summarize_step = Step(
+    name="summarize",
+    description="Summarize research findings",
+    agent=summarizer,
+)
+
+claim_review_step = Step(
+    name="claim_review",
+    description="Identify claims requiring source verification",
+    agent=claim_reviewer,
+)
+
+write_article = Step(
+    name="write_article",
+    description="Write final article",
+    agent=writer,
+)
+
+basic_workflow = Workflow(
+    name="Basic Linear Workflow",
+    description="Research -> Summarize -> Condition(Claim Review) -> Write Article",
+    steps=[
+        research_step,
+        summarize_step,
+        Condition(
+            name="claim_review_condition",
+            description="Check whether claims need source verification",
+            evaluator=needs_claim_review,
+            steps=[claim_review_step],
+        ),
+        write_article,
+    ],
+)
+
+async def main():
+    try:
+        response: WorkflowRunOutput = await basic_workflow.arun(
+            input="Recent breakthroughs in quantum computing",
+        )
+        pprint_run_response(response, markdown=True)
+    except Exception as e:
+        print(f"Error: {e}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## 流式响应
+
+设置 `stream=True`，返回一个事件迭代器而不是单个响应。默认情况下 `stream_executor_events=True`，迭代器还可以包含来自步骤执行器的 Agent 和 Team 事件。
+
+```python
+# Definitions from the non-streaming example
+...
+
+content_creation_workflow = Workflow(
+    name="Content Creation Workflow",
+    description="Automated content creation from blog posts to social media",
+    db=SqliteDb(db_file="tmp/workflow.db"),
+    steps=[research_team, content_planner],
+)
+
+if __name__ == "__main__":
+    response = content_creation_workflow.run(
+        input="AI trends in 2026",
+        stream=True,
+    )
+
+    pprint_run_response(response, markdown=True)
+```
+
+### 流式传输所有事件
+
+默认情况下 `stream_events=False`，流中仍然包含 Workflow 开始和完成事件、函数执行器的步骤输出事件，以及转发的 Agent 和 Team 事件。
+
+设置 `stream_events=True`，可以包含步骤、条件、循环、路由器和并行组的 Workflow 生命周期事件。
+
+```python
+from agno.agent import Agent
+from agno.tools.hackernews import HackerNewsTools
+from agno.workflow import Condition, Step, Workflow, StepInput
+from agno.run.workflow import WorkflowRunEvent
+
+researcher = Agent(
+    name="Researcher",
+    instructions="Find HackerNews stories related to the topic and summarize them.",
+    tools=[HackerNewsTools()],
+)
+
+summarizer = Agent(
+    name="Summarizer",
+    instructions="Create a clear summary of the research findings.",
+)
+
+claim_reviewer = Agent(
+    name="Claim Reviewer",
+    instructions="List claims that still require verification from primary sources.",
+)
+
+writer = Agent(
+    name="Writer",
+    instructions="Draft an article and identify claims that still require verification.",
+)
+
+def needs_claim_review(step_input: StepInput) -> bool:
+    summary = step_input.previous_step_content or ""
+
+    # Look for keywords that suggest factual claims
+    fact_indicators = [
+        "study shows",
+        "breakthroughs",
+        "research indicates",
+        "according to",
+        "statistics",
+        "data shows",
+        "survey",
+        "report",
+        "million",
+        "billion",
+        "percent",
+        "%",
+        "increase",
+        "decrease",
+    ]
+
+    return any(indicator in summary.lower() for indicator in fact_indicators)
+
+
+research_step = Step(
+    name="research",
+    description="Research the topic",
+    agent=researcher,
+)
+
+summarize_step = Step(
+    name="summarize",
+    description="Summarize research findings",
+    agent=summarizer,
+)
+
+claim_review_step = Step(
+    name="claim_review",
+    description="Identify claims requiring source verification",
+    agent=claim_reviewer,
+)
+
+write_article = Step(
+    name="write_article",
+    description="Write final article",
+    agent=writer,
+)
+
+basic_workflow = Workflow(
+    name="Basic Linear Workflow",
+    description="Research -> Summarize -> Condition(Claim Review) -> Write Article",
+    steps=[
+        research_step,
+        summarize_step,
+        Condition(
+            name="claim_review_condition",
+            description="Check whether claims need source verification",
+            evaluator=needs_claim_review,
+            steps=[claim_review_step],
+        ),
+        write_article,
+    ],
+)
+
+if __name__ == "__main__":
+    try:
+        response = basic_workflow.run(
+            input="Recent breakthroughs in quantum computing",
+            stream=True,
+            stream_events=True,
+        )
+        for event in response:
+            if event.event == WorkflowRunEvent.condition_execution_started.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.condition_execution_completed.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.workflow_started.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.step_started.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.step_completed.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.workflow_completed.value:
+                print(event)
+                print()
+    except Exception as e:
+        print(f"Error: {e}")
+        import traceback
+
+        traceback.print_exc()
+```
+
+### 流式传输执行器事件
+
+Workflow 内部 Agent 和 Team 的事件默认会被转发。设置 `stream_executor_events=False` 可以过滤它们的非终止事件。执行器的完成和取消事件仍然会被转发。
+
+Workflow 级事件不受此设置影响。当 `stream_events=True` 时，诸如 `WorkflowStarted`、`StepStarted`、`ConditionExecutionStarted` 及其完成事件仍然保留在流中。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.workflow import Step, Workflow
+
+agent = Agent(
+    name="ResearchAgent",
+    model=OpenAIResponses(id="gpt-5.2"),
+    instructions="You are a helpful research assistant. Be concise.",
+)
+
+workflow = Workflow(
+    name="Research Workflow",
+    steps=[Step(name="Research", agent=agent)],
+    stream=True,
+    stream_executor_events=False,
+)
+
+print("\n" + "=" * 70)
+print("Workflow Streaming Example: stream_executor_events=False")
+print("=" * 70)
+print(
+    "\nThis filters nonterminal agent and team events such as RunContent and TeamRunContent."
+)
+print("Executor completion and cancellation events remain in the stream.\n")
+
+for event in workflow.run(
+    "What is Python?",
+    stream=True,
+    stream_events=True,
+):
+    event_name = event.event if hasattr(event, "event") else type(event).__name__
+    print(f"  → {event_name}")
+```
+
+### 异步流式传输
+
+`Workflow.arun(stream=True)` 返回一个异步事件迭代器，而不是单个响应。在相同的 `stream_executor_events` 设置下，它可以包含转发的 Agent 和 Team 事件。
+
+```python
+# Define your workflow
+...
+
+async def main():
+    try:
+        response = basic_workflow.arun(
+            input="Recent breakthroughs in quantum computing",
+            stream=True,
+            stream_events=True,
+        )
+        async for event in response:
+            if event.event == WorkflowRunEvent.condition_execution_started.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.condition_execution_completed.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.workflow_started.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.step_started.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.step_completed.value:
+                print(event)
+                print()
+            elif event.event == WorkflowRunEvent.workflow_completed.value:
+                print(event)
+                print()
+    except Exception as e:
+        print(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+更多细节参见 [异步流式传输](/workflows/usage/async-events-streaming) 示例。
+
+### 常见事件类型
+
+配置流式传输时，`Workflow.run()` 和 `Workflow.arun()` 通常会产出以下 Workflow 事件。事件枚举还包括暂停、继续、取消、审查、Workflow-Agent 和自定义事件。
+
+#### 核心事件
+
+| 事件类型 | 描述 |
+| ------------------- | --------------------------------------------------- |
+| `WorkflowStarted`   | 表示 Workflow 运行开始 |
+| `WorkflowCompleted` | 表示 Workflow 运行成功完成 |
+| `WorkflowError`     | 表示 Workflow 运行期间发生错误 |
+
+#### 步骤事件
+
+| 事件类型 | 描述 |
+| --------------- | ----------------------------------------- |
+| `StepStarted`   | 表示步骤开始 |
+| `StepCompleted` | 表示步骤成功完成 |
+| `StepError`     | 表示步骤执行期间发生错误 |
+
+#### 步骤输出事件（适用于自定义函数）
+
+| 事件类型 | 描述 |
+| ------------ | ------------------------------ |
+| `StepOutput` | 表示步骤的输出 |
+
+#### 并行执行事件
+
+| 事件类型 | 描述 |
+| ---------------------------- | ------------------------------------------------ |
+| `ParallelExecutionStarted`   | 表示并行步骤开始 |
+| `ParallelExecutionCompleted` | 表示并行步骤成功完成 |
+
+#### 条件执行事件
+
+| 事件类型 | 描述 |
+| ----------------------------- | -------------------------------------------- |
+| `ConditionExecutionStarted`   | 表示条件开始 |
+| `ConditionExecutionCompleted` | 表示条件成功完成 |
+
+#### 循环执行事件
+
+| 事件类型 | 描述 |
+| ----------------------------- | ------------------------------------------------- |
+| `LoopExecutionStarted`        | 表示循环开始 |
+| `LoopIterationStarted`   | 表示循环迭代开始 |
+| `LoopIterationCompleted` | 表示循环迭代成功完成 |
+| `LoopExecutionCompleted`      | 表示循环成功完成 |
+
+#### 路由器执行事件
+
+| 事件类型 | 描述 |
+| -------------------------- | ----------------------------------------- |
+| `RouterExecutionStarted`   | 表示路由器开始 |
+| `RouterExecutionCompleted` | 表示路由器成功完成 |
+
+#### Steps 执行事件
+
+| 事件类型 | 描述 |
+| ------------------------- | -------------------------------------------------- |
+| `StepsExecutionStarted`   | 表示 `Steps` 开始执行 |
+| `StepsExecutionCompleted` | 表示 `Steps` 执行成功完成 |
+
+参见 [WorkflowRunOutputEvent](/reference/workflows/run-output) 参考。
+
+### 存储事件
+
+设置 `store_events=True` 以在 Workflow 运行上保留生成的事件。使用 `events_to_skip` 排除选定的事件类型。
+
+通过 `workflow.get_last_run_output().events` 访问保留的事件。当 Workflow 配置了数据库时，事件会随运行一起持久化。
+
+- `store_events=True`：在 `WorkflowRunOutput.events` 上保留事件
+- `events_to_skip=[...]`：排除匹配的 Workflow、Agent 或 Team 事件类型
+
+**可跳过的事件：**
+```python
+from agno.run.workflow import WorkflowRunEvent
+
+# Common events you might want to skip
+events_to_skip = [
+    WorkflowRunEvent.workflow_started,
+    WorkflowRunEvent.workflow_completed,
+    WorkflowRunEvent.workflow_cancelled,
+    WorkflowRunEvent.step_started,
+    WorkflowRunEvent.step_completed,
+    WorkflowRunEvent.parallel_execution_started,
+    WorkflowRunEvent.parallel_execution_completed,
+    WorkflowRunEvent.condition_execution_started,
+    WorkflowRunEvent.condition_execution_completed,
+    WorkflowRunEvent.loop_execution_started,
+    WorkflowRunEvent.loop_execution_completed,
+    WorkflowRunEvent.router_execution_started,
+    WorkflowRunEvent.router_execution_completed,
+]
+```
+
+**使用场景**
+
+- **调试**：检查 Workflow 控制流
+- **性能分析**：比较事件时序和步骤指标
+- **错误调查**：审查导致失败的事件
+- **持久化运行记录**：配置数据库时存储选定的事件
+
+**配置示例**
+```python
+# store everything
+debug_workflow = Workflow(
+    name="Debug Workflow",
+    store_events=True,
+    steps=[...]
+)
+
+# store only important events
+production_workflow = Workflow(
+    name="Production Workflow",
+    store_events=True,
+    events_to_skip=[
+        WorkflowRunEvent.step_started,
+        WorkflowRunEvent.parallel_execution_started,
+        # keep step_completed and workflow_completed
+    ],
+    steps=[...]
+)
+
+# No event storage
+fast_workflow = Workflow(
+    name="Fast Workflow",
+    store_events=False,
+    steps=[...]
+)
+```
+
+<Tip>
+[存储 Workflow 事件](/workflows/usage/store-events-and-events-to-skip-in-a-workflow)。
+</Tip>
+
+## Agno 遥测
+
+Workflow 遥测包括 Workflow ID、数据库类型、是否配置了输入模式、会话和运行 ID、SDK 版本以及 Workflow 事件类型。使用 `AGNO_TELEMETRY=false` 或 `telemetry=False` 禁用它。
+
+```bash
+export AGNO_TELEMETRY=false
+```
+或者在工作流上设置该选项：
+
+```python
+workflow = Workflow(steps=[], telemetry=False)
+```
+
+更多细节参见 [Workflow 类参考](/reference/workflows/workflow)。
+
+## 开发者资源
+
+- [Workflow 参考](/reference/workflows/workflow)
+- [WorkflowRunOutput 模式](/reference/workflows/run-output)
+- [Cookbook](https://github.com/agno-agi/agno/tree/main/cookbook/04_workflows)
+

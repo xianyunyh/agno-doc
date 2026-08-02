@@ -1,0 +1,79 @@
+---
+title: "Persistent Session Storage"
+description: "Store and retrieve team sessions across runs using PostgreSQL."
+source: cookbook/06_storage/01_persistent_session_storage.py
+---
+
+Demonstrates using PostgresDb for persistent session storage with a team.
+
+```python persistent_session_storage.py
+"""
+Persistent Session Storage
+==========================
+
+Demonstrates using PostgresDb for persistent session storage with a team.
+"""
+
+from agno.agent.agent import Agent
+from agno.db.postgres import PostgresDb
+from agno.models.openai import OpenAIChat
+from agno.team.team import Team
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+db_url = "postgresql+psycopg://ai:ai@localhost:5532/ai"
+db = PostgresDb(db_url=db_url, session_table="sessions")
+
+# ---------------------------------------------------------------------------
+# Create Team
+# ---------------------------------------------------------------------------
+agent = Agent(name="test_agent", model=OpenAIChat(id="gpt-5.2"))
+team = Team(
+    members=[agent],
+    db=db,
+    session_id="team_session_storage",
+    add_history_to_context=True,
+)
+
+# ---------------------------------------------------------------------------
+# Run Team
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    team.print_response("Tell me a new interesting fact about space")
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno "psycopg[binary]" openai sqlalchemy
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Snippet file="run-pgvector-step.mdx" />
+
+  <Step title="Run the example">
+    Save the code above as `persistent_session_storage.py`, then run:
+    ```bash
+    python persistent_session_storage.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/06_storage/01_persistent_session_storage.py](https://github.com/agno-agi/agno/blob/main/cookbook/06_storage/01_persistent_session_storage.py)

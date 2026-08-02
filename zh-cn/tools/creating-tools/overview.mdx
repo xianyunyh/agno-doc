@@ -1,0 +1,28 @@
+---
+title: 创建你自己的工具
+sidebarTitle: 概述
+description: 编写自定义工具函数，并使用 `@tool` 装饰器修改工具行为。
+---
+
+在大多数生产场景中，你需要编写自己的工具。
+
+规则很简单：
+
+- 任何 Python 函数都可以被 Agent 用作工具。
+- 使用 `@tool` 装饰器修改此工具被调用之前和之后发生的事情。
+
+在 Agno 中有两种主要的创建工具的方式：
+
+1. 创建一个 Python 函数（可选使用 `@tool` 装饰器）
+2. 创建一个 Toolkit
+
+## 了解更多
+
+<CardGroup>
+  <Card title="Python 函数作为工具" href="/tools/creating-tools/python-functions">
+    将任何 Python 函数变成 Agent 工具。
+  </Card>
+  <Card title="Toolkits" href="/tools/creating-tools/toolkits">
+    将相关工具打包到可复用的工具包中。
+  </Card>
+</CardGroup>

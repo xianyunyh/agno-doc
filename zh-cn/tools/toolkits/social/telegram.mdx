@@ -1,0 +1,77 @@
+---
+title: Telegram
+description: "TelegramTools 让 Agent 能够通过 Bot API 向 Telegram 聊天发送文本、照片、文档、视频、音频、动画和贴纸。"
+---
+
+**TelegramTools** 让 Agent 能够使用 Telegram Bot API 向 Telegram 聊天发送消息和媒体。9 个工具方法涵盖文本、照片、文档、视频、音频、动画、贴纸、编辑和删除消息。
+
+## 前提条件
+
+```shell
+uv pip install -U "agno[telegram]" openai
+```
+
+```shell
+export TELEGRAM_TOKEN=***
+```
+
+## 示例
+
+以下 Agent 将向 Telegram 聊天发送消息。
+
+```python cookbook/91_tools/telegram_tools.py
+from agno.agent import Agent
+from agno.tools.telegram import TelegramTools
+
+# How to get the token and chat_id:
+# 1. Create a new bot with BotFather on Telegram. https://core.telegram.org/bots/features#creating-a-new-bot
+# 2. Get the token from BotFather.
+# 3. Send a message to the bot.
+# 4. Get the chat_id by going to the URL:
+#    https://api.telegram.org/bot<your-bot-token>/getUpdates
+
+telegram_token = "<enter-your-bot-token>"
+chat_id = "<enter-your-chat-id>"
+
+agent = Agent(
+    name="telegram",
+    tools=[TelegramTools(token=telegram_token, chat_id=chat_id)],
+)
+
+agent.print_response("Send message to telegram chat a paragraph about the moon")
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+|-----------|------|---------|-------------|
+| `chat_id` | `Optional[str]` | `None` | 默认聊天 ID。回退到 `TELEGRAM_CHAT_ID` 环境变量。 |
+| `token` | `Optional[str]` | `None` | Bot 令牌。回退到 `TELEGRAM_TOKEN` 环境变量。 |
+| `enable_send_message` | `bool` | `True` | 启用 `send_message` 工具。 |
+| `enable_send_photo` | `bool` | `False` | 启用 `send_photo` 工具。 |
+| `enable_send_document` | `bool` | `False` | 启用 `send_document` 工具。 |
+| `enable_send_video` | `bool` | `False` | 启用 `send_video` 工具。 |
+| `enable_send_audio` | `bool` | `False` | 启用 `send_audio` 工具。 |
+| `enable_send_animation` | `bool` | `False` | 启用 `send_animation` 工具（GIF）。 |
+| `enable_send_sticker` | `bool` | `False` | 启用 `send_sticker` 工具。 |
+| `enable_edit_message` | `bool` | `False` | 启用 `edit_message` 工具。 |
+| `enable_delete_message` | `bool` | `False` | 启用 `delete_message` 工具。 |
+| `all` | `bool` | `False` | 启用所有工具。覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+|----------|-------------|
+| `send_message` | 向聊天发送文本消息。 |
+| `send_photo` | 发送照片（字节），支持可选标题。 |
+| `send_document` | 发送文档（字节），带文件名和可选标题。 |
+| `send_video` | 发送视频（字节），带可选标题。 |
+| `send_audio` | 发送音频（字节），带可选标题。 |
+| `send_animation` | 发送动画 GIF（字节），带可选标题。 |
+| `send_sticker` | 发送贴纸（字节或文件 ID）。 |
+| `edit_message` | 编辑已发送的消息。 |
+| `delete_message` | 删除已发送的消息。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/telegram.py)

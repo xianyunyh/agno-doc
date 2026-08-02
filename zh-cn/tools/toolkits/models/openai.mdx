@@ -1,0 +1,173 @@
+---
+title: OpenAI
+description: "OpenAITools 为 Agent 提供 OpenAI 音频转录、图像生成和文本转语音 API 的访问权限。"
+---
+
+OpenAITools 允许 Agent 与 OpenAI 模型交互，执行音频转录、图像生成和文本转语音。
+
+<Warning>
+在 Agno v2.7.2 中，`image_model` 仍默认为已弃用的 `dall-e-3`。为当前的 OpenAI 图像模型设置 `image_model="gpt-image-2"`。
+</Warning>
+
+## 前提条件
+
+使用 `OpenAITools` 之前，确保已安装 `openai` 库并配置好你的 OpenAI API 密钥。
+
+1. **安装依赖：**
+   ```bash
+   uv pip install -U openai
+   ```
+
+2. **设置你的 API 密钥：** 从 [OpenAI](https://platform.openai.com/account/api-keys) 获取你的 API 密钥并将其设置为环境变量。
+
+   <CodeGroup>
+   ```bash Mac
+   export OPENAI_API_KEY=xxx
+   ```
+   ```bash Windows
+   setx OPENAI_API_KEY xxx
+   ```
+   </CodeGroup>
+
+## 初始化
+
+导入 `OpenAITools` 并将其添加到 Agent 的工具列表。
+
+```python
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+
+agent = Agent(
+    name="OpenAI Agent",
+    tools=[OpenAITools()],
+    markdown=True,
+)
+```
+
+## 使用示例
+
+### 1. 转录音频
+
+Agent 转录音频文件：
+
+```python transcription_agent.py
+from pathlib import Path
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import download_file
+
+audio_url = "https://agno-public.s3.amazonaws.com/demo_data/sample_conversation.wav"
+
+local_audio_path = Path("tmp/sample_conversation.wav")
+download_file(audio_url, local_audio_path)
+
+agent = Agent(
+    name="OpenAI Transcription Agent",
+    tools=[OpenAITools(transcription_model="whisper-1")],
+    markdown=True,
+)
+
+agent.print_response(f"Transcribe the audio file located at '{local_audio_path}'")
+```
+
+### 2. 生成图像
+
+Agent 根据文本提示生成图像：
+
+```python image_generation_agent.py
+import base64
+
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import save_base64_data
+
+agent = Agent(
+    name="OpenAI Image Generation Agent",
+    tools=[OpenAITools(image_model="gpt-image-2")],
+    markdown=True,
+)
+
+response = agent.run("Generate a photorealistic image of a cozy coffee shop interior")
+
+if response.images:
+    image_base64 = base64.b64encode(response.images[0].content).decode("utf-8")
+    save_base64_data(image_base64, "tmp/coffee_shop.png")
+```
+
+### 3. 生成语音
+
+Agent 从文本生成语音：
+
+```python speech_synthesis_agent.py
+import base64
+
+from agno.agent import Agent
+from agno.tools.openai import OpenAITools
+from agno.utils.media import save_base64_data
+
+agent = Agent(
+    name="OpenAI Speech Agent",
+    tools=[OpenAITools(
+        text_to_speech_model="tts-1",
+        text_to_speech_voice="alloy",
+        text_to_speech_format="mp3"
+    )],
+    markdown=True,
+)
+
+response = agent.run("Generate audio for the text: 'Hello, this is a synthesized voice example.'")
+if response and response.audio:
+    audio_base64 = base64.b64encode(response.audio[0].content).decode("utf-8")
+    save_base64_data(audio_base64, "tmp/hello.mp3")
+```
+
+<Note> 在此处查看更多示例 [这里](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/models/openai_tools.py)。 </Note>
+
+## 自定义
+
+你可以自定义用于转录、图像生成和 TTS 的底层 OpenAI 模型：
+
+```python
+OpenAITools(
+    transcription_model="whisper-1",
+    image_model="gpt-image-2",
+    text_to_speech_model="tts-1-hd",
+    text_to_speech_voice="nova",
+    text_to_speech_format="wav"
+)
+```
+
+## 工具包参数
+
+| 参数                   | 类型           | 默认值    | 描述                                           |
+| --------------------------- | -------------- | ---------- | ----------------------------------------------------- |
+| `api_key`                   | `Optional[str]`| `None`     | OpenAI API 密钥。如果未提供则使用 OPENAI_API_KEY 环境变量 |
+| `enable_transcription`      | `bool`         | `True`     | 启用音频转录功能              |
+| `enable_image_generation`   | `bool`         | `True`     | 启用图像生成功能                 |
+| `enable_speech_generation`  | `bool`         | `True`     | 启用语音生成功能                |
+| `all`                       | `bool`         | `False`    | 为 True 时启用所有工具                     |
+| `transcription_model`       | `str`          | `whisper-1`| 用于音频转录的模型                 |
+| `text_to_speech_voice`      | `str`          | `alloy`    | 用于文本转语音的声音（alloy、echo、fable、onyx、nova、shimmer） |
+| `text_to_speech_model`      | `str`          | `tts-1`    | 用于文本转语音的模型（tts-1、tts-1-hd）    |
+| `text_to_speech_format`     | `str`          | `mp3`      | TTS 输出的音频格式（mp3、opus、aac、flac、wav、pcm） |
+| `image_model`               | `str`          | `dall-e-3` | 用于图像生成的模型                     |
+| `image_quality`             | `Optional[str]`| `None`     | 图像生成的质量设置                  |
+| `image_size`                | `Optional[str]`| `None`     | 图像生成的尺寸设置                     |
+| `image_style`               | `Optional[str]`| `None`     | 图像生成的风格设置（vivid、natural）  |
+
+## 工具包函数
+
+`OpenAITools` 工具包提供以下函数：
+
+| 函数           | 描述                                                                 |
+| ------------------ | --------------------------------------------------------------------------- |
+| `transcribe_audio` | 从本地文件路径转录音频 |
+| `generate_image`   | 根据文本提示生成图像 |
+| `generate_speech`  | 从文本合成语音 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/openai.py)
+- [OpenAI 转录指南](https://platform.openai.com/docs/guides/speech-to-text)
+- [OpenAI 图像生成指南](https://platform.openai.com/docs/guides/image-generation?image-generation-model=gpt-image-2)
+- [OpenAI 文本转语音指南](https://platform.openai.com/docs/guides/text-to-speech)

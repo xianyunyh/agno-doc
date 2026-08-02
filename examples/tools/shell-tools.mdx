@@ -1,0 +1,63 @@
+---
+title: "Shell Tools"
+description: "Let an agent run shell commands to list directory contents with ShellTools."
+source: cookbook/91_tools/shell_tools.py
+---
+
+```python shell_tools.py
+"""
+Shell Tools
+=============================
+
+Demonstrates shell tools.
+"""
+
+from agno.agent import Agent
+from agno.tools.shell import ShellTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(tools=[ShellTools()])
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    agent.print_response("Show me the contents of the current directory", markdown=True)
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno openai
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `shell_tools.py`, then run:
+    ```bash
+    python shell_tools.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/shell_tools.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/shell_tools.py)

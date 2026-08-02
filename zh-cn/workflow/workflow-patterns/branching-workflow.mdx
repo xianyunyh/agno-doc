@@ -1,0 +1,199 @@
+---
+title: 分支 Workflow
+description: 使用 Router 和选择器函数在运行时路由到不同步骤。
+---
+
+**示例使用场景**：专家路由、内容类型检测、多路径处理
+
+`Router` 使用选择器函数在运行时决定执行其 `choices` 中的哪些。多个选中的选择按顺序运行。选中的 `Parallel`、`Loop` 或其他容器应用自己的控制流。
+
+<img 
+  className="block dark:hidden" 
+  src="/images/workflows-router-steps-light.png" 
+  alt="Workflow 路由器步骤示意图"
+/>
+<img 
+  className="hidden dark:block" 
+  src="/images/workflows-router-steps.png" 
+  alt="Workflow 路由器步骤示意图"
+/>
+
+## 选择器灵活性
+
+Router 选择器函数支持多种返回类型：
+
+| 返回值 | 行为 |
+|--------------|----------|
+| 步骤名称作为 `str` | 解析匹配的命名选择 |
+| `Step`、`Steps`、`Condition`、`Loop`、`Parallel` 或 `Router` | 执行该类似步骤的对象 |
+| 受支持值的 `list` | 解析每个条目并按顺序执行 |
+
+选择器还可以接收 `step_choices` 作为可选的第二个参数进行动态选择，或者是一个返回步骤名称的 [CEL 表达式](/examples/workflows/cel-expressions/router/cel-ternary) 字符串。
+
+## 示例：基于字符串的选择器
+
+最简单的方法是返回字符串形式的步骤名称：
+
+```python branching_workflow.py
+from typing import Union, List
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.workflow import Router, Step, StepInput, Workflow
+
+tech_expert = Agent(
+    name="tech_expert",
+    model=OpenAIChat(id="gpt-4o-mini"),
+    instructions="You are a tech expert. Provide technical analysis.",
+)
+
+biz_expert = Agent(
+    name="biz_expert",
+    model=OpenAIChat(id="gpt-4o-mini"),
+    instructions="You are a business expert. Provide business insights.",
+)
+
+generalist = Agent(
+    name="generalist",
+    model=OpenAIChat(id="gpt-4o-mini"),
+    instructions="You are a generalist. Provide general information.",
+)
+
+tech_step = Step(name="Tech Research", agent=tech_expert)
+business_step = Step(name="Business Research", agent=biz_expert)
+general_step = Step(name="General Research", agent=generalist)
+
+
+def route_by_topic(step_input: StepInput) -> Union[str, Step, List[Step]]:
+    """Selector can return step name as string - Router resolves it."""
+    topic = step_input.input.lower()
+
+    if "tech" in topic or "ai" in topic or "software" in topic:
+        return "Tech Research"  # Return name as string
+    elif "business" in topic or "market" in topic or "finance" in topic:
+        return "Business Research"
+    else:
+        return "General Research"
+
+
+workflow = Workflow(
+    name="Expert Routing",
+    steps=[
+        Router(
+            name="Topic Router",
+            selector=route_by_topic,
+            choices=[tech_step, business_step, general_step],
+        ),
+    ],
+)
+
+workflow.print_response("Latest developments in artificial intelligence", markdown=True)
+```
+
+## 示例：使用 step_choices 参数
+
+动态访问可用选择，实现更灵活的路由：
+
+```python dynamic_routing.py
+from agno.workflow import Router, Step, StepInput, StepOutput, Workflow
+
+
+def research(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Research for {step_input.input}")
+
+
+def write(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Draft from:\n{step_input.previous_step_content}")
+
+
+def review(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"Reviewed:\n{step_input.previous_step_content}")
+
+
+researcher = Step(name="researcher", executor=research)
+writer = Step(name="writer", executor=write)
+reviewer = Step(name="reviewer", executor=review)
+
+
+def dynamic_selector(step_input: StepInput, step_choices: list):
+    user_input = step_input.input.lower()
+    step_map = {s.name: s for s in step_choices if hasattr(s, "name") and s.name}
+
+    if "research" in user_input:
+        return "researcher"
+    if "write" in user_input:
+        return step_map.get("writer", step_choices[0])
+    if "full" in user_input:
+        return [step_map["researcher"], step_map["writer"], step_map["reviewer"]]
+    return step_choices[0]
+
+
+workflow = Workflow(
+    name="Dynamic Routing",
+    steps=[
+        Router(
+            name="Dynamic Router",
+            selector=dynamic_selector,
+            choices=[researcher, writer, reviewer],
+        ),
+    ],
+)
+
+workflow.print_response("Run the full pipeline")
+```
+
+## 示例：嵌套选择
+
+choices 中的嵌套列表会变成 Steps 容器，用于顺序执行：
+
+```python nested_routing.py
+from agno.workflow import Router, Step, StepInput, StepOutput, Workflow
+
+
+def process_a(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"A: {step_input.input}")
+
+
+def process_b(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"B: {step_input.input}")
+
+
+def process_c(step_input: StepInput) -> StepOutput:
+    return StepOutput(content=f"C after {step_input.previous_step_content}")
+
+
+step_a = Step(name="single", executor=process_a)
+step_b = Step(name="first_in_group", executor=process_b)
+step_c = Step(name="second_in_group", executor=process_c)
+
+
+def nested_selector(step_input: StepInput, step_choices: list):
+    user_input = str(step_input.input).lower()
+    if "single" in user_input:
+        return step_choices[0]
+    return step_choices[1]
+
+
+workflow = Workflow(
+    name="Nested Choices Routing",
+    steps=[
+        Router(
+            name="Nested Router",
+            selector=nested_selector,
+            choices=[step_a, [step_b, step_c]],
+        ),
+    ],
+)
+
+workflow.print_response("Run the grouped branch")
+```
+
+## 开发者资源
+
+- [Router 步骤 Workflow](/workflows/usage/router-steps-workflow)
+- [带 step_choices 的 Router](/workflows/usage/router-with-step-choices)
+
+## 参考
+
+完整的 API 文档参见 [Router 步骤参考](/reference/workflows/router-steps)。
+

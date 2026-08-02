@@ -1,0 +1,61 @@
+---
+title: Seltz
+description: "使用 SeltzTools 针对 Seltz gRPC API 运行 AI 驱动的语义搜索。"
+---
+
+**SeltzTools** 让 Agent 能够使用 Seltz API 执行 AI 驱动的语义搜索。
+
+## 前提条件
+
+以下示例需要 `seltz` 库和来自 [Seltz](https://seltz.ai) 的 API 密钥。
+
+```shell
+uv pip install -U seltz openai
+```
+
+```shell
+export SELTZ_API_KEY=***
+```
+
+## 示例
+
+以下 Agent 将在 Seltz 上搜索 AI 安全报告。
+
+```python
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.seltz import SeltzTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.2"),
+    tools=[SeltzTools(max_results=5, show_results=True)],
+    markdown=True,
+)
+
+agent.print_response("Search for current AI safety reports")
+```
+
+## 工具包参数
+
+| 参数 | 类型 | 默认值 | 描述 |
+| --------- | ---- | ------- | ----------- |
+| `api_key` | `Optional[str]` | `None` | Seltz API 密钥。如果未提供，则使用 `SELTZ_API_KEY` 环境变量。 |
+| `endpoint` | `Optional[str]` | `None` | 自定义 Seltz gRPC 端点。如果未提供，则使用 SDK 默认值。 |
+| `insecure` | `bool` | `False` | 使用不安全的 gRPC 通道。 |
+| `max_results` | `Optional[int]` | `None` | 每次搜索返回的默认最大结果数。未设置时默认为 `10`。 |
+| `max_documents` | `Optional[int]` | `None` | `max_results` 的已弃用别名。 |
+| `context` | `Optional[str]` | `None` | 提高搜索质量的旧版 SDK 上下文。当前 Seltz SDK 版本忽略。 |
+| `profile` | `Optional[str]` | `None` | 用于排序的旧版 SDK 搜索配置文件。 |
+| `show_results` | `bool` | `False` | 记录搜索结果以进行调试。 |
+| `enable_search` | `bool` | `True` | 启用搜索工具功能。 |
+| `all` | `bool` | `False` | 启用所有工具。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| -------- | ----------- |
+| `search_seltz` | 在 Seltz 上搜索查询。以 JSON 形式返回带文档 URL 和内容的结果。接受 `query`（str）、可选的 `max_results`（int）和可选过滤器：`scope`、`include_domains`、`exclude_domains`、`from_date` 和 `to_date`。`max_documents` 作为 `max_results` 的已弃用别名仍然可用。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/seltz.py)

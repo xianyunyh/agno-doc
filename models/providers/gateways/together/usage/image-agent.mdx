@@ -1,0 +1,57 @@
+---
+title: Image Agent
+description: Send an image URL to a Together vision model and stream the response.
+---
+
+## Code
+
+```python image_agent.py
+import os
+
+from agno.agent import Agent
+from agno.media import Image
+from agno.models.together import Together
+
+agent = Agent(
+    model=Together(id=os.environ["TOGETHER_MODEL_ID"]),
+    markdown=True,
+)
+
+agent.print_response(
+    "Tell me about this image",
+    images=[
+        Image(
+            url="https://upload.wikimedia.org/wikipedia/commons/0/0c/GoldenGateBridge-001.jpg"
+        )
+    ],
+    stream=True,
+)
+```
+
+Set `TOGETHER_MODEL_ID` to a current model that accepts image input. See the [Together vision guide](https://docs.together.ai/docs/inference/vision/overview) and [serverless catalog](https://docs.together.ai/docs/serverless/models).
+
+## Usage
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Set your API key">
+    ```bash
+    export TOGETHER_API_KEY=xxx
+    export TOGETHER_MODEL_ID=your-model-id
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U openai agno
+    ```
+  </Step>
+
+  <Step title="Run Agent">
+    Save the code above as `image_agent.py`, then run:
+    ```bash
+    python image_agent.py
+    ```
+  </Step>
+</Steps>

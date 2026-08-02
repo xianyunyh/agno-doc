@@ -1,0 +1,44 @@
+---
+title: Valkey
+description: 使用 Valkey 进行 Agent 会话存储和持久化。
+sidebarTitle: 概述
+---
+
+Agno 支持使用 `ValkeyDb` 类将 [Valkey](https://valkey.io/) 用作数据库。
+
+## 用法
+
+安装依赖：
+
+```bash
+uv pip install -U agno openai valkey-glide-sync
+```
+
+### 运行 Valkey
+
+安装 [docker desktop](https://docs.docker.com/desktop/install/mac-install/) 并在端口 **6379** 上运行 **Valkey**：
+
+```bash
+docker run -d \
+  --name my-valkey \
+  -p 6379:6379 \
+  valkey/valkey
+```
+
+```python valkey_for_agent.py
+from agno.agent import Agent
+from agno.db.valkey import ValkeyDb
+
+# Initialize Valkey db
+db = ValkeyDb(
+    host="localhost",
+    port=6379,
+)
+
+# Create agent with Valkey db
+agent = Agent(db=db)
+```
+
+## 参数
+
+<Snippet file="db-valkey-params.mdx" />

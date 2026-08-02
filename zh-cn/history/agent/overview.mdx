@@ -1,0 +1,125 @@
+---
+title: Agent 中的聊天历史
+sidebarTitle: 概述
+description: 配置和访问 Agent 对话历史。
+keywords: [chat history, history, agent history, multi-turn conversations]
+---
+
+启用存储的 Agent 自动可以访问会话的运行历史（也称为"对话历史"或"聊天历史"）。
+
+<Note>
+对于所有形式的会话历史，你需要为 Agent 分配数据库。更多详情参见 [Storage](/database/overview)。
+</Note>
+
+我们可以通过以下方式让 Agent 访问聊天历史：
+
+## Agent 级历史
+  - 你可以设置 `add_history_to_context=True` 和 `num_history_runs=5`，自动将最近 5 次运行的输入和响应添加到每次发给 Agent 的请求中。
+  - 你可以通过设置 `num_history_messages` 更精确地控制要包含在发送给模型列表中的消息数量。
+  - 你可以设置 `read_chat_history=True`，为 Agent 提供 `get_chat_history()` 工具，让它能够读取整个聊天历史中的任何消息。
+  - 你可以设置 `read_tool_call_history=True`，为 Agent 提供 `get_tool_call_history()` 工具，让它能够按时间倒序读取工具调用。
+  - 你可以启用 `search_past_sessions` 以允许搜索先前的会话。
+
+<Tip>
+处理 Agent 历史可能很棘手。尝试上述设置，找到最适合你用例的组合。
+关于如何使用不同历史功能的帮助，参见 [History Reference](#history-reference)。
+</Tip>
+
+## 历史参考
+
+<Tabs>
+  <Tab title="简单历史">
+    从 **Agent 历史加入上下文** 开始，实现基本的对话连续性：
+    ```python
+    agent = Agent(
+        db=SqliteDb(db_file="tmp/agent.db"),
+        add_history_to_context=True,
+        num_history_runs=5,
+    )
+    ```
+  </Tab>
+
+  <Tab title="长对话">
+    当 Agent 需要搜索历史时，添加 **聊天历史工具**：
+    ```python
+    agent = Agent(
+        db=SqliteDb(db_file="tmp/agent.db"),
+        read_chat_history=True,  # Agent decides when to look up
+    )
+    ```
+  </Tab>
+
+  <Tab title="多会话记忆">
+    启用 **多会话搜索** 实现跨会话连续性：
+    ```python
+    agent = Agent(
+        db=SqliteDb(db_file="tmp/agent.db"),
+        search_past_sessions=True,
+        num_past_sessions_to_search=10,
+    )
+    ```
+  </Tab>
+
+</Tabs>
+
+<Note>
+**数据库要求**：所有历史功能都要求在 Agent 上配置数据库。设置参见 [Storage](/database/overview)。
+</Note>
+
+<Tip>
+**性能提示**：更多历史 = 更大的上下文 = 更慢且更昂贵的请求。从 `num_history_runs=3` 开始，仅在需要时增加。
+</Tip>
+
+
+### 将历史添加到 Agent 上下文
+
+要将对话历史添加到上下文中，可以设置 `add_history_to_context=True`。
+这会将最近 3 次运行（默认值）的输入和响应添加到 Agent 的上下文。
+你可以通过设置 `num_history_runs=n` 来更改运行次数，其中 `n` 是要包含的运行次数。
+
+你可以在 `Agent` 上或在 `run()` 方法上直接设置 `add_history_to_context=True`。
+完整实现参见 [持久化会话与历史](/history/agent/persistent-session-history) 示例。
+
+更多内容参见 [上下文工程](/context/overview) 文档。
+
+
+## 读取聊天历史
+
+要读取聊天历史，可以设置 `read_chat_history=True`。
+这为 Agent 提供 `get_chat_history()` 工具，让它能够读取整个聊天历史中的任何消息。
+
+完整实现参见 [聊天历史管理](/history/agent/chat-history) 页面。
+
+## 搜索会话历史
+
+在某些场景中，你可能希望从多个会话中获取消息，为对话提供上下文或连续性。
+
+设置 `search_past_sessions=True` 为 Agent 提供两个工具：`search_past_sessions()` 返回最近会话的预览，`read_past_session(session_id)` 返回特定会话的完整对话。
+
+- `num_past_sessions_to_search`：要搜索的最大过去会话数。默认为 20。
+- `num_past_session_runs_in_search`：预览中显示的每个会话的运行次数。默认为 3。
+
+<Tip>
+保持 `num_past_sessions_to_search` 较低，避免填满模型的上下文长度，否则可能导致性能问题。
+</Tip>
+
+## 开发资源
+
+<CardGroup cols={2}>
+  <Card
+    title="聊天历史示例"
+    icon="message"
+    iconType="duotone"
+    href="/history/agent/chat-history"
+  >
+    使用 get_chat_history() 检索 Agent 对话中存储的消息。
+  </Card>
+  <Card
+    title="带历史的持久化会话"
+    icon="database"
+    iconType="duotone"
+    href="/history/agent/persistent-session-history"
+  >
+    使用 num_history_runs 控制包含多少对话历史。
+  </Card>
+</CardGroup>

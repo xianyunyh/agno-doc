@@ -1,0 +1,164 @@
+---
+title: 聊天历史
+description: "在上下文中包含先前的消息以支持多轮对话。"
+keywords: [chat history, history, conversation history, multi-turn, context]
+---
+
+聊天历史为每次运行提供同一会话中先前运行的消息。配置数据库并设置 `add_history_to_context=True`，将这些消息添加到模型上下文。
+
+## 启用聊天历史
+
+设置 `add_history_to_context=True`，在每次运行中包含先前的消息：
+
+<CodeGroup>
+
+```python Agent
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    db=SqliteDb(db_file="agent.db"),
+    add_history_to_context=True,
+    num_history_runs=3,  # Include the last 3 runs
+)
+
+agent.print_response("My name is Sarah", session_id="chat_123")
+agent.print_response("What's my name?", session_id="chat_123")  # Agent knows: "Sarah"
+```
+```python Team
+from agno.team import Team
+from agno.db.sqlite import SqliteDb
+
+team = Team(
+    members=[...],
+    db=SqliteDb(db_file="team.db"),
+    add_history_to_context=True,
+    num_history_runs=3,  # Include the last 3 runs
+)
+
+team.print_response("My name is Sarah", session_id="chat_123")
+team.print_response("What's my name?", session_id="chat_123")  # Team knows: "Sarah"
+```
+</CodeGroup>
+
+<Note>
+聊天历史需要一个存储会话运行的数据库。
+</Note>
+
+## 控制历史大小
+
+更多历史意味着更多 token。使用以下参数控制包含的内容：
+
+| 参数 | 描述 |
+|-----------|-------------|
+| `num_history_runs` | 要包含的先前运行次数（默认：3） |
+| `num_history_messages` | 跨所有运行包含的最大消息数 |
+| `max_tool_calls_from_history` | 限制历史中的工具调用消息 |
+```python
+agent = Agent(
+    db=SqliteDb(db_file="agent.db"),
+    add_history_to_context=True,
+    num_history_messages=20,  # Cap at 20 messages total
+)
+```
+
+设置 `num_history_runs` 或 `num_history_messages`，不要同时设置。如果两者都设置，则使用 `num_history_runs`。
+
+<Tip>
+从 `num_history_runs=3` 开始。仅当你的 Agent 需要更多上下文时增加。对于长对话，将有限历史与[会话摘要](/sessions/session-summaries)结合。
+</Tip>
+
+## 按需历史访问
+
+不要总是包含历史，而是让 Agent 决定何时查找：
+```python
+agent = Agent(
+    db=SqliteDb(db_file="agent.db"),
+    read_chat_history=True,  # Agent gets a get_chat_history() tool
+)
+```
+
+Agent 可以在需要上下文时调用 `get_chat_history()`，而不是在每个请求中都包含历史。适用于分析、审计，或大多数查询不需要先前上下文时。
+
+## 跨会话历史
+
+跨多个会话搜索，获取跨越对话的上下文：
+```python
+agent = Agent(
+    db=SqliteDb(db_file="agent.db"),
+    search_past_sessions=True,
+    num_past_sessions_to_search=2,  # Search last 2 sessions
+)
+```
+
+Agent 获得 `search_past_sessions` 和 `read_past_session` 工具来查找先前的对话。
+
+<Warning>
+保持 `num_past_sessions_to_search` 较低（2-3）。跨会话历史会很快填满你的上下文窗口。
+</Warning>
+
+## 编程式访问
+
+直接在代码中检索历史：
+```python
+# Get user and assistant messages
+chat_history = agent.get_chat_history(session_id="chat_123")
+
+# Get all messages from the session
+messages = agent.get_session_messages(session_id="chat_123")
+
+# Get the last run output with metrics
+last_run = agent.get_last_run_output()
+```
+
+用于构建自定义 UI、调试或导出记录。
+
+## 团队历史
+
+团队支持成员之间的额外历史共享：
+```python
+team = Team(
+    members=[...],
+    db=SqliteDb(db_file="team.db"),
+    add_history_to_context=True,
+    num_history_runs=3,
+    add_team_history_to_members=True,  # Share history across team members
+)
+```
+
+使用 `add_team_history_to_members=True`，成员 Agent 可以看到完整的团队对话，而不仅仅是自己的交互。
+
+## Workflow 历史
+
+Workflow 使用 `add_workflow_history_to_steps` 将先前的运行结果传递给步骤：
+```python
+from agno.workflow import Workflow
+
+workflow = Workflow(
+    db=SqliteDb(db_file="workflow.db"),
+    add_workflow_history_to_steps=True,
+    num_history_runs=5,
+    steps=[...],
+)
+```
+
+<Note>
+Workflow 历史将先前的 Workflow 输出传递给步骤，而不是对话消息。详情参见 [Workflow 会话](/sessions/workflow-sessions)。
+</Note>
+
+## 选择模式
+
+| 场景 | 配置 |
+|----------|---------------|
+| 聊天类产品 | `add_history_to_context=True`、`num_history_runs=3` |
+| 长对话 | 有限历史 + [会话摘要](/sessions/session-summaries) |
+| 工具密集型 Agent | 添加 `max_tool_calls_from_history` 以减少噪音 |
+| 跨会话回忆 | `search_past_sessions=True`、`num_past_sessions_to_search=2` |
+| 选择性查找 | `read_chat_history=True`（Agent 决定何时查找） |
+| 自定义 UI | 以编程方式使用 `get_chat_history()` |
+
+## 开发资源
+
+- [会话存储](/database/session-storage) - 存储内容和检索方式。
+- [AgentSession reference](/reference/agents/session)
+- [TeamSession reference](/reference/teams/session)

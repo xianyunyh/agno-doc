@@ -1,0 +1,50 @@
+---
+title: 循环迭代累积
+description: 使用 forward_iteration_output=True 把每次循环迭代的输出带到下一次。
+---
+
+设置 `forward_iteration_output=True`，让每次迭代接收上一次迭代的输出。使用 `step_input.get_last_step_content()` 读取该值。
+
+这个示例每次迭代把数值增加 10，达到 50 或更多时停止。
+
+```python loop_iterative_accumulation.py
+from agno.workflow import Loop, Step, Workflow
+from agno.workflow.types import StepInput, StepOutput
+
+
+def increment_executor(step_input: StepInput) -> StepOutput:
+    """Increment the previous step's numeric content by 10."""
+    last_content = step_input.get_last_step_content()
+    if last_content and last_content.isdigit():
+        new_value = int(last_content) + 10
+        return StepOutput(content=str(new_value))
+    return StepOutput(content="0")
+
+
+workflow = Workflow(
+    name="Iterative Accumulation Workflow",
+    steps=[
+        Step(
+            name="Initial Value",
+            executor=lambda step_input: StepOutput(content=step_input.input),
+        ),
+        Loop(
+            name="Increment Loop",
+            steps=[
+                Step(
+                    name="Increment Step",
+                    executor=increment_executor,
+                )
+            ],
+            end_condition=lambda step_outputs: int(step_outputs[-1].content) >= 50,
+            max_iterations=10,
+            forward_iteration_output=True,  # Pass each iteration's output to the next (defaults to False)
+        ),
+    ],
+)
+
+if __name__ == "__main__":
+    # Starting from 35: iteration 1 -> 45, iteration 2 -> 55 (>= 50, stops)
+    workflow.print_response("35")
+```
+

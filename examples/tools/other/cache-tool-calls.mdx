@@ -1,0 +1,75 @@
+---
+title: "Cache Tool Calls"
+description: "Cache YFinance tool results with cache_results=True to skip repeat API calls."
+source: cookbook/91_tools/other/cache_tool_calls.py
+---
+
+```python cache_tool_calls.py
+"""
+Cache Tool Calls
+=============================
+
+Demonstrates cache tool calls.
+"""
+
+import asyncio
+
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.tools.websearch import WebSearchTools
+from agno.tools.yfinance import YFinanceTools
+
+# ---------------------------------------------------------------------------
+# Create Agent
+# ---------------------------------------------------------------------------
+
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o-mini"),
+    tools=[WebSearchTools(), YFinanceTools(cache_results=True)],
+)
+
+# ---------------------------------------------------------------------------
+# Run Agent
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    asyncio.run(
+        agent.aprint_response(
+            "What is the current stock price of AAPL and latest news on 'Apple'?",
+            markdown=True,
+        )
+    )
+```
+
+## Run the Example
+
+<Steps>
+  <Snippet file="create-venv-step.mdx" />
+
+  <Step title="Install dependencies">
+    ```bash
+    uv pip install -U agno ddgs openai yfinance
+    ```
+  </Step>
+
+  <Step title="Export your OpenAI API key">
+    <CodeGroup>
+    ```bash Mac/Linux
+    export OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+
+    ```bash Windows
+    $Env:OPENAI_API_KEY="your_openai_api_key_here"
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Run the example">
+    Save the code above as `cache_tool_calls.py`, then run:
+    ```bash
+    python cache_tool_calls.py
+    ```
+  </Step>
+</Steps>
+
+Full source: [cookbook/91_tools/other/cache_tool_calls.py](https://github.com/agno-agi/agno/blob/main/cookbook/91_tools/other/cache_tool_calls.py)

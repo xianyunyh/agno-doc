@@ -1,0 +1,87 @@
+---
+title: LLMs.txt
+description: "LLMsTxtTools 让 Agent 从 llms.txt 索引发现和读取文档，可选择加载到 Knowledge 中。"
+---
+
+`LLMsTxtTools` 读取 [llms.txt](https://llmstxt.org) 文件。该格式是网站发布 LLM 友好文档索引的标准化方式。该工具包根据你是否传递 `Knowledge` 实例以两种模式运行。
+
+## 前提条件
+
+以下示例需要 `openai` 库。
+
+```shell
+uv pip install -U openai
+```
+
+Knowledge 模式示例将页面存储在 PgVector 中，这还需要：
+
+```shell
+uv pip install -U sqlalchemy psycopg pgvector
+```
+
+## Agentic 模式
+
+没有 `knowledge` 时，Agent 读取索引并决定获取哪些页面。
+
+```python cookbook/91_tools/llms_txt_tools.py
+from agno.agent import Agent
+from agno.models.openai import OpenAIResponses
+from agno.tools.llms_txt import LLMsTxtTools
+
+agent = Agent(
+    model=OpenAIResponses(id="gpt-5.4"),
+    tools=[LLMsTxtTools()],
+    instructions=[
+        "First use get_llms_txt_index to see what pages are available.",
+        "Then use read_llms_txt_url to fetch only the pages relevant to the question.",
+    ],
+    markdown=True,
+)
+
+agent.print_response(
+    "Using the llms.txt at https://docs.agno.com/llms.txt, "
+    "find and read the documentation about how to create an agent with tools",
+    stream=True,
+)
+```
+
+## Knowledge 模式
+
+传递 `Knowledge` 实例，工具包公开 `read_llms_txt_and_load_knowledge`，将索引页面摄入你的知识库以供检索。
+
+```python cookbook/91_tools/llms_txt_tools_knowledge.py
+from agno.knowledge.knowledge import Knowledge
+from agno.tools.llms_txt import LLMsTxtTools
+from agno.vectordb.pgvector import PgVector
+
+knowledge = Knowledge(
+    vector_db=PgVector(
+        table_name="llms_txt_docs",
+        db_url="postgresql+psycopg://ai:ai@localhost:5532/ai",
+    ),
+)
+
+tools = LLMsTxtTools(knowledge=knowledge)
+```
+
+## 工具包参数
+
+| 参数       | 类型                  | 默认值 | 描述                                                            |
+| --------------- | --------------------- | ------- | ---------------------------------------------------------------------- |
+| `knowledge`     | `Optional[Knowledge]` | `None`  | 设置时切换到 Knowledge 模式（加载页面而不是返回）。|
+| `max_urls`      | `int`                 | `50`    | 从索引加载的最大 URL 数。 |
+| `enable_read_llms_txt` | `bool`          | `True`  | 启用读取 llms.txt 功能。 |
+| `enable_read_llms_txt_and_load_knowledge` | `bool` | `True` | 启用读取并加载知识库功能。 |
+| `all`           | `bool`                | `False` | 启用所有功能。为 True 时覆盖单个标志。 |
+
+## 工具包函数
+
+| 函数 | 描述 |
+| --- | --- |
+| `read_llms_txt` | 读取 llms.txt 索引并返回页面列表。 |
+| `read_llms_txt_and_load_knowledge` | 读取索引并将页面加载到知识库。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/llms_txt.py)
+- [llmstxt.org](https://llmstxt.org)

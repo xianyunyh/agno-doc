@@ -1,0 +1,58 @@
+---
+title: Tavily
+description: "使用 TavilyTools 搜索和提取网页内容，由 Tavily 搜索和提取 API 支持。"
+---
+
+**TavilyTools** 让 Agent 能够使用 Tavily API 搜索网页。
+
+## 前提条件
+
+以下示例需要 `tavily-python` 和 `openai` 库，以及来自 [Tavily](https://tavily.com/) 的 API 密钥。
+
+```shell
+uv pip install -U tavily-python openai
+```
+
+```shell
+export TAVILY_API_KEY=***
+# optional: use a self-hosted Tavily-compatible API endpoint
+export TAVILY_API_BASE_URL=https://custom.tavily.com
+```
+
+## 示例
+
+以下 Agent 将在 Tavily 上搜索 "language models" 并打印响应。
+
+```python cookbook/91_tools/tavily_tools.py
+from agno.agent import Agent
+from agno.tools.tavily import TavilyTools
+
+agent = Agent(tools=[TavilyTools()], markdown=True)
+agent.print_response("Search tavily for 'language models'")
+```
+
+## 工具包参数
+
+| 参数             | 类型                           | 默认值      | 描述                                                                                   |
+| --------------------- | ------------------------------ | ------------ | --------------------------------------------------------------------------------------------- |
+| `api_key`             | `Optional[str]`                | `None`       | Tavily API 密钥。如果未提供，将使用 TAVILY_API_KEY 环境变量。                |
+| `api_base_url`        | `Optional[str]`                | `None`       | Tavily API 基础 URL。如果未提供，则在设置时使用 `TAVILY_API_BASE_URL`；如果两者都未设置或为 `None`，则回退到 `tavily-python` 客户端的默认基础 URL（例如 https://api.tavily.com）。 |
+| `enable_search`       | `bool`                         | `True`       | 启用搜索功能。                                                                 |
+| `enable_search_context` | `bool`                       | `False`      | 使用 Tavily 的 context API 启用搜索上下文功能。                             |
+| `enable_extract`      | `bool`                         | `False`      | 启用 URL 内容提取功能。                                                 |
+| `all`                 | `bool`                         | `False`      | 启用工具包中所有可用的函数。                                               |
+| `max_tokens`          | `int`                          | `6000`       | 搜索结果中使用的最大 token 数。                                           |
+| `include_answer`      | `bool`                         | `True`       | 是否在响应中包含 AI 生成的答案摘要。                           |
+| `search_depth`        | `Literal['basic', 'advanced', 'fast', 'ultra-fast']` | `'basic'`    | 搜索深度。 |
+
+## 工具包函数
+
+| 函数        | 描述                                |
+| --------------- | ------------------------------------------ |
+| `tavily_search` | 使用 Tavily API 搜索网页。 |
+| `tavily_search_context` | 使用 Tavily context API 搜索网页并返回上下文。 |
+| `tavily_extract` | 从指定 URL 提取网页内容。 |
+
+## 开发资源
+
+- [工具](https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/tavily.py)
